@@ -12,6 +12,7 @@ package-lock.json
 .aws-sam
 env.tmp.json
 samconfig.toml
+samconfig.coach.toml
 
 # 🟣 Logs
 logs/

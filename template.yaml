@@ -227,16 +227,6 @@ Resources:
     Properties:
       LogGroupName: /aws/lambda/ka4today-cron-measurements-reminder
       RetentionInDays: 7
-  HttpApiClientRoutesLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: /aws/lambda/ka4today-http-api-client-routes
-      RetentionInDays: 7
-  HttpApiExerciseRoutesLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: /aws/lambda/ka4today-http-api-exercise-routes
-      RetentionInDays: 7
   TelegramMiniAppApiLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -337,84 +327,6 @@ Resources:
 #      BuildProperties:
 #        EntryPoints:
 #          - src/modules/telegram/api/index.ts
-#        Format: cjs
-#        Minify: false
-#        Sourcemap: false
-#        Target: es2022
-#  HttpApiClientRoutes:
-#    Type: AWS::Serverless::Function
-#    Properties:
-#      FunctionName: ka4today-http-api-client-routes
-#      Handler: src/modules/coach/client/api/index.handler
-#      CodeUri: .
-#      VpcConfig:
-#        SecurityGroupIds:
-#          - !ImportValue
-#              'Fn::Sub': '${NetworkStackExportPrefix}-LambdaSecurityGroupId'
-#        SubnetIds:
-#          - !ImportValue
-#              'Fn::Sub': '${NetworkStackExportPrefix}-PrivateSubnetId'
-#      Events:
-#        GetClients:
-#          Type: HttpApi
-#          Properties:
-#            Path: /coaches/{id}/clients
-#            Method: GET
-#        GetClientById:
-#          Type: HttpApi
-#          Properties:
-#            Path: /coaches/{id}/clients/{clientId}
-#            Method: GET
-#        CreateClient:
-#          Type: HttpApi
-#          Properties:
-#            Path: /coaches/{id}/clients
-#            Method: POST
-#        UpdateClient:
-#          Type: HttpApi
-#          Properties:
-#            Path: /coaches/{id}/clients/{clientId}
-#            Method: PUT
-#      Policies:
-#        - AWSLambdaBasicExecutionRole
-#        - AWSLambdaVPCAccessExecutionRole
-#    Metadata:
-#      BuildMethod: esbuild
-#      BuildProperties:
-#        EntryPoints:
-#          - src/modules/coach/client/api/index.ts
-#        Format: cjs
-#        Minify: false
-#        Sourcemap: false
-#        Target: es2022
-#
-#  HttpApiExerciseRoutes:
-#    Type: AWS::Serverless::Function
-#    Properties:
-#      FunctionName: ka4today-http-api-exercise-routes
-#      Handler: src/modules/coach/exercise/api/index.handler
-#      CodeUri: .
-#      VpcConfig:
-#        SecurityGroupIds:
-#          - !ImportValue
-#              'Fn::Sub': '${NetworkStackExportPrefix}-LambdaSecurityGroupId'
-#        SubnetIds:
-#          - !ImportValue
-#              'Fn::Sub': '${NetworkStackExportPrefix}-PrivateSubnetId'
-#      Events:
-#        GetExercise:
-#          Type: HttpApi
-#          Properties:
-#            Path: /exercises
-#            Method: GET
-#      Policies:
-#        - AWSLambdaBasicExecutionRole
-#        - AWSLambdaVPCAccessExecutionRole
-#    Metadata:
-#      BuildMethod: esbuild
-#      BuildProperties:
-#        EntryPoints:
-#          - src/modules/coach/exercise/api/index.ts
 #        Format: cjs
 #        Minify: false
 #        Sourcemap: false

@@ -3,7 +3,7 @@ import {createRouteKeyController} from '../../../../shared/http/controllers/crea
 import {handleExerciseGet} from '../handlers/exercise.js';
 
 const routeHandler = createRouteKeyController('api', {
-    'GET /exercise': handleExerciseGet,
+    'GET /exercises': handleExerciseGet,
 });
 
 export const handler = withAppInitialization(routeHandler);

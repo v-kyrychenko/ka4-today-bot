@@ -18,8 +18,8 @@ record completed exercises through conversational Telegram flows, track body mea
 - **Daily scheduled delivery** runs through a dedicated cron Lambda that loads the users scheduled
   for the day and enqueues outbound work onto the same SQS queue.
 
-[//]: # (- **Coach HTTP APIs** are exposed as separate **API Gateway &#40;HTTP API&#41;** Lambda handlers for)
-[//]: # (  client and exercise endpoints, isolated from the Telegram webhook path.)
+- **Coach HTTP APIs** run in an independent SAM stack with client and exercise Lambda handlers
+  behind their own API Gateway (HTTP API), sharing the existing PostgreSQL and network stack.
 
 - **OpenAI Responses API** is used by the Telegram application layer to render prompt-driven
   replies and workout generation flows.
@@ -64,7 +64,8 @@ src/
 │       ├── client/      # Coach client API, use cases, domain, and repository code
 │       ├── exercise/    # Exercise API, use cases, domain, and repository code
 │       └── workout/     # Reserved for coach workout functionality
-template.yaml            # AWS SAM infrastructure template
+template.yaml            # Telegram bot SAM template
+stack/coach-api.yaml     # Independent coach HTTP API SAM template
 scripts/                 # Local helper scripts
 assets/                  # Static assets such as diagrams
 .env.sample              # Local environment variables sample
@@ -133,14 +134,18 @@ sam build Ka4TodayAsyncTelegramProcessor
 npm run local -- Ka4TodayAsyncTelegramProcessor event-samples/default-event.json
 ```
 
-Run HttpApiClients
+Run the coach APIs (requires a running Docker or Finch container runtime):
 ```bash
 npm run local-api -- HttpApiClients
 ```
 
-`HttpApiClients` is kept as a compatibility alias for the local API runner and currently expands to 
-all HTTP API route functions in `scripts/genEnvJson.mjs`. 
-If a new API route function is added in `template.yaml`, 
+The runner builds `stack/coach-api.yaml` into `.aws-sam/build-coach` and starts that API explicitly.
+Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and, when needed,
+`POSTGRES_PASSWORD` and `POSTGRES_SSL` in `.env`. Coach handlers do not require bot credentials.
+
+`HttpApiClients` is kept as a compatibility alias for the local API runner and expands to
+both coach route functions in `scripts/genEnvJson.mjs`.
+If a new API route function is added in `stack/coach-api.yaml`,
 update that alias mapping as well so `sam local start-api` receives env vars for the new function.
 
 ---
@@ -166,9 +171,15 @@ update that alias mapping as well so `sam local start-api` receives env vars for
     It must generate env blocks for every API route function used by `npm run local-api -- HttpApiClients`.
 
 
+- **SAM Build Rejects `--unsafe-perm`**
+
+    SAM CLI 1.158.0 passes `--unsafe-perm` during dependency installation, which npm 12.2.1
+    rejects. This affects both stack builds. Use an npm version compatible with your SAM CLI
+    before building; template validation and repository tests do not exercise this install step.
+
 - **New Route Fails Only Locally**
   
-    If a new HTTP API route was added in `template.yaml`, update the `HttpApiClients` 
+    If a new HTTP API route was added in `stack/coach-api.yaml`, update the `HttpApiClients`
     compatibility mapping in `scripts/genEnvJson.mjs` so the new route function also receives local env vars.
 
 ---
@@ -178,11 +189,53 @@ update that alias mapping as well so `sam local start-api` receives env vars for
 ### Validation
 
 ```
-sam validate --lint -t stack/main.yaml
-aws cloudformation validate-template --template-body file://stack/main.yaml
+sam validate --lint -t template.yaml
+sam validate --lint -t stack/coach-api.yaml
 ```
 
 > Requires [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html) and configured AWS credentials.
+
+### Independent coach API stack
+
+The coach stack reuses exports from `stack/network-postgres-nat.yaml` and owns its HTTP API,
+client/exercise Lambdas, and log groups. It exposes:
+
+- `GET /coaches/{id}/clients`
+- `GET /coaches/{id}/clients/{clientId}`
+- `POST /coaches/{id}/clients`
+- `PUT /coaches/{id}/clients/{clientId}`
+- `GET /exercises?q=bench&page=1&limit=10`
+
+Request and response formats are unchanged. The exercise controller now uses `/exercises`.
+Authentication and CORS configuration remain absent, as in the existing definitions.
+The empty workout handler and disabled Telegram Mini App are not included.
+
+Build the stacks independently:
+
+```bash
+sam build --template-file template.yaml --build-dir .aws-sam/build
+sam build --template-file stack/coach-api.yaml --build-dir .aws-sam/build-coach
+```
+
+For a future manual coach deployment, use a separate guided configuration:
+
+```bash
+sam deploy --guided \
+  --template-file .aws-sam/build-coach/template.yaml \
+  --stack-name ka4-today-coach-api \
+  --region eu-central-1 \
+  --capabilities CAPABILITY_IAM \
+  --config-file "$PWD/samconfig.coach.toml"
+```
+
+Supply `NetworkStackExportPrefix` (default `ka4-today`) and the existing PostgreSQL password
+at the prompts. `PostgresPassword` is a `NoEcho` parameter. Keep credentials out of tracked files;
+`samconfig.coach.toml` is ignored. The stack output `CoachApiUrl` gives the new API base URL.
+
+The old bot template owns two coach log groups even though its coach functions are disabled.
+Before first creating the coach stack, update the bot stack with the cleaned template so it
+releases those names; that update deletes the old coach logs. Then create the coach stack.
+These are operator steps only; no deployment is part of this change.
 
 ### One-time setup:
 
