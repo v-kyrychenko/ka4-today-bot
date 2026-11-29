@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: ka4-today-coach-api – Coach client and exercise HTTP APIs
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures:
+      - arm64
+    Timeout: 120
+    MemorySize: 512
+    Environment:
+      Variables:
+        POSTGRES_HOST: !ImportValue
+          'Fn::Sub': '${NetworkStackExportPrefix}-PostgresHost'
+        POSTGRES_PORT: !ImportValue
+          'Fn::Sub': '${NetworkStackExportPrefix}-PostgresPort'
+        POSTGRES_DB: !ImportValue
+          'Fn::Sub': '${NetworkStackExportPrefix}-PostgresDb'
+        POSTGRES_USER: !ImportValue
+          'Fn::Sub': '${NetworkStackExportPrefix}-PostgresUser'
+        POSTGRES_PASSWORD: !Ref PostgresPassword
+        POSTGRES_SSL: 'false'
+    VpcConfig:
+      SecurityGroupIds:
+        - !ImportValue
+            'Fn::Sub': '${NetworkStackExportPrefix}-LambdaSecurityGroupId'
+      SubnetIds:
+        - !ImportValue
+            'Fn::Sub': '${NetworkStackExportPrefix}-PrivateSubnetId'
+
+Parameters:
+  NetworkStackExportPrefix:
+    Type: String
+    Description: Export name prefix used by the standalone network-postgres-nat stack
+    Default: ka4-today
+  PostgresPassword:
+    Type: String
+    NoEcho: true
+
+Resources:
+  CoachHttpApi:
+    Type: AWS::Serverless::HttpApi
+
+  HttpApiClientRoutes:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ka4today-http-api-client-routes
+      Handler: src/modules/coach/client/api/index.handler
+      CodeUri: ..
+      Events:
+        GetClients:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /coaches/{id}/clients
+            Method: GET
+        GetClientById:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /coaches/{id}/clients/{clientId}
+            Method: GET
+        CreateClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /coaches/{id}/clients
+            Method: POST
+        UpdateClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /coaches/{id}/clients/{clientId}
+            Method: PUT
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AWSLambdaVPCAccessExecutionRole
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - src/modules/coach/client/api/index.ts
+        Format: cjs
+        Minify: false
+        Sourcemap: false
+        Target: es2022
+
+  HttpApiExerciseRoutes:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ka4today-http-api-exercise-routes
+      Handler: src/modules/coach/exercise/api/index.handler
+      CodeUri: ..
+      Events:
+        GetExercise:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /exercises
+            Method: GET
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AWSLambdaVPCAccessExecutionRole
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - src/modules/coach/exercise/api/index.ts
+        Format: cjs
+        Minify: false
+        Sourcemap: false
+        Target: es2022
+
+  HttpApiClientRoutesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/ka4today-http-api-client-routes
+      RetentionInDays: 7
+
+  HttpApiExerciseRoutesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/ka4today-http-api-exercise-routes
+      RetentionInDays: 7
+
+Outputs:
+  CoachApiUrl:
+    Description: Base URL for the coach HTTP API
+    Value: !Sub 'https://${CoachHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'

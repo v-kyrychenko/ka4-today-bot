@@ -21,6 +21,7 @@ export const theme = {
 
 export const styles = {
     root: {
+        boxSizing: 'border-box',
         width: `${IMAGE_WIDTH}px`,
         height: `${IMAGE_HEIGHT}px`,
         display: 'flex',
@@ -80,6 +81,7 @@ export const styles = {
         gap: '28px',
     } satisfies SatoriStyle,
     metricCard: {
+        boxSizing: 'border-box',
         display: 'flex',
         flex: 1,
         flexDirection: 'column',
@@ -164,6 +166,7 @@ export const styles = {
     chartPlot: {
         display: 'flex',
         flex: 1,
+        minWidth: 0,
         minHeight: 0,
     } satisfies SatoriStyle,
     chartSvg: {

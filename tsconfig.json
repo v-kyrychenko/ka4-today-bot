@@ -6,7 +6,7 @@
         "noEmit": true,
         "sourceMap": false,
         "module": "commonjs",
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "esModuleInterop": true,
         "skipLibCheck": true,

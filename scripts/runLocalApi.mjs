@@ -10,10 +10,27 @@ if (!functionName) {
 
 try {
     runCommand('node', ['scripts/genEnvJson.mjs', functionName], `Generating env for ${functionName}...`);
+    runCommand(
+        'sam',
+        ['build', '--template-file', 'stack/coach-api.yaml', '--build-dir', '.aws-sam/build-coach'],
+        'Building coach API...',
+    );
 
-    const child = spawn('sam', ['local', 'start-api', '--skip-pull-image', '--env-vars', 'env.tmp.json'], {
-        stdio: 'inherit',
-    });
+    const child = spawn(
+        'sam',
+        [
+            'local',
+            'start-api',
+            '--template',
+            '.aws-sam/build-coach/template.yaml',
+            '--skip-pull-image',
+            '--env-vars',
+            'env.tmp.json',
+        ],
+        {
+            stdio: 'inherit',
+        },
+    );
 
     child.on('exit', (code) => {
         cleanup();

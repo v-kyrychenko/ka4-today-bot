@@ -15,26 +15,26 @@
         "format:check": "prettier --check ."
     },
     "dependencies": {
-        "@aws-sdk/client-lambda": "^3.848.0",
-        "@aws-sdk/client-s3": "^3.848.0",
-        "@aws-sdk/client-sqs": "^3.848.0",
-        "@aws-sdk/s3-request-presigner": "^3.848.0",
+        "@aws-sdk/client-lambda": "^3.1180.0",
+        "@aws-sdk/client-s3": "^3.1180.0",
+        "@aws-sdk/client-sqs": "3.1179.0",
+        "@aws-sdk/s3-request-presigner": "^3.1180.0",
         "@resvg/resvg-js": "^2.6.2",
-        "axios": "1.15.2",
-        "dotenv": "^16.5.0",
-        "drizzle-orm": "^0.45.2",
-        "pg": "^8.16.3",
-        "satori": "^0.26.0"
+        "axios": "1.21.1",
+        "dotenv": "^18.0.10",
+        "drizzle-orm": "^0.45.4",
+        "pg": "^8.23.1",
+        "satori": "^0.63.2"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@types/pg": "^8.15.6",
-        "esbuild": "0.27.4",
-        "eslint": "^10.9.0",
-        "eslint-config-prettier": "^10.1.8",
-        "globals": "^17.11.0",
-        "prettier": "^3.9.6",
-        "typescript": "^5.8.2",
-        "typescript-eslint": "^8.67.0"
+        "@types/pg": "^8.23.1",
+        "esbuild": "0.28.2",
+        "eslint": "^10.16.0",
+        "eslint-config-prettier": "^10.1.9",
+        "globals": "^17.14.0",
+        "prettier": "^3.10.1",
+        "typescript": "~6.0.3",
+        "typescript-eslint": "^8.74.0"
     }
 }
