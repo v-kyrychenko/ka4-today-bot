@@ -17,6 +17,7 @@ import {WORKOUT_LOGGING_END_ROUTE} from '../../routes/constants.js';
 import type {WorkoutCandidate} from './workoutCandidateMatcher.js';
 import {workoutCommandMenuService} from './workoutCommandMenuService.js';
 import type {ParsedWorkoutExercise} from './workoutExerciseParser.js';
+import {workoutLoggingDataSchema, type PendingConfirmation, type WorkoutLoggingData} from './workoutLoggingModel.js';
 import type {ConfirmationAction, HandleConfirmationResponseResult} from './workoutLoggingService.js';
 import {
     EndSessionOutcome,
@@ -33,19 +34,6 @@ const SESSION_TTL_MINUTES = 120;
 const CONFIRM_CANDIDATE_PREFIX = 'WORKOUT:PICK:';
 const KEEP_OWN_CALLBACK = 'WORKOUT:KEEP_OWN';
 const REJECT_CALLBACK = 'WORKOUT:REJECT';
-
-interface PendingConfirmation {
-    rawDescription: string;
-    parsedExercise: ParsedWorkoutExercise;
-    candidates: WorkoutCandidate[];
-}
-
-interface WorkoutLoggingData {
-    sessionId: number;
-    clientId: number;
-    retryUsed?: boolean;
-    pending?: PendingConfirmation | null;
-}
 
 export const workoutLoggingConversation: ConversationDefinition = {
     type: CONVERSATION_TYPE_WORKOUT_LOGGING,
@@ -339,14 +327,10 @@ function buildCandidateLabel(candidate: WorkoutCandidate, index: number, total: 
 }
 
 function getData(state: TgConversationStateRow): WorkoutLoggingData {
-    const data = state.data;
-    if (isRecord(data) && typeof data.sessionId === 'number' && typeof data.clientId === 'number') {
-        return data as unknown as WorkoutLoggingData;
+    const result = workoutLoggingDataSchema.safeParse(state.data);
+    if (result.success) {
+        return result.data;
     }
 
     throw new Error(`workoutLoggingConversation: invalid state.data for conversation ${state.id}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

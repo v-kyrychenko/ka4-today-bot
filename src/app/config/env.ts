@@ -1,6 +1,7 @@
-import {getEnvVar} from './getEnvVar.js';
+import {z} from 'zod';
+import {parseEnvironment} from './getEnvVar.js';
 
-export {getEnvVar};
+export {getEnvVar} from './getEnvVar.js';
 export {
     POSTGRES_HOST,
     POSTGRES_PORT,
@@ -10,8 +11,16 @@ export {
     POSTGRES_SSL,
 } from './postgresEnv.js';
 
-export const TELEGRAM_BOT_TOKEN = getEnvVar('TELEGRAM_BOT_TOKEN');
-export const TELEGRAM_SECURITY_TOKEN = getEnvVar('TELEGRAM_SECURITY_TOKEN');
-export const OPENAI_API_KEY = getEnvVar('OPENAI_API_KEY');
-export const OPENAI_PROJECT_ID = getEnvVar('OPENAI_PROJECT_ID');
-export const MAIN_MESSAGE_QUEUE_URL = getEnvVar('MAIN_MESSAGE_QUEUE_URL');
+export const botEnvironmentSchema = z.object({
+    TELEGRAM_BOT_TOKEN: z.string().min(1),
+    TELEGRAM_SECURITY_TOKEN: z.string().min(1),
+    OPENAI_API_KEY: z.string().min(1),
+    OPENAI_PROJECT_ID: z.string().min(1),
+    MAIN_MESSAGE_QUEUE_URL: z.string().min(1),
+});
+
+export type BotEnvironment = z.infer<typeof botEnvironmentSchema>;
+
+export const {
+    TELEGRAM_BOT_TOKEN, TELEGRAM_SECURITY_TOKEN, OPENAI_API_KEY, OPENAI_PROJECT_ID, MAIN_MESSAGE_QUEUE_URL,
+} = parseEnvironment(botEnvironmentSchema);

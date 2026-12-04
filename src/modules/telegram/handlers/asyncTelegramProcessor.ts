@@ -1,7 +1,8 @@
 import {withAppInitialization} from '../../../app/withAppInitialization.js';
 import {log, logError} from '../../../shared/logging';
 import type {LambdaResponse, SqsEvent} from '../../../shared/types/aws.js';
-import {TelegramWebhookUpdate} from '../model/telegram.js';
+import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '../model/telegram.js';
+import {queueRequestEnvelopeSchema} from '../features/sqs/sqsFifoMessageMetadata.js';
 import {routesProcessor} from '../routes/routesProcessor.js';
 import {buildResponse} from '../../../shared/types/aws.js';
 
@@ -20,7 +21,7 @@ export const handler = withAppInitialization(async (event: SqsEvent): Promise<La
     const record = event.Records[recordIndex];
 
     try {
-        const payload = JSON.parse(record.body) as {request?: unknown};
+        const payload = queueRequestEnvelopeSchema.parse(JSON.parse(record.body));
         const body = extractBody(payload.request);
 
         log('[telegram.async] Executing routes processor', {recordIndex, body});
@@ -42,17 +43,15 @@ export function extractBody(input: unknown): TelegramWebhookUpdate {
         throw new Error('Missing request body');
     }
 
-    if (typeof input === 'object') {
-        return new TelegramWebhookUpdate(input);
-    }
-
     if (typeof input === 'string') {
         try {
-            return new TelegramWebhookUpdate(JSON.parse(input) as Partial<TelegramWebhookUpdate>);
+            input = JSON.parse(input);
         } catch {
             throw new Error('Invalid JSON in body string');
         }
     }
 
-    throw new Error('Unsupported body format');
+    const result = telegramWebhookUpdateSchema.safeParse(input);
+    if (!result.success) throw new Error('Unsupported body format');
+    return new TelegramWebhookUpdate(result.data);
 }

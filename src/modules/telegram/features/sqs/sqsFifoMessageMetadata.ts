@@ -1,6 +1,13 @@
+import {z} from 'zod';
 import {BadRequestError} from '../../../../shared/errors';
 import {toIsoDate} from '../../../../shared/utils/dateUtils.js';
-import {TelegramWebhookUpdate} from '../../model/telegram.js';
+import {TelegramWebhookUpdate, telegramIdentifierSchema, telegramWebhookUpdateSchema} from '../../model/telegram.js';
+
+export const queueRequestEnvelopeSchema = z.object({
+    request: z.union([telegramWebhookUpdateSchema, z.string()]),
+});
+
+const scheduledJobNameSchema = z.string().trim().min(1);
 
 export interface SqsFifoMessageMetadata {
     MessageGroupId: string;
@@ -36,15 +43,14 @@ export function buildScheduledJobFifoMessageMetadata(
     date = new Date(),
 ): SqsFifoMessageMetadata {
     const chatId = extractChatId(payload);
-    const normalizedJobName = jobName.trim();
-
-    if (!normalizedJobName) {
+    const result = scheduledJobNameSchema.safeParse(jobName);
+    if (!result.success) {
         throw new BadRequestError('Scheduled job name is mandatory for FIFO deduplication');
     }
 
     return {
         MessageGroupId: String(chatId),
-        MessageDeduplicationId: `${normalizedJobName}-${chatId}-${toIsoDate(date)}`,
+        MessageDeduplicationId: `${result.data}-${chatId}-${toIsoDate(date)}`,
     };
 }
 
@@ -60,5 +66,5 @@ function extractChatId(payload: QueueRequestEnvelope): number {
 }
 
 function isValidId(value: unknown): value is number {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value !== 0;
+    return telegramIdentifierSchema.safeParse(value).success;
 }

@@ -1,8 +1,23 @@
-import {getEnvVar} from './getEnvVar.js';
+import {z} from 'zod';
+import {parseEnvironment} from './getEnvVar.js';
 
-export const POSTGRES_HOST = getEnvVar('POSTGRES_HOST');
-export const POSTGRES_PORT = getEnvVar('POSTGRES_PORT');
-export const POSTGRES_DB = getEnvVar('POSTGRES_DB');
-export const POSTGRES_USER = getEnvVar('POSTGRES_USER');
-export const POSTGRES_PASSWORD = getEnvVar('POSTGRES_PASSWORD', false);
-export const POSTGRES_SSL = getEnvVar('POSTGRES_SSL', false);
+enum EnvironmentFlag {
+    Enabled = 'true',
+    Disabled = 'false',
+}
+
+export const postgresEnvironmentSchema = z.object({
+    POSTGRES_HOST: z.string().min(1),
+    POSTGRES_PORT: z.string().min(1).transform(Number).pipe(z.number().int().min(1).max(65535)),
+    POSTGRES_DB: z.string().min(1),
+    POSTGRES_USER: z.string().min(1),
+    POSTGRES_PASSWORD: z.string().optional(),
+    POSTGRES_SSL: z.enum(EnvironmentFlag).or(z.literal('')).default(EnvironmentFlag.Disabled)
+        .transform(value => value === EnvironmentFlag.Enabled),
+});
+
+export type PostgresEnvironment = z.infer<typeof postgresEnvironmentSchema>;
+
+export const {
+    POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_SSL,
+} = parseEnvironment(postgresEnvironmentSchema);

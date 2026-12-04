@@ -11,13 +11,9 @@ import {
 import {POSTGRES_TIMEOUT_MS} from '../../../app/config/constants.js';
 import {log, logError} from '../../../shared/logging';
 
-const shouldUseSsl = POSTGRES_SSL === 'true';
+const shouldUseSsl = POSTGRES_SSL;
 
 async function createPool(): Promise<Pool> {
-    if (!POSTGRES_HOST || !POSTGRES_PORT || !POSTGRES_DB || !POSTGRES_USER) {
-        throw new Error('PostgreSQL configuration is incomplete');
-    }
-
     log('[postgres.init] Creating PostgreSQL pool', {
         host: POSTGRES_HOST,
         port: POSTGRES_PORT,
@@ -28,7 +24,7 @@ async function createPool(): Promise<Pool> {
 
     return new Pool({
         host: POSTGRES_HOST,
-        port: Number(POSTGRES_PORT),
+        port: POSTGRES_PORT,
         database: POSTGRES_DB,
         user: POSTGRES_USER,
         password: POSTGRES_PASSWORD,

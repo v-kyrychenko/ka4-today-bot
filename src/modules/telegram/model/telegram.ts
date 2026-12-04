@@ -1,3 +1,40 @@
+import {z} from 'zod';
+
+export const telegramIdentifierSchema = z.number().int().refine(value => value !== 0);
+
+export const telegramChatSchema = z.looseObject({
+    id: telegramIdentifierSchema,
+    type: z.string().optional(),
+});
+
+export const telegramUserProfileSchema = z.looseObject({
+    id: z.number().int().positive(),
+    is_bot: z.boolean().default(false),
+    username: z.string().optional(),
+    first_name: z.string().optional(),
+    last_name: z.string().optional(),
+    language_code: z.string().optional(),
+});
+
+export const telegramMessageSchema = z.looseObject({
+    message_id: z.number().int().optional(),
+    text: z.string().optional(),
+    promptRef: z.string().optional(),
+    chat: telegramChatSchema,
+    from: telegramUserProfileSchema.optional(),
+});
+
+export const telegramWebhookUpdateSchema = z.looseObject({
+    update_id: telegramIdentifierSchema.optional(),
+    message: telegramMessageSchema.optional(),
+    callback_query: z.looseObject({
+        id: z.string(),
+        data: z.string().optional(),
+        from: telegramUserProfileSchema.optional(),
+        message: telegramMessageSchema.optional(),
+    }).optional(),
+});
+
 export class TelegramChat {
     id = 0;
     type?: string;

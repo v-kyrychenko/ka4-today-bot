@@ -1,5 +1,12 @@
+import {z} from 'zod';
 import {PromptDict} from '../prompts/prompt.js';
 import {TelegramUserAccount} from '../../model/telegram.js';
+
+export const exerciseReplySchema = z.object({
+    name: z.string().transform(value => value.trim()),
+    instructions: z.string().transform(value => value.trim()),
+    images: z.array(z.string().transform(value => value.trim())),
+});
 
 export class Exercise {
     name = '';
