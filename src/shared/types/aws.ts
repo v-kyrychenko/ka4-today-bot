@@ -1,6 +1,7 @@
 export interface LambdaResponse {
     statusCode: number;
     body: string;
+    headers?: Record<string, string>;
 }
 
 export function buildSuccessResponse(): LambdaResponse {
@@ -20,6 +21,11 @@ export function buildResponse(statusCode: number, message: string): LambdaRespon
 export interface ApiGatewayHttpEvent {
     requestContext?: {
         routeKey?: string;
+        authorizer?: {
+            jwt?: {
+                claims?: Record<string, unknown>;
+            };
+        };
         http?: {
             method?: string;
             path?: string;

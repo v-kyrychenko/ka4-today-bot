@@ -10,4 +10,7 @@ export interface ClientRow {
     last_activity: string | null;
     goals: string | null;
     notes: string | null;
+    gender: string;
+    phone: string | null;
+    fitness_level: string | null;
 }

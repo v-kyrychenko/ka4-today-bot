@@ -16,6 +16,9 @@ export interface ClientCreateRow {
     created_at: string;
     goals: string | null;
     notes: string | null;
+    gender: string;
+    phone: string | null;
+    fitness_level: string | null;
 }
 
 export interface ClientUpdateRow {
@@ -26,6 +29,9 @@ export interface ClientUpdateRow {
     birthday?: string;
     goals?: string | null;
     notes?: string | null;
+    gender?: string;
+    phone?: string | null;
+    fitness_level?: string | null;
 }
 
 export const clientMapper = {
@@ -43,11 +49,19 @@ export function toAppModel(row: ClientRow): ClientItem {
         status: row.status as ClientStatus,
         lang: row.lang,
         birthday: row.birthday,
-        createdAt: row.created_at,
-        lastActivity: row.last_activity,
+        createdAt: toIsoTimestamp(row.created_at),
+        lastActivity: row.last_activity === null ? null : toIsoTimestamp(row.last_activity),
         goals: row.goals,
         notes: row.notes,
+        gender: row.gender,
+        phone: row.phone,
+        fitnessLevel: row.fitness_level,
     });
+}
+
+function toIsoTimestamp(value: string): string {
+    // PostgreSQL timestamp columns omit the timezone; client timestamps are stored in UTC.
+    return new Date(`${value.replace(' ', 'T')}Z`).toISOString();
 }
 
 export function toCreateRow(input: ClientCreateInput, coachId: number, createdAt: string): ClientCreateRow {
@@ -61,6 +75,9 @@ export function toCreateRow(input: ClientCreateInput, coachId: number, createdAt
         created_at: createdAt,
         goals: input.goals ?? null,
         notes: input.notes ?? null,
+        gender: input.gender ?? 'UNKNOWN',
+        phone: input.phone ?? null,
+        fitness_level: input.fitnessLevel ?? null,
     };
 }
 
@@ -87,6 +104,15 @@ export function toUpdateRow(input: ClientUpdateInput): ClientUpdateRow {
     }
     if (input.notes !== undefined) {
         update.notes = input.notes;
+    }
+    if (input.gender !== undefined) {
+        update.gender = input.gender;
+    }
+    if (input.phone !== undefined) {
+        update.phone = input.phone;
+    }
+    if (input.fitnessLevel !== undefined) {
+        update.fitness_level = input.fitnessLevel;
     }
 
     return update;

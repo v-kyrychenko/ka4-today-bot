@@ -148,6 +148,46 @@ both coach route functions in `scripts/genEnvJson.mjs`.
 If a new API route function is added in `stack/coach-api.yaml`,
 update that alias mapping as well so `sam local start-api` receives env vars for the new function.
 
+### Testing authenticated clients locally
+
+`GET /clients` resolves its coach using a Cognito subject. Prepare PostgreSQL manually:
+use [create-coach.sql](docs/features/coach-auth/create-coach.sql) for a new coach table, or follow
+[link-existing-coach.sql](docs/features/coach-auth/link-existing-coach.sql) for an existing table.
+For existing rows, backfill actual Cognito subjects before enforcing `NOT NULL`; preserve coach IDs.
+No SQL is applied automatically.
+
+Set `LOCAL_AUTH_SUB=<subject-linked-to-your-test-coach>` in `.env`. Ensure the test coach's
+`sub` equals that value and its numeric `id` matches the test clients' `coach_id`.
+Start Docker or Finch, then run:
+
+```bash
+npm run local-api -- HttpApiClients
+curl -i 'http://127.0.0.1:3000/clients?page=0&size=10'
+```
+
+Run curl in a second terminal. Expect `200` with only the linked coach's clients, or an empty
+array if that coach has none. Restart the runner after changing `.env`: an unknown subject
+returns `403`; removing `LOCAL_AUTH_SUB` returns `401`.
+
+`GET /clients` returns a raw JSON array with the full coach-filtered count in `X-Total-Count`,
+including on empty pages. Pagination uses zero-based `page` (default `0`) and `size` (default `20`, max `100`),
+matching the iOS pagination contract. There is no `items` or `pagination` response wrapper.
+Client payloads keep the backend's numeric IDs, `firstName`/`lastName`, and existing status values.
+All client endpoints also return `gender`, `phone`, and `fitnessLevel`. Create/update accept these camelCase
+fields: omitted gender defaults to `UNKNOWN` on create; phone and fitnessLevel default to null.
+Updates preserve omitted fields; explicit null clears phone/fitnessLevel. Gender is non-null and nonblank.
+Gender, phone, and fitnessLevel allow up to 20, 50, and 25 characters respectively. Their strings follow
+the supplied database schema without imposing additional enum values. The database must already contain
+the supplied client columns and coach foreign key; no database changes are applied automatically.
+
+This fixed identity is enabled only by SAM's `AWS_SAM_LOCAL=true`; no Bearer token is required locally.
+It tests coach lookup and client filtering, not Cognito signature/expiry validation. In AWS, the handler
+ignores `LOCAL_AUTH_SUB`, requires Gateway JWT claims with `token_use=access`, and returns `403` if no coach
+is linked. The Gateway authorizer uses SAM parameters `CognitoUserPoolId` and `CognitoClientId`
+(the pool must be in the stack's region). Those parameters are for AWS configuration and are not needed
+for the local identity fixture. A separately deployed Gateway must be tested with real access tokens,
+including missing, expired, wrong-pool, wrong-client, and ID tokens. Never put tokens in committed files.
+
 ---
 
 ## 🔎 Troubleshooting
@@ -198,16 +238,13 @@ sam validate --lint -t stack/coach-api.yaml
 ### Independent coach API stack
 
 The coach stack reuses exports from `stack/network-postgres-nat.yaml` and owns its HTTP API,
-client/exercise Lambdas, and log groups. It exposes:
+clients Lambda, and log group. It exposes:
 
-- `GET /coaches/{id}/clients`
-- `GET /coaches/{id}/clients/{clientId}`
-- `POST /coaches/{id}/clients`
-- `PUT /coaches/{id}/clients/{clientId}`
-- `GET /exercises?q=bench&page=1&limit=10`
+- `GET /clients` — authenticated coach lookup
 
-Request and response formats are unchanged. The exercise controller now uses `/exercises`.
-Authentication and CORS configuration remain absent, as in the existing definitions.
+`GET /clients` uses the Cognito JWT authorizer. Client responses return `createdAt` and non-null
+`lastActivity` as UTC ISO 8601 strings, for example `2026-12-04T08:15:30.123Z`.
+CORS configuration remains absent.
 The empty workout handler and disabled Telegram Mini App are not included.
 
 Build the stacks independently:
