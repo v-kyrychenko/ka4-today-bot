@@ -18,6 +18,9 @@ export class ClientItem {
     lastActivity?: string | null;
     goals?: string | null;
     notes?: string | null;
+    gender = 'UNKNOWN';
+    phone: string | null = null;
+    fitnessLevel: string | null = null;
 
     constructor(init?: Partial<ClientItem>) {
         Object.assign(this, init);
@@ -27,12 +30,12 @@ export class ClientItem {
 export interface ClientListRequest {
     coachId: number;
     page: number;
-    limit: number;
+    size: number;
 }
 
 export interface ClientListResult {
     items: ClientItem[];
-    total: number | null;
+    total: number;
 }
 
 export interface ClientCreateInput {
@@ -43,6 +46,9 @@ export interface ClientCreateInput {
     birthday: string;
     goals?: string | null;
     notes?: string | null;
+    gender?: string;
+    phone?: string | null;
+    fitnessLevel?: string | null;
 }
 
 export interface ClientUpdateInput {
@@ -53,4 +59,7 @@ export interface ClientUpdateInput {
     birthday?: string;
     goals?: string | null;
     notes?: string | null;
+    gender?: string;
+    phone?: string | null;
+    fitnessLevel?: string | null;
 }

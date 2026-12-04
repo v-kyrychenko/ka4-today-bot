@@ -1,15 +1,10 @@
-import {
-    PAGINATION_DEFAULT_LIMIT,
-    PAGINATION_DEFAULT_PAGE,
-    PAGINATION_MAX_LIMIT,
-} from '../../../../app/config/constants.js';
 import {BadRequestError} from '../../../../shared/errors';
 import {
     assertAllowedKeys,
     getPathParam,
-    getQueryParam,
     jsonResponse,
-    parseOptionalInteger,
+    paginatedJsonResponse,
+    parsePagination,
     parseOptionalNullableString,
     parseRequiredDate,
     parseRequiredString,
@@ -21,43 +16,25 @@ import {getClientById} from '../application/getClient.js';
 import {listClients} from '../application/listClients.js';
 import {updateClient} from '../application/updateClient.js';
 import {CLIENT_STATUSES, type ClientCreateInput, type ClientStatus, type ClientUpdateInput} from '../domain/client.js';
+import type {AuthenticatedCoachContext} from '../../auth/application/withAuthenticatedCoach.js';
+
+const clientInputKeys = [
+    'firstName', 'lastName', 'status', 'lang', 'birthday', 'goals', 'notes', 'gender', 'phone', 'fitnessLevel',
+];
 
 export async function handleClientsGet(event: ApiGatewayHttpEvent): Promise<LambdaResponse> {
-    if (event.pathParameters?.clientId) {
-        return handleGetById(event);
-    }
-
-    return handleList(event);
+    return handleGetById(event);
 }
 
-async function handleList(event: ApiGatewayHttpEvent): Promise<LambdaResponse> {
-    const coachId = parseRequiredPositiveIntegerPathParam(event, 'id');
-    const page = parseOptionalInteger(getQueryParam(event, 'page'), {
-        defaultValue: PAGINATION_DEFAULT_PAGE,
-        min: 1,
-        max: Number.MAX_SAFE_INTEGER,
-        name: 'page',
-    });
-    const limit = parseOptionalInteger(getQueryParam(event, 'limit'), {
-        defaultValue: PAGINATION_DEFAULT_LIMIT,
-        min: 1,
-        max: PAGINATION_MAX_LIMIT,
-        name: 'limit',
-    });
-    const result = await listClients({
-        coachId,
-        page,
-        limit,
-    });
+export async function handleAuthenticatedClientsList(context: AuthenticatedCoachContext): Promise<LambdaResponse> {
+    return handleList(context.event, context.coach.id);
+}
 
-    return jsonResponse(200, {
-        items: result.items,
-        pagination: {
-            page,
-            limit,
-            total: result.total,
-        },
-    });
+async function handleList(event: ApiGatewayHttpEvent, coachId: number): Promise<LambdaResponse> {
+    const pagination = parsePagination(event);
+    const result = await listClients({coachId, ...pagination});
+
+    return paginatedJsonResponse(result.items, result.total);
 }
 
 async function handleGetById(event: ApiGatewayHttpEvent): Promise<LambdaResponse> {
@@ -82,7 +59,7 @@ export async function handleClientsUpdate(event: ApiGatewayHttpEvent): Promise<L
 
 function parseCreateInput(event: ApiGatewayHttpEvent): ClientCreateInput {
     const body = parseRequestBody(event);
-    assertAllowedKeys(body, ['firstName', 'lastName', 'status', 'lang', 'birthday', 'goals', 'notes']);
+    assertAllowedKeys(body, clientInputKeys);
 
     return {
         firstName: parseRequiredString(body, 'firstName', 60),
@@ -92,14 +69,15 @@ function parseCreateInput(event: ApiGatewayHttpEvent): ClientCreateInput {
         birthday: parseRequiredDate(body, 'birthday'),
         goals: parseOptionalNullableString(body, 'goals'),
         notes: parseOptionalNullableString(body, 'notes'),
+        ...parseProfileInput(body),
     };
 }
 
 function parseUpdateInput(event: ApiGatewayHttpEvent): ClientUpdateInput {
     const body = parseRequestBody(event);
-    assertAllowedKeys(body, ['firstName', 'lastName', 'status', 'lang', 'birthday', 'goals', 'notes']);
+    assertAllowedKeys(body, clientInputKeys);
 
-    const input: ClientUpdateInput = {};
+    const input: ClientUpdateInput = parseProfileInput(body);
 
     if ('firstName' in body) {
         input.firstName = parseRequiredString(body, 'firstName', 60);
@@ -138,6 +116,28 @@ function parseRequestBody(event: ApiGatewayHttpEvent): Record<string, unknown> {
     }
 
     return body as Record<string, unknown>;
+}
+
+function parseProfileInput(body: Record<string, unknown>): ClientUpdateInput {
+    const input: ClientUpdateInput = {};
+    if ('gender' in body) {
+        input.gender = parseRequiredString(body, 'gender', 20);
+    }
+    if ('phone' in body) {
+        input.phone = parseNullableProfileString(body, 'phone', 50);
+    }
+    if ('fitnessLevel' in body) {
+        input.fitnessLevel = parseNullableProfileString(body, 'fitnessLevel', 25);
+    }
+    return input;
+}
+
+function parseNullableProfileString(body: Record<string, unknown>, name: string, maxLength: number) {
+    const value = parseOptionalNullableString(body, name);
+    if (value && value.length > maxLength) {
+        throw new BadRequestError(`Field '${name}' must be at most ${maxLength} characters`);
+    }
+    return value;
 }
 
 function parseRequiredPositiveIntegerPathParam(event: ApiGatewayHttpEvent, name: string): number {

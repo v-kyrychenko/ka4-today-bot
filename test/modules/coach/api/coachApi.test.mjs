@@ -16,7 +16,10 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
         {
             name: 'client route reaches client validation',
             entry: 'src/modules/coach/client/api/index.ts',
-            event: {requestContext: {routeKey: 'GET /coaches/{id}/clients'}, pathParameters: {id: 'invalid'}},
+            event: {
+                requestContext: {routeKey: 'GET /coaches/{id}/clients/{clientId}'},
+                pathParameters: {id: 'invalid', clientId: '1'},
+            },
             message: "Path param 'id' must be a positive integer",
         },
         {

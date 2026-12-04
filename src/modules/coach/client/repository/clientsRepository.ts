@@ -1,4 +1,4 @@
-import {and, asc, eq} from 'drizzle-orm';
+import {and, asc, count, eq} from 'drizzle-orm';
 import {clientMapper} from '../../../../infrastructure/persistence/postgres/mappers/clientMapper.js';
 import {getPostgresDb} from '../../../../infrastructure/persistence/postgres/postgresDb.js';
 import {client} from '../../../../infrastructure/persistence/postgres/schema/client.js';
@@ -13,19 +13,20 @@ export const clientsRepository = {
 };
 
 export async function findAll(input: ClientListRequest) {
-    const offset = (input.page - 1) * input.limit;
-    const fetchLimit = input.limit + 1;
+    const offset = input.page * input.size;
+    const filter = eq(client.coach_id, input.coachId);
+    const [summary] = await getPostgresDb().select({total: count()}).from(client).where(filter);
     const rows = await getPostgresDb()
         .select()
         .from(client)
-        .where(eq(client.coach_id, input.coachId))
+        .where(filter)
         .orderBy(asc(client.id))
-        .limit(fetchLimit)
+        .limit(input.size)
         .offset(offset);
 
     return {
-        items: rows.slice(0, input.limit).map(clientMapper.toAppModel),
-        total: rows.length,
+        items: rows.map(clientMapper.toAppModel),
+        total: summary.total,
     };
 }
 

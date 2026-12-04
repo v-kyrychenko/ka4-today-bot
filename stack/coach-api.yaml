@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: ka4-today-coach-api – Coach client and exercise HTTP APIs
+Description: ka4-today-coach-api – Coach clients list HTTP API
 
 Globals:
   Function:
@@ -37,10 +37,25 @@ Parameters:
   PostgresPassword:
     Type: String
     NoEcho: true
+  CognitoUserPoolId:
+    Type: String
+    Description: Cognito user pool ID trusted by the clients API
+  CognitoClientId:
+    Type: String
+    Description: Cognito app client ID trusted by the clients API
 
 Resources:
   CoachHttpApi:
     Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${CognitoUserPoolId}'
+              audience:
+                - !Ref CognitoClientId
 
   HttpApiClientRoutes:
     Type: AWS::Serverless::Function
@@ -48,31 +63,18 @@ Resources:
       FunctionName: ka4today-http-api-client-routes
       Handler: src/modules/coach/client/api/index.handler
       CodeUri: ..
+      Environment:
+        Variables:
+          LOCAL_AUTH_SUB: ''
       Events:
         GetClients:
           Type: HttpApi
           Properties:
             ApiId: !Ref CoachHttpApi
-            Path: /coaches/{id}/clients
+            Path: /clients
             Method: GET
-        GetClientById:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CoachHttpApi
-            Path: /coaches/{id}/clients/{clientId}
-            Method: GET
-        CreateClient:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CoachHttpApi
-            Path: /coaches/{id}/clients
-            Method: POST
-        UpdateClient:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CoachHttpApi
-            Path: /coaches/{id}/clients/{clientId}
-            Method: PUT
+            Auth:
+              Authorizer: CognitoAuthorizer
       Policies:
         - AWSLambdaBasicExecutionRole
         - AWSLambdaVPCAccessExecutionRole
@@ -86,42 +88,10 @@ Resources:
         Sourcemap: false
         Target: es2022
 
-  HttpApiExerciseRoutes:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: ka4today-http-api-exercise-routes
-      Handler: src/modules/coach/exercise/api/index.handler
-      CodeUri: ..
-      Events:
-        GetExercise:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CoachHttpApi
-            Path: /exercises
-            Method: GET
-      Policies:
-        - AWSLambdaBasicExecutionRole
-        - AWSLambdaVPCAccessExecutionRole
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        EntryPoints:
-          - src/modules/coach/exercise/api/index.ts
-        Format: cjs
-        Minify: false
-        Sourcemap: false
-        Target: es2022
-
   HttpApiClientRoutesLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: /aws/lambda/ka4today-http-api-client-routes
-      RetentionInDays: 7
-
-  HttpApiExerciseRoutesLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: /aws/lambda/ka4today-http-api-exercise-routes
       RetentionInDays: 7
 
 Outputs:

@@ -1,3 +1,4 @@
+import {PAGINATION_DEFAULT_LIMIT, PAGINATION_MAX_LIMIT} from '../../app/config/constants.js';
 import {BadRequestError} from '../errors';
 import type {ApiGatewayHttpEvent, LambdaResponse} from '../types/aws.js';
 import {parseIsoDate, toIsoDate} from '../utils/dateUtils.js';
@@ -94,9 +95,32 @@ export function parseOptionalInteger(
     return parsed;
 }
 
+export function parsePagination(event: ApiGatewayHttpEvent): {page: number; size: number} {
+    const page = parseOptionalInteger(getQueryParam(event, 'page'), {
+        defaultValue: 0,
+        min: 0,
+        max: Number.MAX_SAFE_INTEGER,
+        name: 'page',
+    });
+    const size = parseOptionalInteger(getQueryParam(event, 'size'), {
+        defaultValue: PAGINATION_DEFAULT_LIMIT,
+        min: 1,
+        max: PAGINATION_MAX_LIMIT,
+        name: 'size',
+    });
+    return {page, size};
+}
+
 export function jsonResponse(statusCode: number, body: unknown): LambdaResponse {
     return {
         statusCode,
         body: JSON.stringify(body),
+    };
+}
+
+export function paginatedJsonResponse(items: readonly unknown[], total: number): LambdaResponse {
+    return {
+        ...jsonResponse(200, items),
+        headers: {'X-Total-Count': String(total)},
     };
 }
