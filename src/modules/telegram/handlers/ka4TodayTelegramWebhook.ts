@@ -8,7 +8,7 @@ import {
     type LambdaResponse,
 } from '../../../shared/types/aws.js';
 import {buildWebhookFifoMessageMetadata, QueueRequestEnvelope} from '../features/sqs/sqsFifoMessageMetadata.js';
-import {TelegramWebhookUpdate} from '../model/telegram.js';
+import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '../model/telegram.js';
 import {sendTelegramQueueRequest} from '../features/sqs/telegramQueueSender.js';
 
 export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaResponse> => {
@@ -17,7 +17,7 @@ export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaRespons
     }
 
     try {
-        const request = new TelegramWebhookUpdate(parseJsonBody<TelegramWebhookUpdate>(event.body));
+        const request = new TelegramWebhookUpdate(parseWebhookBody(event.body));
         const payload = new QueueRequestEnvelope({request});
         await sendTelegramQueueRequest(payload, buildWebhookFifoMessageMetadata(payload));
 
@@ -33,9 +33,9 @@ function isAuthorized(headers: Record<string, string | undefined> = {}): boolean
     return token === TELEGRAM_SECURITY_TOKEN;
 }
 
-function parseJsonBody<T>(body?: string | null): T {
+function parseWebhookBody(body?: string | null) {
     if (!body) {
         throw new Error('Missing request body');
     }
-    return JSON.parse(body) as T;
+    return telegramWebhookUpdateSchema.parse(JSON.parse(body));
 }

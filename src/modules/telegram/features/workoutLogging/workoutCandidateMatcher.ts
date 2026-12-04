@@ -4,15 +4,9 @@ import {exerciseRepository} from '../../../coach/exercise/repository/exerciseRep
 import {log} from '../../../../shared/logging';
 import {exerciseImageSigning} from '../workouts/exerciseImageSigning.js';
 import type {ParsedWorkoutExercise} from './workoutExerciseParser.js';
+import type {WorkoutCandidate} from './workoutLoggingModel.js';
 
-export interface WorkoutCandidate {
-    exerciseId: number;
-    name: string;
-    reps: number;
-    sets: number;
-    weight: number | null;
-    imageUrl: string | null;
-}
+export type {WorkoutCandidate} from './workoutLoggingModel.js';
 
 export interface MatchCandidatesRequest {
     parsedExercise: ParsedWorkoutExercise;

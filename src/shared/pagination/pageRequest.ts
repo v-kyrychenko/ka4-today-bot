@@ -1,5 +1,15 @@
+import {z} from 'zod';
+import {PAGINATION_DEFAULT_LIMIT, PAGINATION_MAX_LIMIT} from '../../app/config/constants.js';
+import {integerQuerySchema} from '../http/apiModels.js';
 import type {ApiGatewayHttpEvent} from '../types/aws.js';
-import {getQueryParam, parseOptionalInteger} from '../http/apiHelpers.js';
+import {parseApiInput} from '../http/validation.js';
+
+export const paginationQuerySchema = z.object({
+    page: integerQuerySchema({defaultValue: 0, min: 0, max: Number.MAX_SAFE_INTEGER, name: 'page'}),
+    size: integerQuerySchema({defaultValue: PAGINATION_DEFAULT_LIMIT, min: 1, max: PAGINATION_MAX_LIMIT, name: 'size'}),
+});
+
+export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 
 export type PageRequest<TCursor> = {
     limit: number;
@@ -14,13 +24,13 @@ export function parsePageRequest<TCursor>(
         parseCursor: (value?: string) => TCursor | undefined;
     },
 ): PageRequest<TCursor> {
-    const limit = parseOptionalInteger(getQueryParam(event, 'limit'), {
+    const limit = parseApiInput(event.queryStringParameters?.limit, integerQuerySchema({
         defaultValue: options.defaultLimit,
         min: 1,
         max: options.maxLimit,
         name: 'limit',
-    });
-    const cursor = options.parseCursor(getQueryParam(event, 'cursor'));
+    }));
+    const cursor = options.parseCursor(event.queryStringParameters?.cursor);
 
     return {
         limit,

@@ -6,7 +6,7 @@ import {promptReplyService} from '../features/prompts/promptReplyService.js';
 import {telegramMessagingService} from '../features/messaging/telegramMessagingService.js';
 import type {ProcessorContext} from '../model/context.js';
 import {exerciseImageSigning} from '../features/workouts/exerciseImageSigning.js';
-import {Exercise, ExerciseWithSignedImages} from '../features/workouts/workout.js';
+import {Exercise, ExerciseWithSignedImages, exerciseReplySchema} from '../features/workouts/workout.js';
 import {tgUserRepository} from '../repository/tgUserRepository.js';
 import {parseJsonArrayFromText} from '../../../shared/utils/json.js';
 
@@ -85,31 +85,13 @@ function parseSafeJsonExercises(text: string): Exercise[] {
 
         if (!parsed) return [];
 
-        return parsed.filter(isExerciseCandidate).map(
-            (item) =>
-                new Exercise({
-                    name: item.name.trim(),
-                    instructions: item.instructions.trim(),
-                    images: item.images.map((image) => image.trim()),
-                }),
-        );
+        return parsed.flatMap(item => {
+            const result = exerciseReplySchema.safeParse(item);
+            return result.success ? [new Exercise(result.data)] : [];
+        });
     } catch {
         throw new OpenAIError(`Corrupted json returned by openai:${text}`);
     }
-}
-
-function isExerciseCandidate(item: unknown): item is {name: string; instructions: string; images: string[]} {
-    return (
-        typeof item === 'object' &&
-        item !== null &&
-        'name' in item &&
-        'instructions' in item &&
-        'images' in item &&
-        typeof item.name === 'string' &&
-        typeof item.instructions === 'string' &&
-        Array.isArray(item.images) &&
-        item.images.every((image) => typeof image === 'string')
-    );
 }
 
 export function toEmojiNumber(value: number): string {

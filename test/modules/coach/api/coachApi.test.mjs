@@ -51,13 +51,16 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
                 delete env[key];
             }
             const assertion = `
+                {
                 const assert = require('node:assert/strict');
                 module.exports.handler(${JSON.stringify(scenario.event)}).then((response) => {
                     assert.equal(response.statusCode, 400);
                     assert.equal(JSON.parse(response.body).message, ${JSON.stringify(scenario.message)});
                 }).catch((error) => { console.error(error); process.exitCode = 1; });
+                }
             `;
-            const result = spawnSync(process.execPath, ['-e', bundle.outputFiles[0].text + assertion], {
+            const result = spawnSync(process.execPath, ['--input-type=commonjs'], {
+                input: bundle.outputFiles[0].text + assertion,
                 env,
                 encoding: 'utf8',
                 timeout: 10000,

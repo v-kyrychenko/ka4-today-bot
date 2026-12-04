@@ -160,11 +160,68 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             for (const payload of [
                 {gender: null}, {gender: ''}, {gender: 'x'.repeat(21)},
                 {phone: 42}, {phone: 'x'.repeat(51)}, {fitnessLevel: 'x'.repeat(26)},
+                {gender: 'invalid'}, {fitnessLevel: 'invalid'},
+                {firstName: ' '}, {lastName: 'x'.repeat(61)}, {lang: null}, {status: 'invalid'},
+                {birthday: '2025-02-29'}, {birthday: '2000-13-01'}, {birthday: '2000-1-01'},
+                {notes: 42}, {goals: false}, {coachId: 999}, {},
             ]) {
                 queries.length = 0;
                 const response = await handler({
                     requestContext: {routeKey: 'PUT /coaches/{id}/clients/{clientId}'},
                     pathParameters: {id: '42', clientId: '7'}, body: JSON.stringify(payload),
+                });
+                assert.equal(response.statusCode, 400);
+                assert.equal(typeof JSON.parse(response.body).message, 'string');
+                assert.equal(queries.length, 0);
+            }
+        });
+
+        await t.test('create schema validates required fields and rejects unknown fields before persistence', async () => {
+            const payload = {
+                firstName: 'Test', lastName: 'Client', status: 'ACTIVE', lang: 'uk', birthday: '2000-02-29',
+            };
+            for (const input of [
+                {...payload, firstName: undefined}, {...payload, status: null},
+                {...payload, birthday: '2001-02-29'}, {...payload, id: 7},
+            ]) {
+                queries.length = 0;
+                const response = await handler({
+                    requestContext: {routeKey: 'POST /coaches/{id}/clients'},
+                    pathParameters: {id: '42'}, body: JSON.stringify(input),
+                });
+                assert.equal(response.statusCode, 400);
+                assert.equal(queries.length, 0);
+            }
+        });
+
+        await t.test('schemas trim required text and accept all gender and fitness level values', async () => {
+            const profiles = [
+                {gender: 'male', fitnessLevel: 'beginner'},
+                {gender: 'female', fitnessLevel: 'intermediate'},
+                {gender: 'other', fitnessLevel: 'advanced'},
+            ];
+            for (const profile of profiles) {
+                queries.length = 0;
+                const response = await handler({
+                    requestContext: {routeKey: 'POST /coaches/{id}/clients'},
+                    pathParameters: {id: '42'},
+                    body: JSON.stringify({
+                        firstName: ' Тарас ', lastName: ' Коваль ', status: ' ACTIVE ',
+                        lang: ' uk ', birthday: ' 2000-02-29 ', ...profile,
+                    }),
+                });
+                assert.equal(response.statusCode, 201);
+                assert.deepEqual(queries[0].params.slice(0, 6), [42, 'Тарас', 'Коваль', 'ACTIVE', 'uk', '2000-02-29']);
+                assert.deepEqual(queries[0].params.slice(-3), [profile.gender, null, profile.fitnessLevel]);
+            }
+        });
+
+        await t.test('body parsing rejects malformed JSON and non-object bodies as HTTP 400', async () => {
+            for (const body of [undefined, '', '{', 'null', '[]', '42', '"text"']) {
+                queries.length = 0;
+                const response = await handler({
+                    requestContext: {routeKey: 'PUT /coaches/{id}/clients/{clientId}'},
+                    pathParameters: {id: '42', clientId: '7'}, body,
                 });
                 assert.equal(response.statusCode, 400);
                 assert.equal(queries.length, 0);

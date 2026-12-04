@@ -1,11 +1,13 @@
 import {createHmac, timingSafeEqual} from 'node:crypto';
+import {z} from 'zod';
 import {TELEGRAM_BOT_TOKEN} from '../../../../app/config/env.js';
 import {HttpApiError} from '../../../../shared/errors';
 import {log} from '../../../../shared/logging';
-import {TelegramUserProfile} from '../../model/telegram.js';
+import {TelegramUserProfile, telegramUserProfileSchema} from '../../model/telegram.js';
 
 const TELEGRAM_WEB_APP_DATA_PUBLIC_KEY = 'WebAppData';
 const MAX_INIT_DATA_AGE_SECONDS = 24 * 60 * 60;
+const authDateSchema = z.coerce.number().int().positive();
 
 export const miniAppService = {
     validate,
@@ -55,13 +57,12 @@ function isEqualHash(left: string, right: string): boolean {
 }
 
 function parseAuthDate(value: string | null): number {
-    const authDate = Number(value);
-
-    if (!Number.isInteger(authDate) || authDate <= 0) {
+    const result = authDateSchema.safeParse(value);
+    if (!result.success) {
         throwInvalidInitData('Telegram Mini App initData auth_date is invalid');
     }
 
-    return authDate;
+    return result.data;
 }
 
 function assertFreshAuthDate(authDate: number): void {
@@ -78,13 +79,12 @@ function parseUser(value: string | null): TelegramUserProfile {
     }
 
     try {
-        const parsed = JSON.parse(value) as Partial<TelegramUserProfile>;
-        const userId = parsed.id;
-        if (!Number.isInteger(userId) || userId == null || userId <= 0) {
+        const result = telegramUserProfileSchema.safeParse(JSON.parse(value));
+        if (!result.success) {
             throwInvalidInitData('Telegram Mini App initData user.id is invalid');
         }
 
-        return new TelegramUserProfile(parsed);
+        return new TelegramUserProfile(result.data);
     } catch (error) {
         if (error instanceof HttpApiError) {
             throw error;

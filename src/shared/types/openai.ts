@@ -1,3 +1,5 @@
+import {z} from 'zod';
+
 export const DEFAULT_MODEL = 'gpt-4o-mini';
 
 export type OpenAiResponseStatus = 'queued' | 'in_progress' | 'completed' | 'requires_action' | 'failed' | 'cancelled';
@@ -6,20 +8,23 @@ export interface OpenAiRequiredAction {
     type: string;
 }
 
-export interface OpenAiTextFormat {
-    format: Record<string, unknown>;
+export enum OpenAiReasoningEffort {
+    Minimal = 'minimal',
+    Low = 'low',
+    Medium = 'medium',
+    High = 'high',
 }
 
-export type OpenAiReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
+export const openAiTextFormatSchema = z.object({format: z.record(z.string(), z.unknown())});
+export const openAiReasoningSchema = z.object({effort: z.enum(OpenAiReasoningEffort)});
+export const storedOpenAiConfigSchema = z.object({
+    text: openAiTextFormatSchema.nullable().catch(null),
+    reasoning: openAiReasoningSchema.nullable().catch(null),
+}).transform(value => ({textFormat: value.text, reasoning: value.reasoning})).nullable().catch(null);
 
-export interface OpenAiReasoningConfig {
-    effort: OpenAiReasoningEffort;
-}
-
-export interface OpenAiConfig {
-    textFormat: OpenAiTextFormat | null;
-    reasoning: OpenAiReasoningConfig | null;
-}
+export type OpenAiTextFormat = z.infer<typeof openAiTextFormatSchema>;
+export type OpenAiReasoningConfig = z.infer<typeof openAiReasoningSchema>;
+export type OpenAiConfig = NonNullable<z.infer<typeof storedOpenAiConfigSchema>>;
 
 export interface OpenAiCreateResponseInput {
     systemPrompt: string;
