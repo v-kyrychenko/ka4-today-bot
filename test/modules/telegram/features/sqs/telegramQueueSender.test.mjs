@@ -64,7 +64,7 @@ const telegramQueueSenderMocks = {
             '}',
         ]);
         mockModule(buildContext, /app\/config\/env\.js$/, ['export const MAIN_MESSAGE_QUEUE_URL = "queue-url";']);
-        mockModule(buildContext, /shared\/logging$/, [
+        mockModule(buildContext, /^#app\/shared\/logging\/index\.js$/, [
             'export function log(...args) { globalThis.__telegramQueueSenderMocks.logs.push(args); }',
         ]);
     },

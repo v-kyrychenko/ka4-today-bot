@@ -1,9 +1,9 @@
-import {DEFAULT_LANG} from '../../../../app/config/constants.js';
-import {openAiClient} from '../../../../infrastructure/integrations/openai/openAiClient.js';
-import {BadRequestError, OpenAIError} from '../../../../shared/errors';
-import type {OpenAiCreateResponseInput, OpenAiResponseDetails} from '../../../../shared/types/openai.js';
-import {dictPromptRepository} from '../../repository/dictPromptRepository.js';
-import {log} from '../../../../shared/logging';
+import {DEFAULT_LANG} from '#app/app/config/constants.js';
+import {openAiClient} from '#app/infrastructure/integrations/openai/openAiClient.js';
+import {BadRequestError, OpenAIError} from '#app/shared/errors/index.js';
+import type {OpenAiCreateResponseInput, OpenAiResponseDetails} from '#app/shared/types/openai.js';
+import {dictPromptRepository} from '#app/modules/telegram/repository/dictPromptRepository.js';
+import {log} from '#app/shared/logging/index.js';
 import type {PromptDict} from './prompt.js';
 
 type TemplateVariableValue = unknown;

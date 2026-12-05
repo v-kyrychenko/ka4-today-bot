@@ -1,8 +1,8 @@
 import {sql} from 'drizzle-orm';
-import {exerciseMapper} from '../../../../infrastructure/persistence/postgres/mappers/exerciseMapper.js';
-import type {RankedDictExerciseRow} from '../../../../infrastructure/persistence/postgres/models/exerciseRow.js';
-import {getPostgresDb} from '../../../../infrastructure/persistence/postgres/postgresDb.js';
-import type {ExerciseSearchRequest} from '../domain/exercise.js';
+import {exerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseMapper.js';
+import type {RankedDictExerciseRow} from '#app/infrastructure/persistence/postgres/models/exerciseRow.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import type {ExerciseSearchRequest} from '#app/modules/coach/exercise/domain/exercise.js';
 
 export const exerciseRepository = {
     search,

@@ -1,4 +1,4 @@
-import {log, logError} from '../logging';
+import {log, logError} from '#app/shared/logging/index.js';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 type ErrorWithStatus = Error & {status?: number; statusCode?: number};

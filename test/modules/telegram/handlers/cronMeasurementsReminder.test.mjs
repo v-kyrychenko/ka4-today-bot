@@ -81,7 +81,7 @@ const cronMeasurementsReminderMocks = {
             'export function withAppInitialization(handler) { return handler; }',
         ]);
         mockModule(buildContext, /app\/config\/env\.js$/, ['export const MAIN_MESSAGE_QUEUE_URL = "queue-url";']);
-        mockModule(buildContext, /shared\/logging$/, [
+        mockModule(buildContext, /^#app\/shared\/logging\/index\.js$/, [
             'export function log(...args) { globalThis.__cronMeasurementsReminderMocks.logs.push(args); }',
             'export function logError(...args) { globalThis.__cronMeasurementsReminderMocks.logs.push(args); }',
         ]);

@@ -1,5 +1,5 @@
-import {paginationQuerySchema, type PaginationQuery} from '../pagination/pageRequest.js';
-import type {ApiGatewayHttpEvent, LambdaResponse} from '../types/aws.js';
+import {paginationQuerySchema, type PaginationQuery} from '#app/shared/pagination/pageRequest.js';
+import type {ApiGatewayHttpEvent, LambdaResponse} from '#app/shared/types/aws.js';
 import {integerQuerySchema, positiveIntegerPathParamSchema, requiredPathParamSchema} from './apiModels.js';
 import type {IntegerQueryOptions} from './apiModels.js';
 import {parseApiInput} from './validation.js';

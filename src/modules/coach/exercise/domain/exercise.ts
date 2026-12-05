@@ -1,10 +1,6 @@
 import {z} from 'zod';
-import {
-    PAGINATION_DEFAULT_LIMIT,
-    PAGINATION_DEFAULT_PAGE,
-    PAGINATION_MAX_LIMIT,
-} from '../../../../app/config/constants.js';
-import {integerQuerySchema} from '../../../../shared/http/apiModels.js';
+import {PAGINATION_DEFAULT_LIMIT, PAGINATION_DEFAULT_PAGE, PAGINATION_MAX_LIMIT} from '#app/app/config/constants.js';
+import {integerQuerySchema} from '#app/shared/http/apiModels.js';
 
 export const exerciseSearchQuerySchema = z.object({
     q: z.string({error: "Query param 'q' is required"}).trim().min(1, {error: "Query param 'q' is required"}),

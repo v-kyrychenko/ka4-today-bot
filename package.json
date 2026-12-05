@@ -2,6 +2,9 @@
     "name": "ka4-today-bot",
     "version": "1.0.0",
     "type": "module",
+    "imports": {
+        "#app/*": "./src/*"
+    },
     "scripts": {
         "gen-env": "node scripts/genEnvJson.mjs",
         "local": "node scripts/runLocal.mjs",

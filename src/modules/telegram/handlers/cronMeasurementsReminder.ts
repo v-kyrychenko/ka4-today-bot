@@ -1,14 +1,17 @@
-import {withAppInitialization} from '../../../app/withAppInitialization.js';
-import {log} from '../../../shared/logging';
-import {minusDays, toIsoDate} from '../../../shared/utils/dateUtils.js';
-import {MIN_DAYS_BETWEEN_MEASUREMENTS} from '../features/measurements/bodyMeasurementService.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {log} from '#app/shared/logging/index.js';
+import {minusDays, toIsoDate} from '#app/shared/utils/dateUtils.js';
+import {MIN_DAYS_BETWEEN_MEASUREMENTS} from '#app/modules/telegram/features/measurements/bodyMeasurementService.js';
 import {
     bodyMeasurementRepository,
     type BodyMeasurementReminderCandidate,
-} from '../features/measurements/repository/bodyMeasurementRepository.js';
-import {MEASUREMENTS_ROUTE} from '../routes/constants.js';
-import {buildScheduledJobFifoMessageMetadata, QueueRequestEnvelope} from '../features/sqs/sqsFifoMessageMetadata.js';
-import {sendTelegramQueueRequest} from '../features/sqs/telegramQueueSender.js';
+} from '#app/modules/telegram/features/measurements/repository/bodyMeasurementRepository.js';
+import {MEASUREMENTS_ROUTE} from '#app/modules/telegram/routes/constants.js';
+import {
+    buildScheduledJobFifoMessageMetadata,
+    QueueRequestEnvelope,
+} from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
+import {sendTelegramQueueRequest} from '#app/modules/telegram/features/sqs/telegramQueueSender.js';
 
 const MEASUREMENTS_REMINDER_JOB_NAME = 'measurements-reminder';
 

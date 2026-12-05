@@ -1,9 +1,9 @@
 import {createHmac, timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
-import {TELEGRAM_BOT_TOKEN} from '../../../../app/config/env.js';
-import {HttpApiError} from '../../../../shared/errors';
-import {log} from '../../../../shared/logging';
-import {TelegramUserProfile, telegramUserProfileSchema} from '../../model/telegram.js';
+import {TELEGRAM_BOT_TOKEN} from '#app/app/config/env.js';
+import {HttpApiError} from '#app/shared/errors/index.js';
+import {log} from '#app/shared/logging/index.js';
+import {TelegramUserProfile, telegramUserProfileSchema} from '#app/modules/telegram/model/telegram.js';
 
 const TELEGRAM_WEB_APP_DATA_PUBLIC_KEY = 'WebAppData';
 const MAX_INIT_DATA_AGE_SECONDS = 24 * 60 * 60;

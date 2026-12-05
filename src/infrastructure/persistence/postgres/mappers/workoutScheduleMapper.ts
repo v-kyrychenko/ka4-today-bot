@@ -1,6 +1,6 @@
-import {workoutScheduleSchema} from '../../../../modules/coach/workouts/domain/workoutSchedule.js';
-import type {SaveWorkoutScheduleRequest} from '../../../../modules/coach/workouts/domain/workoutSchedule.js';
-import type {workoutSchedule} from '../schema/workoutSchedule.js';
+import {workoutScheduleSchema} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
+import type {SaveWorkoutScheduleRequest} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
+import type {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 
 export const workoutScheduleMapper = {toRow, toAppModel};
 

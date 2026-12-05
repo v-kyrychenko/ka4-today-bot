@@ -1,5 +1,5 @@
 import type {z} from 'zod';
-import {BadRequestError} from '../errors';
+import {BadRequestError} from '#app/shared/errors/index.js';
 
 export function parseApiInput<T>(value: unknown, schema: z.ZodType<T>): T {
     const result = schema.safeParse(value);

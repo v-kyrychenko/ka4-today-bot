@@ -103,7 +103,7 @@ async function loadHttpClient() {
 const httpClientMocks = {
     name: 'http-client-mocks',
     setup(buildContext) {
-        buildContext.onResolve({filter: /^\.\.\/logging$/}, () => ({
+        buildContext.onResolve({filter: /^#app\/shared\/logging\/index\.js$/}, () => ({
             namespace: 'http-client-mock',
             path: 'logging',
         }));

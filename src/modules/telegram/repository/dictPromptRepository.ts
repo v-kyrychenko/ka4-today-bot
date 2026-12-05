@@ -1,10 +1,10 @@
 import {eq} from 'drizzle-orm';
-import {dictPromptMapper} from '../../../infrastructure/persistence/postgres/mappers/dictPromptMapper.js';
-import type {DictPromptRow} from '../../../infrastructure/persistence/postgres/models/dictPromptRow.js';
-import {getPostgresDb} from '../../../infrastructure/persistence/postgres/postgresDb.js';
-import {dictPrompt} from '../../../infrastructure/persistence/postgres/schema/dictPrompt.js';
-import {BadRequestError} from '../../../shared/errors';
-import type {PromptDict} from '../features/prompts/prompt.js';
+import {dictPromptMapper} from '#app/infrastructure/persistence/postgres/mappers/dictPromptMapper.js';
+import type {DictPromptRow} from '#app/infrastructure/persistence/postgres/models/dictPromptRow.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {dictPrompt} from '#app/infrastructure/persistence/postgres/schema/dictPrompt.js';
+import {BadRequestError} from '#app/shared/errors/index.js';
+import type {PromptDict} from '#app/modules/telegram/features/prompts/prompt.js';
 
 export const dictPromptRepository = {
     async getPromptByKey(key: string): Promise<PromptDict> {

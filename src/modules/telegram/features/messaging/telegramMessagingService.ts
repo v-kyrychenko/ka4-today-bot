@@ -1,10 +1,10 @@
-import {telegramClient} from '../../../../infrastructure/integrations/telegram/telegramClient.js';
-import {tgMessageLogRepository} from '../../repository/tgMessageLogRepository.js';
-import {tgUserRepository} from '../../repository/tgUserRepository.js';
-import {TelegramError} from '../../../../shared/errors';
-import {log, logError} from '../../../../shared/logging';
-import type {ProcessorContext} from '../../model/context.js';
-import type {TelegramSentMessageLogInput} from '../../../../infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
+import {telegramClient} from '#app/infrastructure/integrations/telegram/telegramClient.js';
+import {tgMessageLogRepository} from '#app/modules/telegram/repository/tgMessageLogRepository.js';
+import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
+import {TelegramError} from '#app/shared/errors/index.js';
+import {log, logError} from '#app/shared/logging/index.js';
+import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
+import type {TelegramSentMessageLogInput} from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
 
 type TelegramContext = Pick<ProcessorContext, 'chatId' | 'message'>;
 

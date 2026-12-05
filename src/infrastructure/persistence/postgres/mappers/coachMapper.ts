@@ -1,5 +1,5 @@
-import type {Coach} from '../../../../modules/coach/auth/domain/coach.js';
-import type {CoachRow} from '../models/coachRow.js';
+import type {Coach} from '#app/modules/coach/auth/domain/coach.js';
+import type {CoachRow} from '#app/infrastructure/persistence/postgres/models/coachRow.js';
 
 export const coachMapper = {toAppModel};
 

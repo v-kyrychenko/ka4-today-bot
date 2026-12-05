@@ -1,9 +1,12 @@
 import {and, asc, desc, eq, gte, isNotNull, lte, sql} from 'drizzle-orm';
-import {bodyMeasurementLogMapper} from '../../../../../infrastructure/persistence/postgres/mappers/bodyMeasurementLogMapper.js';
-import {getPostgresDb} from '../../../../../infrastructure/persistence/postgres/postgresDb.js';
-import {bodyMeasurementLog} from '../../../../../infrastructure/persistence/postgres/schema/bodyMeasurementLog.js';
-import {tgUser} from '../../../../../infrastructure/persistence/postgres/schema/tgUser.js';
-import type {BodyMeasurement, BodyMeasurementCreateInput} from '../bodyMeasurementsModel.js';
+import {bodyMeasurementLogMapper} from '#app/infrastructure/persistence/postgres/mappers/bodyMeasurementLogMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {bodyMeasurementLog} from '#app/infrastructure/persistence/postgres/schema/bodyMeasurementLog.js';
+import {tgUser} from '#app/infrastructure/persistence/postgres/schema/tgUser.js';
+import type {
+    BodyMeasurement,
+    BodyMeasurementCreateInput,
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 
 export interface BodyMeasurementReminderCandidate {
     chatId: number;

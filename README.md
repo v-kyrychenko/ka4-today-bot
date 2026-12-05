@@ -75,6 +75,11 @@ assets/                  # Static assets such as diagrams
 
 ## 🚀 Running Locally
 
+Application imports that traverse parent directories use native Node.js subpath imports (`#app/*` → `./src/*`),
+defined in `package.json`. Same-directory and child-directory imports stay relative. Keep explicit `.js` extensions,
+including `/index.js` for directory modules. Imports outside `src/`, such as test helpers and fixtures, stay relative.
+The existing esbuild, test, preview, and SAM workflows resolve these aliases without extra runtime configuration.
+
 > Requires Node.js 22+
 
 1. Clone the repo

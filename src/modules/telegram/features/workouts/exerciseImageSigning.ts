@@ -1,4 +1,4 @@
-import {s3Client} from '../../../../infrastructure/integrations/s3/s3Client.js';
+import {s3Client} from '#app/infrastructure/integrations/s3/s3Client.js';
 
 const EXERCISE_IMAGES_BUCKET = 'ka4-today-exercises';
 const EXERCISE_IMAGE_KEY_PREFIX = 'exercises/';

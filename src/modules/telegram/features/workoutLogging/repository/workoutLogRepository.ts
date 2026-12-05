@@ -1,15 +1,14 @@
 import {and, eq, isNull} from 'drizzle-orm';
-import {getPostgresDb} from '../../../../../infrastructure/persistence/postgres/postgresDb.js';
-import {
-    workoutLogEntryMapper,
-} from '../../../../../infrastructure/persistence/postgres/mappers/workoutLogEntryMapper.js';
-import {
-    workoutLogSessionMapper,
-} from '../../../../../infrastructure/persistence/postgres/mappers/workoutLogSessionMapper.js';
-import {workoutLogEntry} from '../../../../../infrastructure/persistence/postgres/schema/workoutLogEntry.js';
-import {workoutLogSession} from '../../../../../infrastructure/persistence/postgres/schema/workoutLogSession.js';
-import {nowIso} from '../../../../../shared/utils/dateUtils.js';
-import type {WorkoutLogEntry, WorkoutLogSession} from '../domain/workoutLogEntry.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {workoutLogEntryMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutLogEntryMapper.js';
+import {workoutLogSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutLogSessionMapper.js';
+import {workoutLogEntry} from '#app/infrastructure/persistence/postgres/schema/workoutLogEntry.js';
+import {workoutLogSession} from '#app/infrastructure/persistence/postgres/schema/workoutLogSession.js';
+import {nowIso} from '#app/shared/utils/dateUtils.js';
+import type {
+    WorkoutLogEntry,
+    WorkoutLogSession,
+} from '#app/modules/telegram/features/workoutLogging/domain/workoutLogEntry.js';
 
 export interface StartSessionInput {
     clientId: number;

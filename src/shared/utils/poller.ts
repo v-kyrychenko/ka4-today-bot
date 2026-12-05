@@ -1,4 +1,4 @@
-import {log} from '../logging';
+import {log} from '#app/shared/logging/index.js';
 
 export async function pollUntil(checkFn: () => Promise<boolean>, delayMs: number, maxTries: number): Promise<boolean> {
     for (let attempt = 0; attempt < maxTries; attempt += 1) {

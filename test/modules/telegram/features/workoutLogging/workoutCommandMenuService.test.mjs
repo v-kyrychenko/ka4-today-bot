@@ -111,7 +111,7 @@ const workoutCommandMenuMocks = {
         mockModule(buildContext, /telegramClient\.js$/, [
             'export const telegramClient = globalThis.__workoutCommandMenuMocks.telegram;',
         ]);
-        mockModule(buildContext, /shared\/logging$/, [
+        mockModule(buildContext, /^#app\/shared\/logging\/index\.js$/, [
             'const errors = globalThis.__workoutCommandMenuMocks.errors;',
             'export function logError(message) { errors.push(message); }',
         ]);

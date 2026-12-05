@@ -1,7 +1,7 @@
 import {eq} from 'drizzle-orm';
-import {coachMapper} from '../../../../infrastructure/persistence/postgres/mappers/coachMapper.js';
-import {getPostgresDb} from '../../../../infrastructure/persistence/postgres/postgresDb.js';
-import {coach} from '../../../../infrastructure/persistence/postgres/schema/coach.js';
+import {coachMapper} from '#app/infrastructure/persistence/postgres/mappers/coachMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {coach} from '#app/infrastructure/persistence/postgres/schema/coach.js';
 
 export const coachRepository = {findBySubject};
 

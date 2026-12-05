@@ -1,5 +1,5 @@
-import {initializePostgresDb} from '../infrastructure/persistence/postgres/postgresDb.js';
-import {log, logError} from '../shared/logging';
+import {initializePostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {log, logError} from '#app/shared/logging/index.js';
 
 let appInitializationPromise: Promise<void> | null = null;
 

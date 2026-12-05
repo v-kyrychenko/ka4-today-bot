@@ -1,14 +1,18 @@
 import {DAILY_WORKOUT_ROUTE} from './constants.js';
 import {BaseRoute} from './BaseRoute.js';
-import {OpenAIError} from '../../../shared/errors';
-import {log} from '../../../shared/logging';
-import {promptReplyService} from '../features/prompts/promptReplyService.js';
-import {telegramMessagingService} from '../features/messaging/telegramMessagingService.js';
-import type {ProcessorContext} from '../model/context.js';
-import {exerciseImageSigning} from '../features/workouts/exerciseImageSigning.js';
-import {Exercise, ExerciseWithSignedImages, exerciseReplySchema} from '../features/workouts/workout.js';
-import {tgUserRepository} from '../repository/tgUserRepository.js';
-import {parseJsonArrayFromText} from '../../../shared/utils/json.js';
+import {OpenAIError} from '#app/shared/errors/index.js';
+import {log} from '#app/shared/logging/index.js';
+import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
+import {telegramMessagingService} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
+import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
+import {exerciseImageSigning} from '#app/modules/telegram/features/workouts/exerciseImageSigning.js';
+import {
+    Exercise,
+    ExerciseWithSignedImages,
+    exerciseReplySchema,
+} from '#app/modules/telegram/features/workouts/workout.js';
+import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
+import {parseJsonArrayFromText} from '#app/shared/utils/json.js';
 
 const PROMPT_REF = 'daily_workout';
 const PROMPT_REF_NOT_TODAY = 'no_training_for_today';

@@ -1,5 +1,5 @@
-import type {ClientCreateInput} from '../domain/client.js';
-import {clientsRepository} from '../repository/clientsRepository.js';
+import type {ClientCreateInput} from '#app/modules/coach/clients/domain/client.js';
+import {clientsRepository} from '#app/modules/coach/clients/repository/clientsRepository.js';
 
 export async function createClient(coachId: number, input: ClientCreateInput) {
     return clientsRepository.create(coachId, input);

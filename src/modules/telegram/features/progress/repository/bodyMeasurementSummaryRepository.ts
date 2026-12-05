@@ -1,11 +1,11 @@
 import {eq} from 'drizzle-orm';
-import {bodyMeasurementSummaryMapper} from '../../../../../infrastructure/persistence/postgres/mappers/bodyMeasurementSummaryMapper.js';
-import {getPostgresDb} from '../../../../../infrastructure/persistence/postgres/postgresDb.js';
-import {bodyMeasurementSummary} from '../../../../../infrastructure/persistence/postgres/schema/bodyMeasurementSummary.js';
+import {bodyMeasurementSummaryMapper} from '#app/infrastructure/persistence/postgres/mappers/bodyMeasurementSummaryMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {bodyMeasurementSummary} from '#app/infrastructure/persistence/postgres/schema/bodyMeasurementSummary.js';
 import type {
     BodyMeasurementSummary,
     BodyMeasurementSummaryCreateInput,
-} from '../../measurements/bodyMeasurementsModel.js';
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 
 export const bodyMeasurementSummaryRepository = {
     findByDataHash,

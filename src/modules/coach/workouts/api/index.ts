@@ -1,7 +1,7 @@
-import {withAppInitialization} from '../../../../app/withAppInitialization.js';
-import {createRouteKeyController} from '../../../../shared/http/controllers/createRouteKeyController.js';
-import {withAuthenticatedCoach} from '../../auth/application/withAuthenticatedCoach.js';
-import {handleWorkoutSchedulePut} from '../handlers/workoutSchedule.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {createRouteKeyController} from '#app/shared/http/controllers/createRouteKeyController.js';
+import {withAuthenticatedCoach} from '#app/modules/coach/auth/application/withAuthenticatedCoach.js';
+import {handleWorkoutSchedulePut} from '#app/modules/coach/workouts/handlers/workoutSchedule.js';
 
 const routeHandler = createRouteKeyController('workouts', {
     'PUT /v1/clients/{clientId}/schedule': withAuthenticatedCoach(handleWorkoutSchedulePut),

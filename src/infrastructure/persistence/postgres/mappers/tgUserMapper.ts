@@ -1,7 +1,7 @@
-import {DEFAULT_LANG} from '../../../../app/config/constants.js';
-import type { TelegramUserProfile} from '../../../../modules/telegram/model/telegram.js';
-import {TelegramUserAccount} from '../../../../modules/telegram/model/telegram.js';
-import type {TgUserRow} from '../models/tgUserRow.js';
+import {DEFAULT_LANG} from '#app/app/config/constants.js';
+import type {TelegramUserProfile} from '#app/modules/telegram/model/telegram.js';
+import {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
+import type {TgUserRow} from '#app/infrastructure/persistence/postgres/models/tgUserRow.js';
 
 export interface TgUserCreateRow {
     chat_id: number;

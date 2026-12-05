@@ -1,9 +1,13 @@
 import {and, asc, count, eq} from 'drizzle-orm';
-import {clientMapper} from '../../../../infrastructure/persistence/postgres/mappers/clientMapper.js';
-import {getPostgresDb} from '../../../../infrastructure/persistence/postgres/postgresDb.js';
-import {client} from '../../../../infrastructure/persistence/postgres/schema/client.js';
-import {NotFoundError} from '../../../../shared/errors';
-import type {ClientCreateInput, ClientListRequest, ClientUpdateInput} from '../domain/client.js';
+import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
+import {NotFoundError} from '#app/shared/errors/index.js';
+import type {
+    ClientCreateInput,
+    ClientListRequest,
+    ClientUpdateInput,
+} from '#app/modules/coach/clients/domain/client.js';
 
 export const clientsRepository = {
     findAll,
