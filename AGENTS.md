@@ -30,7 +30,7 @@ Install dependencies with `npm install`.
 ## Coding Style & Naming Conventions
 This repository uses TypeScript with ESM (`"type": "module"`). Follow the existing style: 4-space indentation, semicolons, single quotes, and named exports for shared modules. Keep handlers thin and push orchestration into module `application/` code or repositories as appropriate. Put generic helpers in `shared`, low-level external integration code in `infrastructure`, and product behavior in the owning module under `modules`.
 
-In TypeScript, always prefer an enum over raw string literals or a string-union type when values represent a closed set of named states, outcomes, or policies. Reference enum members throughout the implementation instead of repeating their serialized string values.
+For closed sets of named states, outcomes, or policies, use literal unions when simpler and enums when they improve clarity. When using an enum, reference its members instead of repeating their serialized string values.
 
 For the shared logging module, prefer the shortened import path without `/index.js`, for example `import {log, logError} from '../shared/logging';`.
 Prefer keeping imports on one line when they fit within 120 symbols; wrap import lists only when needed for readability or line length.
@@ -56,6 +56,51 @@ Prefer KISS-oriented service code: small focused methods, with a soft maximum of
 For command classes, keep `execute(context)` as high-level orchestration only. Split detailed branches into focused helpers with names that describe the behavior, so command flow stays easy to scan and future tests can target smaller units.
 
 When changing progress view-model behavior or template rendering, keep the root `test/modules/telegram/commands/progress/` fixtures updated in the same change so previews and future tests continue to represent production behavior.
+
+## TypeScript
+
+- Never use `any`; use `unknown` and proper type narrowing for untrusted values.
+- Avoid unsafe type assertions (`as`) and non-null assertions (`!`).
+- Do not suppress TypeScript errors without a concrete, documented justification.
+- Use explicit types for public interfaces and function parameters; infer obvious local values.
+- Use `interface` for object contracts and `type` for unions and utility types. Continue deriving schema-owned contracts with `z.infer` as required above.
+- Prefer `readonly` and immutable data structures.
+- Use discriminated unions for complex state and literal unions instead of enums when simpler.
+- Use `import type` for type-only imports where appropriate.
+- Validate external data at runtime. TypeScript interfaces and generic fetch return types do not validate responses.
+
+## Code Readability
+
+### General Formatting
+
+- Use blank lines to separate logically distinct blocks of code.
+- Keep related statements together without unnecessary blank lines.
+- Prefer short, focused functions with a clear responsibility.
+- Avoid deeply nested control flow; prefer guard clauses and early returns when they improve clarity.
+- Extract complex conditions or expressions into descriptively named variables or functions.
+- Avoid magic numbers and strings when their meaning is not immediately obvious.
+- Do not introduce abstractions solely to reduce line count.
+
+### Naming
+
+- Use descriptive names that communicate intent rather than implementation details.
+- Prefer domain terminology over generic names such as `data`, `item`, `value`, or `result` when ambiguity exists.
+- Use consistent naming conventions for handlers and boolean variables.
+- Name boolean variables and properties to clearly express their meaning.
+
+### Comments
+
+- Write comments in English only.
+- Explain intent, constraints, or non-obvious behavior rather than restating the code.
+- Avoid comments that merely describe the next statement.
+- Prefer self-explanatory code over unnecessary documentation.
+
+### Change Discipline
+
+- Preserve the existing code style unless explicitly asked to change it.
+- Avoid unrelated refactoring or formatting changes.
+- Do not introduce new files or abstractions solely for stylistic consistency.
+- Prefer minimal, localized changes that maintain existing behavior.
 
 ## Testing Guidelines
 There is a small automated test suite using Node.js built-in `node:test`. Run it with `npm test`, which executes every `test/**/*.test.mjs` file. The current automated test lives at `test/modules/telegram/features/conversations/conversationEngine.multiStep.test.mjs` and verifies the Telegram conversation engine multi-step flow with bundled TypeScript source through `esbuild`.

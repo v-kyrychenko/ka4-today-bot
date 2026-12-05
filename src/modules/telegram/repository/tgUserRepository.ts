@@ -1,14 +1,10 @@
 import {CLIENT_STATUS_INACTIVE} from '../../coach/clients/domain/client.js';
 import {and, eq} from 'drizzle-orm';
-import {workoutScheduleMapper} from '../../../infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {tgUserMapper} from '../../../infrastructure/persistence/postgres/mappers/tgUserMapper.js';
 import {getPostgresDb} from '../../../infrastructure/persistence/postgres/postgresDb.js';
 import {isPostgresUniqueViolation} from '../../../infrastructure/persistence/postgres/postgresErrors.js';
 import {client} from '../../../infrastructure/persistence/postgres/schema/client.js';
-import {dictPrompt} from '../../../infrastructure/persistence/postgres/schema/dictPrompt.js';
 import {tgUser} from '../../../infrastructure/persistence/postgres/schema/tgUser.js';
-import {workout} from '../../../infrastructure/persistence/postgres/schema/workout.js';
-import {workoutSchedule} from '../../../infrastructure/persistence/postgres/schema/workoutSchedule.js';
 import {BadRequestError} from '../../../shared/errors';
 import {getCurrentDayCode} from '../../../shared/utils/dayOfWeek.js';
 import type {WorkoutSchedule} from '../features/workouts/workout.js';
@@ -23,9 +19,8 @@ export const tgUserRepository = {
     markInactive,
 };
 
-export async function getUsersScheduledForDay(dayOfWeek = getCurrentDayCode()): Promise<WorkoutSchedule[]> {
-    const rows = await findScheduledRows(dayOfWeek);
-    return rows.flatMap(mapScheduledRow);
+export function getUsersScheduledForDay(dayOfWeek = getCurrentDayCode()): Promise<WorkoutSchedule[]> {
+    return findScheduledRows(dayOfWeek);
 }
 
 export async function getUserScheduledForDay(
@@ -33,7 +28,7 @@ export async function getUserScheduledForDay(
     dayOfWeek = getCurrentDayCode(),
 ): Promise<WorkoutSchedule | null> {
     const rows = await findScheduledRows(dayOfWeek, chatId);
-    const [scheduled] = rows.flatMap(mapScheduledRow);
+    const [scheduled] = rows;
 
     return scheduled ?? null;
 }
@@ -109,38 +104,7 @@ async function findActiveByChatId(chatId: number) {
     return row ? tgUserMapper.toAppModel(row) : null;
 }
 
-async function findScheduledRows(dayOfWeek: string, chatId?: number) {
-    const conditions = [eq(workoutSchedule.day_of_week, dayOfWeek), eq(tgUser.is_active, true)];
-
-    if (chatId != null) {
-        conditions.push(eq(tgUser.chat_id, chatId));
-    }
-
-    return getPostgresDb()
-        .select({
-            schedule: workoutSchedule,
-            user: tgUser,
-            workout,
-            promptId: dictPrompt.id,
-            promptKey: dictPrompt.key,
-        })
-        .from(workoutSchedule)
-        .innerJoin(tgUser, eq(workoutSchedule.client_id, tgUser.client_id))
-        .innerJoin(workout, eq(workoutSchedule.workout_id, workout.id))
-        .innerJoin(dictPrompt, eq(workoutSchedule.dict_prompt_id, dictPrompt.id))
-        .where(and(...conditions));
-}
-
-function mapScheduledRow(row: Awaited<ReturnType<typeof findScheduledRows>>[number]): WorkoutSchedule[] {
-    const promptRef = row.promptKey?.trim();
-    if (!promptRef) {
-        return [];
-    }
-
-    return [
-        workoutScheduleMapper.toAppModel(row.schedule, row.user, row.workout, {
-            id: row.promptId,
-            key: promptRef,
-        }),
-    ];
+/** @deprecated Telegram workout scheduling is disabled until it is reworked for the new schema. */
+function findScheduledRows(_dayOfWeek: string, _chatId?: number): Promise<WorkoutSchedule[]> {
+    return Promise.resolve([]);
 }

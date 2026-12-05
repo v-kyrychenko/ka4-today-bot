@@ -6,7 +6,7 @@ const envFile = path.resolve('.env');
 const outputFile = path.resolve('env.tmp.json');
 
 const functionAliases = {
-    HttpApiClients: ['HttpApiClientRoutes', 'HttpApiExerciseRoutes'],
+    HttpApiClients: ['HttpApiClientRoutes', 'HttpApiExerciseRoutes', 'HttpApiWorkoutRoutes'],
 };
 
 if (!functionName) {

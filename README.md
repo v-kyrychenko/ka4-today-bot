@@ -238,14 +238,38 @@ sam validate --lint -t stack/coach-api.yaml
 ### Independent coach API stack
 
 The coach stack reuses exports from `stack/network-postgres-nat.yaml` and owns its HTTP API,
-clients Lambda, and log group. It exposes:
+client and workout Lambdas, and their log groups. It exposes:
 
 - `GET /clients` — authenticated coach lookup
+- `PUT /v1/clients/{clientId}/schedule` — authenticated weekday schedule upsert
 
 `GET /clients` uses the Cognito JWT authorizer. Client responses return `createdAt` and non-null
 `lastActivity` as UTC ISO 8601 strings, for example `2026-12-04T08:15:30.123Z`.
 CORS configuration remains absent.
-The empty workout handler and disabled Telegram Mini App are not included.
+The disabled Telegram Mini App is not included.
+
+The schedule PUT accepts a complete weekday entry and replaces that weekday only:
+
+```json
+{"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+```
+
+It returns `200` for creation and replacement:
+
+```json
+{"id":1,"clientId":7,"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+```
+
+`dayOfWeek` is `MON` through `SUN`; `startTime` is a valid 24-hour `HH:mm` time.
+Tags must be nonblank strings; an empty array is allowed. Case and order are preserved.
+All fields are required and unknown fields are rejected. The authenticated coach must own the
+client; missing or other-coach clients return `404`. Invalid input returns `400`, missing/invalid
+authentication returns `401`, and an authenticated subject without a linked coach returns `403`.
+The database must have the new schedule columns and unique `(client_id, day_of_week)` constraint
+described in `docs/features/workout`. This endpoint does not create workout sessions or change
+Telegram workout execution. The legacy Telegram scheduled-workout lookup is temporarily disabled
+and returns no schedules pending its rework. For SAM local, use `npm run local-api -- HttpApiClients` with
+`LOCAL_AUTH_SUB` and PostgreSQL configuration in `.env`, as for the client list.
 
 Build the stacks independently:
 
