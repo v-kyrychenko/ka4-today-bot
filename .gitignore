@@ -40,3 +40,4 @@ event-samples/*.json
 .claude/*.local.md
 .worktrees/
 /event-samples/
+/docs/.$ka4-today.drawio.bkp
