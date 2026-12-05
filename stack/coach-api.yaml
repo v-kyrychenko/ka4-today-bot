@@ -21,6 +21,7 @@ Globals:
           'Fn::Sub': '${NetworkStackExportPrefix}-PostgresUser'
         POSTGRES_PASSWORD: !Ref PostgresPassword
         POSTGRES_SSL: 'false'
+        WORKOUT_GENERATION_HORIZON_DAYS: !Ref WorkoutGenerationHorizonDays
     VpcConfig:
       SecurityGroupIds:
         - !ImportValue
@@ -30,6 +31,11 @@ Globals:
             'Fn::Sub': '${NetworkStackExportPrefix}-PrivateSubnetId'
 
 Parameters:
+  WorkoutGenerationHorizonDays:
+    Type: Number
+    Default: 14
+    MinValue: 1
+    Description: Rolling workout session horizon in calendar days
   NetworkStackExportPrefix:
     Type: String
     Description: Export name prefix used by the standalone network-postgres-nat stack
@@ -106,6 +112,14 @@ Resources:
             Method: PUT
             Auth:
               Authorizer: CognitoAuthorizer
+        GenerateWorkoutSessionsManually:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /v1/workouts/generate
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
       Policies:
         - AWSLambdaBasicExecutionRole
         - AWSLambdaVPCAccessExecutionRole
@@ -118,6 +132,40 @@ Resources:
         Minify: false
         Sourcemap: false
         Target: es2022
+
+  GenerateWorkoutSessions:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ka4today-generate-workout-sessions
+      Handler: src/modules/coach/workouts/handlers/cronGenerateWorkoutSessions.handler
+      CodeUri: ..
+      Events:
+        DailyGeneration:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 8 * * ? *)
+            ScheduleExpressionTimezone: Europe/Kyiv
+            FlexibleTimeWindow:
+              Mode: 'OFF'
+            State: ENABLED
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AWSLambdaVPCAccessExecutionRole
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - src/modules/coach/workouts/handlers/cronGenerateWorkoutSessions.ts
+        Format: cjs
+        Minify: false
+        Sourcemap: false
+        Target: es2022
+
+  GenerateWorkoutSessionsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/ka4today-generate-workout-sessions
+      RetentionInDays: 7
 
   HttpApiWorkoutRoutesLogGroup:
     Type: AWS::Logs::LogGroup

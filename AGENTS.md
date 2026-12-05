@@ -49,6 +49,21 @@ Before adding code for a common operation, check for an existing shared helper. 
 
 Use Drizzle's query builder (`.select()/.insert()/.update()` against a `pgTable(...)` schema) as the default way to talk to Postgres; avoid raw `sql` tagged-template queries. Reason: `bigint`/`bigserial` columns are declared with Drizzle's `{mode: 'number'}`, but that coercion is only applied by Drizzle's own query builder — a raw `sql` template executed via `.execute()` bypasses it, and `node-postgres` returns `bigint`/`bigserial` values as strings by default. This caused a real bug: `workoutLogRepository.startSession` read a session id via raw `sql`, got back a string, and that string was later stored and failed a strict `typeof value === 'number'` check downstream. Raw `sql` is only acceptable when a query genuinely cannot be expressed with the builder (e.g. calling a custom Postgres function such as `search_dict_exercises`) — and even then, every `bigint`/`bigserial`/`numeric` field read from the raw result must be explicitly coerced (e.g. `Number(row.id)`) in that table's mapper, since the row type at that boundary is a string, not a number.
 
+Format Drizzle queries as vertical chains: place the database or transaction receiver on its own line, followed by one chained method call per line. In multi-field selections and write objects, put each field on its own line. For compound conditions, put each condition on its own line. Keep blank lines between query execution and the next logical step. Apply this style to queries added or changed by the task; avoid unrelated formatting changes. For example:
+
+```typescript
+const rows = await getPostgresDb()
+    .select({
+        schedule: workoutSchedule,
+        coachId: client.coach_id,
+        latestScheduledAt: max(workoutSession.scheduled_at),
+    })
+    .from(workoutSchedule)
+    .innerJoin(client, eq(client.id, workoutSchedule.client_id))
+    .leftJoin(workoutSession, eq(workoutSession.workout_schedule_id, workoutSchedule.id))
+    .groupBy(workoutSchedule.id, client.coach_id);
+```
+
 For small service modules, prefer placing exported service objects such as `export const telegramMessagingService = { ... }` near the top of the file, right after imports, so the public API is visible immediately when the file is opened. Treat this as a strong default, not a hard rule: if a different placement makes the file substantially easier to read top-to-bottom, prefer readability.
 
 Prefer KISS-oriented service code: small focused methods, with a soft maximum of 20 lines per method. If a method has branching or loop-heavy logic, keep each branch or loop body around 5 lines and extract helper methods early when readability starts to drop.
@@ -80,6 +95,21 @@ When changing progress view-model behavior or template rendering, keep the root 
 - Extract complex conditions or expressions into descriptively named variables or functions.
 - Avoid magic numbers and strings when their meaning is not immediately obvious.
 - Do not introduce abstractions solely to reduce line count.
+
+### Object Literals and Callback Returns
+
+- Format non-trivial object literals returned from arrow functions across multiple lines.
+- Prefer implicit returns for simple mapping callbacks.
+- Place each object property and spread expression on a separate line in multiline object literals.
+- Avoid unnecessary intermediate variables and explicit return statements in simple mapping operations.
+- Rely on TypeScript type inference for callback parameters and return types unless explicit typing is required.
+
+```typescript
+return rows.map((row) => ({
+    ...row,
+    schedule: workoutScheduleMapper.toAppModel(row.schedule),
+}));
+```
 
 ### Naming
 

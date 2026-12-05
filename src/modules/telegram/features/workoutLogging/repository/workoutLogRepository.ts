@@ -25,6 +25,7 @@ export interface AddEntryInput {
     weight: number | null;
 }
 
+/** @deprecated Legacy Telegram log tables; migrate separately before the workout schema replacement is used. */
 export const workoutLogRepository = {
     findActiveByClientId,
     startSession,

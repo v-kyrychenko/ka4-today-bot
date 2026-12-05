@@ -1,15 +1,15 @@
 import {workoutScheduleSchema} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
-import type {SaveWorkoutScheduleRequest} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
+import type {WorkoutScheduleInput} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
 import type {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 
 export const workoutScheduleMapper = {toRow, toAppModel};
 
-function toRow(request: SaveWorkoutScheduleRequest): typeof workoutSchedule.$inferInsert {
+function toRow(clientId: number, input: WorkoutScheduleInput): typeof workoutSchedule.$inferInsert {
     return {
-        client_id: request.clientId,
-        day_of_week: request.input.dayOfWeek,
-        start_time: request.input.startTime,
-        tags: request.input.tags,
+        client_id: clientId,
+        day_of_week: input.dayOfWeek,
+        start_time: input.startTime,
+        tags: input.tags,
     };
 }
 

@@ -12,6 +12,7 @@
         "progress-preview": "node scripts/progressPreview.mjs",
         "test": "node --test \"test/**/*.test.mjs\"",
         "typecheck": "tsc --noEmit",
+        "verify:workout-generation-artifact": "node scripts/verifyWorkoutGenerationArtifact.mjs",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
