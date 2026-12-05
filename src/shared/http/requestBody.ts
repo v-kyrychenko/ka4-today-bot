@@ -1,6 +1,6 @@
 import type {z} from 'zod';
-import type {ApiGatewayHttpEvent} from '../types/aws.js';
-import {BadRequestError} from '../errors';
+import type {ApiGatewayHttpEvent} from '#app/shared/types/aws.js';
+import {BadRequestError} from '#app/shared/errors/index.js';
 import {parseApiInput} from './validation.js';
 
 export function parseRequestBody<T>(event: ApiGatewayHttpEvent, schema: z.ZodType<T>): T {

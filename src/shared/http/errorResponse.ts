@@ -1,5 +1,5 @@
-import {isPostgresError} from '../../infrastructure/persistence/postgres/postgresErrors.js';
-import type {LambdaResponse} from '../types/aws.js';
+import {isPostgresError} from '#app/infrastructure/persistence/postgres/postgresErrors.js';
+import type {LambdaResponse} from '#app/shared/types/aws.js';
 import {jsonResponse} from './apiHelpers.js';
 
 type ErrorWithStatusCode = Error & {

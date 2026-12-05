@@ -1,16 +1,16 @@
-import {POLLING} from '../../../app/config/constants.js';
-import {OPENAI_API_KEY, OPENAI_PROJECT_ID} from '../../../app/config/env.js';
-import {OpenAIError} from '../../../shared/errors';
-import {httpRequest} from '../../../shared/http/httpClient.js';
-import {log} from '../../../shared/logging';
+import {POLLING} from '#app/app/config/constants.js';
+import {OPENAI_API_KEY, OPENAI_PROJECT_ID} from '#app/app/config/env.js';
+import {OpenAIError} from '#app/shared/errors/index.js';
+import {httpRequest} from '#app/shared/http/httpClient.js';
+import {log} from '#app/shared/logging/index.js';
 import {
     OpenAiResponseDetails,
     type OpenAiCreateResponseInput,
     type OpenAiReasoningConfig,
     type OpenAiTextFormat,
     DEFAULT_MODEL,
-} from '../../../shared/types/openai.js';
-import {pollUntil} from '../../../shared/utils/poller.js';
+} from '#app/shared/types/openai.js';
+import {pollUntil} from '#app/shared/utils/poller.js';
 
 const OPEN_AI_API_LABEL = 'OPEN-AI';
 const OPEN_AI_BASE_URL = 'https://api.openai.com/v1';

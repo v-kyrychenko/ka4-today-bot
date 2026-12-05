@@ -2,12 +2,12 @@ import {
     telegramClient,
     type TelegramBotCommand,
     type TelegramBotCommandScope,
-} from '../../../../infrastructure/integrations/telegram/telegramClient.js';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
-import {logError} from '../../../../shared/logging';
-import type {TelegramUserAccount} from '../../model/telegram.js';
-import {WORKOUT_LOGGING_END_ROUTE, WORKOUT_LOGGING_START_ROUTE} from '../../routes/constants.js';
+} from '#app/infrastructure/integrations/telegram/telegramClient.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {logError} from '#app/shared/logging/index.js';
+import type {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
+import {WORKOUT_LOGGING_END_ROUTE, WORKOUT_LOGGING_START_ROUTE} from '#app/modules/telegram/routes/constants.js';
 
 const DEFAULT_SCOPE: TelegramBotCommandScope = {type: 'default'};
 

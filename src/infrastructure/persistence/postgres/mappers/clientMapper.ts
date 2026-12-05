@@ -3,8 +3,8 @@ import {
     type ClientStatus,
     type ClientCreateInput,
     type ClientUpdateInput,
-} from '../../../../modules/coach/clients/domain/client.js';
-import type {ClientRow} from '../models/clientRow.js';
+} from '#app/modules/coach/clients/domain/client.js';
+import type {ClientRow} from '#app/infrastructure/persistence/postgres/models/clientRow.js';
 
 export interface ClientCreateRow {
     coach_id: number;

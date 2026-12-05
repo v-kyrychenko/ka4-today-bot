@@ -1,9 +1,9 @@
-import {HttpApiError} from '../../../../shared/errors';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
-import {log} from '../../../../shared/logging';
-import {toIsoDate} from '../../../../shared/utils/dateUtils.js';
-import {tgConversationStateRepository} from '../../repository/tgConversationStateRepository.js';
+import {HttpApiError} from '#app/shared/errors/index.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {log} from '#app/shared/logging/index.js';
+import {toIsoDate} from '#app/shared/utils/dateUtils.js';
+import {tgConversationStateRepository} from '#app/modules/telegram/repository/tgConversationStateRepository.js';
 import {
     CONVERSATION_STEP_CANCELLED,
     CONVERSATION_STEP_COMPLETED,
@@ -12,12 +12,14 @@ import {
     type ConversationDefinition,
     type ConversationResponse,
     type ConversationTextContext,
-} from '../conversations/model.js';
-import {localizedButton, localizedResponse} from '../conversations/conversationResponses.js';
-import {promptReplyService} from '../prompts/promptReplyService.js';
+} from '#app/modules/telegram/features/conversations/model.js';
+import {
+    localizedButton,
+    localizedResponse,
+} from '#app/modules/telegram/features/conversations/conversationResponses.js';
+import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
 import {bodyMeasurementService} from './bodyMeasurementService.js';
-import type {
-    BodyMeasurementType} from './bodyMeasurementsModel.js';
+import type {BodyMeasurementType} from './bodyMeasurementsModel.js';
 import {
     BODY_MEASUREMENT_METRIC_I18N_KEYS,
     type BodyMeasurementCreateInput,

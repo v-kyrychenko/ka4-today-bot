@@ -1,10 +1,10 @@
-import {withAppInitialization} from '../../../app/withAppInitialization.js';
-import {log, logError} from '../../../shared/logging';
-import type {LambdaResponse, SqsEvent} from '../../../shared/types/aws.js';
-import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '../model/telegram.js';
-import {queueRequestEnvelopeSchema} from '../features/sqs/sqsFifoMessageMetadata.js';
-import {routesProcessor} from '../routes/routesProcessor.js';
-import {buildResponse} from '../../../shared/types/aws.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {log, logError} from '#app/shared/logging/index.js';
+import type {LambdaResponse, SqsEvent} from '#app/shared/types/aws.js';
+import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
+import {queueRequestEnvelopeSchema} from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
+import {routesProcessor} from '#app/modules/telegram/routes/routesProcessor.js';
+import {buildResponse} from '#app/shared/types/aws.js';
 
 export const handler = withAppInitialization(async (event: SqsEvent): Promise<LambdaResponse | undefined> => {
     log('[telegram.async] Processing SQS batch', {recordCount: event.Records.length});

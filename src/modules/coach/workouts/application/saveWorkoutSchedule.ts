@@ -1,5 +1,5 @@
-import type {SaveWorkoutScheduleRequest} from '../domain/workoutSchedule.js';
-import {workoutScheduleRepository} from '../repository/workoutScheduleRepository.js';
+import type {SaveWorkoutScheduleRequest} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
+import {workoutScheduleRepository} from '#app/modules/coach/workouts/repository/workoutScheduleRepository.js';
 
 export async function saveWorkoutSchedule(request: SaveWorkoutScheduleRequest) {
     return workoutScheduleRepository.save(request);

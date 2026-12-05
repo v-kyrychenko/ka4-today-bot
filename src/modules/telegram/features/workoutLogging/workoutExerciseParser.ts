@@ -1,6 +1,6 @@
-import {log} from '../../../../shared/logging';
-import {promptReplyService} from '../prompts/promptReplyService.js';
-import {parseJsonFromText} from '../../../../shared/utils/json.js';
+import {log} from '#app/shared/logging/index.js';
+import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
+import {parseJsonFromText} from '#app/shared/utils/json.js';
 import {exerciseParseReplySchema, type ExerciseParseReply} from './workoutLoggingModel.js';
 import type {ParsedWorkoutExercise} from './workoutLoggingModel.js';
 

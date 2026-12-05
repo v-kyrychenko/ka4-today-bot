@@ -1,8 +1,8 @@
 import {z} from 'zod';
-import {PAGINATION_DEFAULT_LIMIT, PAGINATION_MAX_LIMIT} from '../../app/config/constants.js';
-import {integerQuerySchema} from '../http/apiModels.js';
-import type {ApiGatewayHttpEvent} from '../types/aws.js';
-import {parseApiInput} from '../http/validation.js';
+import {PAGINATION_DEFAULT_LIMIT, PAGINATION_MAX_LIMIT} from '#app/app/config/constants.js';
+import {integerQuerySchema} from '#app/shared/http/apiModels.js';
+import type {ApiGatewayHttpEvent} from '#app/shared/types/aws.js';
+import {parseApiInput} from '#app/shared/http/validation.js';
 
 export const paginationQuerySchema = z.object({
     page: integerQuerySchema({defaultValue: 0, min: 0, max: Number.MAX_SAFE_INTEGER, name: 'page'}),

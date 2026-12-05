@@ -1,4 +1,4 @@
-import type {ProcessorContext} from '../model/context.js';
+import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 
 export enum ActiveConversationPolicy {
     /** Executes the route without changing the active conversation. */

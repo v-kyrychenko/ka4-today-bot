@@ -1,6 +1,6 @@
-import type {TgConversationStateRow} from '../../repository/tgConversationStateRepository.js';
-import type {TelegramUserAccount} from '../../model/telegram.js';
-import type {MediaEntry} from '../messaging/telegramMessagingService.js';
+import type {TgConversationStateRow} from '#app/modules/telegram/repository/tgConversationStateRepository.js';
+import type {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
+import type {MediaEntry} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
 
 export type ConversationType = string;
 

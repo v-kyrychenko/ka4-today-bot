@@ -1,4 +1,4 @@
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
 import type {ConversationResponse} from './model.js';
 
 export function localizedResponse(

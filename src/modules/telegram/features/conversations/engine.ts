@@ -1,10 +1,10 @@
 import {
     tgConversationStateRepository,
     type TgConversationStateRow,
-} from '../../repository/tgConversationStateRepository.js';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
-import {log, logError} from '../../../../shared/logging';
+} from '#app/modules/telegram/repository/tgConversationStateRepository.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {log, logError} from '#app/shared/logging/index.js';
 import {
     CONVERSATION_STEP_CANCELLED,
     CONVERSATION_STEP_EXPIRED,

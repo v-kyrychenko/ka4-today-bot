@@ -1,6 +1,6 @@
-import {exerciseMapper} from '../../../../infrastructure/persistence/postgres/mappers/exerciseMapper.js';
-import type {ExerciseSearchRequest, ExerciseSearchResult} from '../domain/exercise.js';
-import {exerciseRepository} from '../repository/exerciseRepository.js';
+import {exerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseMapper.js';
+import type {ExerciseSearchRequest, ExerciseSearchResult} from '#app/modules/coach/exercise/domain/exercise.js';
+import {exerciseRepository} from '#app/modules/coach/exercise/repository/exerciseRepository.js';
 
 export async function searchExercises(input: ExerciseSearchRequest): Promise<ExerciseSearchResult> {
     const result = await exerciseRepository.search(input);

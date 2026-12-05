@@ -1,7 +1,11 @@
 import {z} from 'zod';
-import {BadRequestError} from '../../../../shared/errors';
-import {toIsoDate} from '../../../../shared/utils/dateUtils.js';
-import {TelegramWebhookUpdate, telegramIdentifierSchema, telegramWebhookUpdateSchema} from '../../model/telegram.js';
+import {BadRequestError} from '#app/shared/errors/index.js';
+import {toIsoDate} from '#app/shared/utils/dateUtils.js';
+import {
+    TelegramWebhookUpdate,
+    telegramIdentifierSchema,
+    telegramWebhookUpdateSchema,
+} from '#app/modules/telegram/model/telegram.js';
 
 export const queueRequestEnvelopeSchema = z.object({
     request: z.union([telegramWebhookUpdateSchema, z.string()]),

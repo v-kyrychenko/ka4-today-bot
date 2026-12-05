@@ -1,15 +1,15 @@
-import {HttpApiError} from '../../../shared/errors';
-import {jsonResponse} from '../../../shared/http/apiHelpers.js';
-import {parseRequestBody} from '../../../shared/http/requestBody.js';
-import type {ApiGatewayHttpEvent, LambdaResponse} from '../../../shared/types/aws.js';
-import {bodyMeasurementService} from '../features/measurements/bodyMeasurementService.js';
+import {HttpApiError} from '#app/shared/errors/index.js';
+import {jsonResponse} from '#app/shared/http/apiHelpers.js';
+import {parseRequestBody} from '#app/shared/http/requestBody.js';
+import type {ApiGatewayHttpEvent, LambdaResponse} from '#app/shared/types/aws.js';
+import {bodyMeasurementService} from '#app/modules/telegram/features/measurements/bodyMeasurementService.js';
 import {
     bodyMeasurementsRequestSchema,
     type BodyMeasurementCreateInput,
     type BodyMeasurementsRequest,
-} from '../features/measurements/bodyMeasurementsModel.js';
-import {miniAppService} from '../features/web/miniAppService.js';
-import {tgUserRepository} from '../repository/tgUserRepository.js';
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import {miniAppService} from '#app/modules/telegram/features/web/miniAppService.js';
+import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
 
 export async function handleBodyMeasurementsCreate(event: ApiGatewayHttpEvent): Promise<LambdaResponse> {
     const request = parseRequestBody(event, bodyMeasurementsRequestSchema);

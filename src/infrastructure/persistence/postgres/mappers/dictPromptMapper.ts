@@ -4,9 +4,9 @@ import {
     promptTemperatureSchema,
     promptTranslationsSchema,
     promptVectorStoreIdsSchema,
-} from '../../../../modules/telegram/features/prompts/prompt.js';
-import {storedOpenAiConfigSchema} from '../../../../shared/types/openai.js';
-import type {DictPromptRow} from '../models/dictPromptRow.js';
+} from '#app/modules/telegram/features/prompts/prompt.js';
+import {storedOpenAiConfigSchema} from '#app/shared/types/openai.js';
+import type {DictPromptRow} from '#app/infrastructure/persistence/postgres/models/dictPromptRow.js';
 
 export const dictPromptMapper = {
     toAppModel,

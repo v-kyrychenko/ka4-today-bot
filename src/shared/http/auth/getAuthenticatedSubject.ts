@@ -1,6 +1,6 @@
-import {getEnvVar} from '../../../app/config/getEnvVar.js';
-import {HttpApiError} from '../../errors';
-import type {ApiGatewayHttpEvent} from '../../types/aws.js';
+import {getEnvVar} from '#app/app/config/getEnvVar.js';
+import {HttpApiError} from '#app/shared/errors/index.js';
+import type {ApiGatewayHttpEvent} from '#app/shared/types/aws.js';
 
 enum TokenUse {
     Access = 'access',

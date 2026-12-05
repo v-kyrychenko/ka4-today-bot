@@ -7,9 +7,9 @@ import {
     POSTGRES_PORT,
     POSTGRES_SSL,
     POSTGRES_USER,
-} from '../../../app/config/postgresEnv.js';
-import {POSTGRES_TIMEOUT_MS} from '../../../app/config/constants.js';
-import {log, logError} from '../../logging';
+} from '#app/app/config/postgresEnv.js';
+import {POSTGRES_TIMEOUT_MS} from '#app/app/config/constants.js';
+import {log, logError} from '#app/shared/logging/index.js';
 
 const shouldUseSsl = POSTGRES_SSL;
 

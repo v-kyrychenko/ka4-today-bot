@@ -1,10 +1,10 @@
 import {and, eq} from 'drizzle-orm';
-import {workoutScheduleMapper} from '../../../../infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
-import {client} from '../../../../infrastructure/persistence/postgres/schema/client.js';
-import {workoutSchedule} from '../../../../infrastructure/persistence/postgres/schema/workoutSchedule.js';
-import {NotFoundError} from '../../../../shared/errors';
-import {getPostgresDb} from '../../../../shared/persistence/postgres/postgresDb.js';
-import type {SaveWorkoutScheduleRequest} from '../domain/workoutSchedule.js';
+import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
+import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
+import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
+import {NotFoundError} from '#app/shared/errors/index.js';
+import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
+import type {SaveWorkoutScheduleRequest} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
 
 export const workoutScheduleRepository = {save};
 

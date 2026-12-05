@@ -1,15 +1,18 @@
-import {TELEGRAM_SECURITY_TOKEN} from '../../../app/config/env.js';
-import {toShortErrorLog} from '../../../shared/errors';
-import {logError} from '../../../shared/logging';
+import {TELEGRAM_SECURITY_TOKEN} from '#app/app/config/env.js';
+import {toShortErrorLog} from '#app/shared/errors/index.js';
+import {logError} from '#app/shared/logging/index.js';
 import {
     buildResponse,
     buildSuccessResponse,
     type ApiGatewayHttpEvent,
     type LambdaResponse,
-} from '../../../shared/types/aws.js';
-import {buildWebhookFifoMessageMetadata, QueueRequestEnvelope} from '../features/sqs/sqsFifoMessageMetadata.js';
-import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '../model/telegram.js';
-import {sendTelegramQueueRequest} from '../features/sqs/telegramQueueSender.js';
+} from '#app/shared/types/aws.js';
+import {
+    buildWebhookFifoMessageMetadata,
+    QueueRequestEnvelope,
+} from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
+import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
+import {sendTelegramQueueRequest} from '#app/modules/telegram/features/sqs/telegramQueueSender.js';
 
 export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaResponse> => {
     if (!isAuthorized(event.headers)) {

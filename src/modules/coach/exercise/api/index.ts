@@ -1,6 +1,6 @@
-import {withAppInitialization} from '../../../../app/withAppInitialization.js';
-import {createRouteKeyController} from '../../../../shared/http/controllers/createRouteKeyController.js';
-import {handleExerciseGet} from '../handlers/exercise.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {createRouteKeyController} from '#app/shared/http/controllers/createRouteKeyController.js';
+import {handleExerciseGet} from '#app/modules/coach/exercise/handlers/exercise.js';
 
 const routeHandler = createRouteKeyController('api', {
     'GET /exercises': handleExerciseGet,

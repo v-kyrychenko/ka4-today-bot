@@ -1,5 +1,8 @@
-import {ExerciseItem} from '../../../../modules/coach/exercise/domain/exercise.js';
-import type {DictExerciseRow, RankedDictExerciseRow} from '../models/exerciseRow.js';
+import {ExerciseItem} from '#app/modules/coach/exercise/domain/exercise.js';
+import type {
+    DictExerciseRow,
+    RankedDictExerciseRow,
+} from '#app/infrastructure/persistence/postgres/models/exerciseRow.js';
 
 export const exerciseMapper = {
     toAppModel,

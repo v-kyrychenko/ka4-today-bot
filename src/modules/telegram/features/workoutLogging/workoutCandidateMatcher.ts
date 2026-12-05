@@ -1,8 +1,8 @@
-import {exerciseMapper} from '../../../../infrastructure/persistence/postgres/mappers/exerciseMapper.js';
-import type {RankedDictExerciseRow} from '../../../../infrastructure/persistence/postgres/models/exerciseRow.js';
-import {exerciseRepository} from '../../../coach/exercise/repository/exerciseRepository.js';
-import {log} from '../../../../shared/logging';
-import {exerciseImageSigning} from '../workouts/exerciseImageSigning.js';
+import {exerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseMapper.js';
+import type {RankedDictExerciseRow} from '#app/infrastructure/persistence/postgres/models/exerciseRow.js';
+import {exerciseRepository} from '#app/modules/coach/exercise/repository/exerciseRepository.js';
+import {log} from '#app/shared/logging/index.js';
+import {exerciseImageSigning} from '#app/modules/telegram/features/workouts/exerciseImageSigning.js';
 import type {ParsedWorkoutExercise} from './workoutExerciseParser.js';
 import type {WorkoutCandidate} from './workoutLoggingModel.js';
 

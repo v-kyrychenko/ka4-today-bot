@@ -2,10 +2,10 @@ import {eq} from 'drizzle-orm';
 import {
     telegramSentMessageLogMapper,
     type TelegramSentMessageLogInput,
-} from '../../../infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
-import {getPostgresDb} from '../../../infrastructure/persistence/postgres/postgresDb.js';
-import {dictPrompt} from '../../../infrastructure/persistence/postgres/schema/dictPrompt.js';
-import {tgMsg} from '../../../infrastructure/persistence/postgres/schema/tgMsg.js';
+} from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {dictPrompt} from '#app/infrastructure/persistence/postgres/schema/dictPrompt.js';
+import {tgMsg} from '#app/infrastructure/persistence/postgres/schema/tgMsg.js';
 
 export const tgMessageLogRepository = {
     logSentMessage,

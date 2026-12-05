@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import type {OpenAiConfig} from '../../../../shared/types/openai.js';
+import type {OpenAiConfig} from '#app/shared/types/openai.js';
 
 export const promptTranslationsSchema = z.record(z.string(), z.string().optional().catch(undefined)).catch({})
     .transform(value => Object.fromEntries(

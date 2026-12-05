@@ -1,4 +1,4 @@
-import {parseJsonFromText} from '../../../../shared/utils/json.js';
+import {parseJsonFromText} from '#app/shared/utils/json.js';
 import {
     BODY_MEASUREMENT_TYPES,
     measurementDraftSchema,

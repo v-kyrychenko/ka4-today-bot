@@ -1,10 +1,13 @@
-import {withAppInitialization} from '../../../app/withAppInitialization.js';
-import {log} from '../../../shared/logging';
-import {buildScheduledJobFifoMessageMetadata, QueueRequestEnvelope} from '../features/sqs/sqsFifoMessageMetadata.js';
-import {DAILY_GREETING_ROUTE} from '../routes/constants.js';
-import type {WorkoutSchedule} from '../features/workouts/workout.js';
-import {tgUserRepository} from '../repository/tgUserRepository.js';
-import {sendTelegramQueueRequest} from '../features/sqs/telegramQueueSender.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {log} from '#app/shared/logging/index.js';
+import {
+    buildScheduledJobFifoMessageMetadata,
+    QueueRequestEnvelope,
+} from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
+import {DAILY_GREETING_ROUTE} from '#app/modules/telegram/routes/constants.js';
+import type {WorkoutSchedule} from '#app/modules/telegram/features/workouts/workout.js';
+import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
+import {sendTelegramQueueRequest} from '#app/modules/telegram/features/sqs/telegramQueueSender.js';
 
 const DAILY_MESSAGE_JOB_NAME = 'daily-message';
 

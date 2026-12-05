@@ -1,12 +1,12 @@
-import {withAppInitialization} from '../../../../app/withAppInitialization.js';
-import {createRouteKeyController} from '../../../../shared/http/controllers/createRouteKeyController.js';
-import {withAuthenticatedCoach} from '../../auth/application/withAuthenticatedCoach.js';
+import {withAppInitialization} from '#app/app/withAppInitialization.js';
+import {createRouteKeyController} from '#app/shared/http/controllers/createRouteKeyController.js';
+import {withAuthenticatedCoach} from '#app/modules/coach/auth/application/withAuthenticatedCoach.js';
 import {
     handleAuthenticatedClientsList,
     handleClientsCreate,
     handleClientsGet,
     handleClientsUpdate,
-} from '../handlers/clients.js';
+} from '#app/modules/coach/clients/handlers/clients.js';
 
 const routeHandler = createRouteKeyController('api', {
     'GET /clients': withAuthenticatedCoach(handleAuthenticatedClientsList),

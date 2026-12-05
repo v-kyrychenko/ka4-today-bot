@@ -1,6 +1,6 @@
 import {z} from 'zod';
-import {PromptDict} from '../prompts/prompt.js';
-import {TelegramUserAccount} from '../../model/telegram.js';
+import {PromptDict} from '#app/modules/telegram/features/prompts/prompt.js';
+import {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
 
 export const exerciseReplySchema = z.object({
     name: z.string().transform(value => value.trim()),

@@ -1,7 +1,10 @@
-import {APP_TIMEZONE} from '../../../../app/config/constants.js';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
-import {tgConversationStateRepository, type TgConversationStateRow} from '../../repository/tgConversationStateRepository.js';
+import {APP_TIMEZONE} from '#app/app/config/constants.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {
+    tgConversationStateRepository,
+    type TgConversationStateRow,
+} from '#app/modules/telegram/repository/tgConversationStateRepository.js';
 import {
     CONVERSATION_STEP_COMPLETED,
     ConversationStartOutcome,
@@ -10,10 +13,10 @@ import {
     type ConversationResponse,
     type ConversationStartResult,
     type ConversationTextContext,
-} from '../conversations/model.js';
-import {localizedResponse} from '../conversations/conversationResponses.js';
-import type {TelegramUserAccount} from '../../model/telegram.js';
-import {WORKOUT_LOGGING_END_ROUTE} from '../../routes/constants.js';
+} from '#app/modules/telegram/features/conversations/model.js';
+import {localizedResponse} from '#app/modules/telegram/features/conversations/conversationResponses.js';
+import type {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
+import {WORKOUT_LOGGING_END_ROUTE} from '#app/modules/telegram/routes/constants.js';
 import type {WorkoutCandidate} from './workoutCandidateMatcher.js';
 import {workoutCommandMenuService} from './workoutCommandMenuService.js';
 import type {ParsedWorkoutExercise} from './workoutExerciseParser.js';

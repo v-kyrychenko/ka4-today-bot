@@ -1,6 +1,6 @@
-import {TELEGRAM_BOT_TOKEN} from '../../../app/config/env.js';
-import {TelegramError} from '../../../shared/errors';
-import {httpRequest} from '../../../shared/http/httpClient.js';
+import {TELEGRAM_BOT_TOKEN} from '#app/app/config/env.js';
+import {TelegramError} from '#app/shared/errors/index.js';
+import {httpRequest} from '#app/shared/http/httpClient.js';
 
 const TELEGRAM_API_LABEL = 'TELEGRAM';
 const TELEGRAM_BASE_URL = 'https://api.telegram.org';

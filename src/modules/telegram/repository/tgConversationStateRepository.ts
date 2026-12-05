@@ -1,7 +1,7 @@
 import {and, eq, lte} from 'drizzle-orm';
-import {getPostgresDb} from '../../../infrastructure/persistence/postgres/postgresDb.js';
-import {tgConversationState} from '../../../infrastructure/persistence/postgres/schema/tgConversationState.js';
-import {nowIso} from '../../../shared/utils/dateUtils.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {tgConversationState} from '#app/infrastructure/persistence/postgres/schema/tgConversationState.js';
+import {nowIso} from '#app/shared/utils/dateUtils.js';
 
 const DEFAULT_CURRENT_STEP = 'WAITING_INPUT';
 const DEFAULT_TTL_MINUTES = 30;

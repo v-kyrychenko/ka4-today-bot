@@ -1,14 +1,14 @@
-import {CLIENT_STATUS_INACTIVE} from '../../coach/clients/domain/client.js';
+import {CLIENT_STATUS_INACTIVE} from '#app/modules/coach/clients/domain/client.js';
 import {and, eq} from 'drizzle-orm';
-import {tgUserMapper} from '../../../infrastructure/persistence/postgres/mappers/tgUserMapper.js';
-import {getPostgresDb} from '../../../infrastructure/persistence/postgres/postgresDb.js';
-import {isPostgresUniqueViolation} from '../../../infrastructure/persistence/postgres/postgresErrors.js';
-import {client} from '../../../infrastructure/persistence/postgres/schema/client.js';
-import {tgUser} from '../../../infrastructure/persistence/postgres/schema/tgUser.js';
-import {BadRequestError} from '../../../shared/errors';
-import {getCurrentDayCode} from '../../../shared/utils/dayOfWeek.js';
-import type {WorkoutSchedule} from '../features/workouts/workout.js';
-import type {TelegramMessage} from '../model/telegram.js';
+import {tgUserMapper} from '#app/infrastructure/persistence/postgres/mappers/tgUserMapper.js';
+import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {isPostgresUniqueViolation} from '#app/infrastructure/persistence/postgres/postgresErrors.js';
+import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
+import {tgUser} from '#app/infrastructure/persistence/postgres/schema/tgUser.js';
+import {BadRequestError} from '#app/shared/errors/index.js';
+import {getCurrentDayCode} from '#app/shared/utils/dayOfWeek.js';
+import type {WorkoutSchedule} from '#app/modules/telegram/features/workouts/workout.js';
+import type {TelegramMessage} from '#app/modules/telegram/model/telegram.js';
 
 export const tgUserRepository = {
     getUsersScheduledForDay,

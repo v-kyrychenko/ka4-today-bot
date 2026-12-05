@@ -1,17 +1,16 @@
-import type {ProcessorContext} from '../../model/context.js';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {i18nService} from '../../../../shared/i18n/i18nService.js';
-import {parseIsoDate, toIsoDate} from '../../../../shared/utils/dateUtils.js';
-import {bodyMeasurementRepository} from '../measurements/repository/bodyMeasurementRepository.js';
-import type {
-    BodyMeasurementType} from '../measurements/bodyMeasurementsModel.js';
+import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {parseIsoDate, toIsoDate} from '#app/shared/utils/dateUtils.js';
+import {bodyMeasurementRepository} from '#app/modules/telegram/features/measurements/repository/bodyMeasurementRepository.js';
+import type {BodyMeasurementType} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 import {
     BODY_MEASUREMENT_METRIC_I18N_KEYS,
     BODY_MEASUREMENT_TREND_CONFIG,
     BODY_MEASUREMENT_TYPES,
     type BodyMeasurement,
     TrendDirection,
-} from '../measurements/bodyMeasurementsModel.js';
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 import type {MetricViewModel, ViewModel} from './template/viewModel.js';
 
 const PROGRESS_MEASUREMENTS_LOOKBACK_DAYS = 365;

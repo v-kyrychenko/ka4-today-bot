@@ -1,5 +1,5 @@
-import {HttpApiError} from '../../../../shared/errors';
-import {parseIsoDate} from '../../../../shared/utils/dateUtils.js';
+import {HttpApiError} from '#app/shared/errors/index.js';
+import {parseIsoDate} from '#app/shared/utils/dateUtils.js';
 import {type BodyMeasurementCreateInput} from './bodyMeasurementsModel.js';
 import {bodyMeasurementRepository} from './repository/bodyMeasurementRepository.js';
 

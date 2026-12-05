@@ -1,4 +1,4 @@
-import {toIsoDateInTimeZone} from '../../../../shared/utils/dateUtils.js';
+import {toIsoDateInTimeZone} from '#app/shared/utils/dateUtils.js';
 import {workoutLogRepository} from './repository/workoutLogRepository.js';
 import {matchCandidates} from './workoutCandidateMatcher.js';
 import type {WorkoutCandidate} from './workoutCandidateMatcher.js';

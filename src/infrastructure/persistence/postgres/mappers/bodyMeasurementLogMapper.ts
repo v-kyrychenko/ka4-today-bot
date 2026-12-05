@@ -1,10 +1,9 @@
-import type {
-    BodyMeasurementType} from '../../../../modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import type {BodyMeasurementType} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 import {
     type BodyMeasurement,
     type BodyMeasurementCreateInput,
-} from '../../../../modules/telegram/features/measurements/bodyMeasurementsModel.js';
-import type {BodyMeasurementLogRow} from '../models/bodyMeasurementLogRow.js';
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import type {BodyMeasurementLogRow} from '#app/infrastructure/persistence/postgres/models/bodyMeasurementLogRow.js';
 
 export interface BodyMeasurementLogCreateRow {
     client_id: number;

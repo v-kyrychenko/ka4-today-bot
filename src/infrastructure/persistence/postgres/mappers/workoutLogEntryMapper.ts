@@ -1,5 +1,5 @@
-import {WorkoutLogEntry} from '../../../../modules/telegram/features/workoutLogging/domain/workoutLogEntry.js';
-import type {WorkoutLogEntryRow} from '../models/workoutLogEntryRow.js';
+import {WorkoutLogEntry} from '#app/modules/telegram/features/workoutLogging/domain/workoutLogEntry.js';
+import type {WorkoutLogEntryRow} from '#app/infrastructure/persistence/postgres/models/workoutLogEntryRow.js';
 
 export const workoutLogEntryMapper = {
     toAppModel,

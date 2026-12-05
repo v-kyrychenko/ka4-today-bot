@@ -1,8 +1,8 @@
 import {createHash} from 'node:crypto';
-import {telegramMessagingService} from '../features/messaging/telegramMessagingService.js';
-import {promptReplyService} from '../features/prompts/promptReplyService.js';
-import type {ProcessorContext} from '../model/context.js';
-import {log, logError} from '../../../shared/logging';
+import {telegramMessagingService} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
+import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
+import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
+import {log, logError} from '#app/shared/logging/index.js';
 import {BaseRoute} from './BaseRoute.js';
 import {PROGRESS_ROUTE} from './constants.js';
 import {
@@ -10,11 +10,11 @@ import {
     buildProgressResult,
     hasProgressData,
     type ProgressResult,
-} from '../features/progress/buildProgressViewModel.js';
-import type {BodyMeasurementSummary} from '../features/measurements/bodyMeasurementsModel.js';
-import {bodyMeasurementSummaryRepository} from '../features/progress/repository/bodyMeasurementSummaryRepository.js';
-import {renderPng} from '../features/progress/renderPng.js';
-import type {MetricViewModel, ViewModel} from '../features/progress/template/viewModel.js';
+} from '#app/modules/telegram/features/progress/buildProgressViewModel.js';
+import type {BodyMeasurementSummary} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import {bodyMeasurementSummaryRepository} from '#app/modules/telegram/features/progress/repository/bodyMeasurementSummaryRepository.js';
+import {renderPng} from '#app/modules/telegram/features/progress/renderPng.js';
+import type {MetricViewModel, ViewModel} from '#app/modules/telegram/features/progress/template/viewModel.js';
 
 const PROGRESS_PROMPT_REF = 'command_progress';
 const NO_MEASUREMENTS_PROMPT_REF = 'no_measurements';

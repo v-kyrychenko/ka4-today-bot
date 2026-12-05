@@ -200,7 +200,7 @@ const telegramEnvPlugin = {
 const telegramErrorsPlugin = {
     name: 'telegram-errors-plugin',
     setup(buildContext) {
-        buildContext.onResolve({filter: /shared\/errors$/}, () => ({
+        buildContext.onResolve({filter: /^#app\/shared\/errors\/index\.js$/}, () => ({
             namespace: 'telegram-errors-mock',
             path: 'errors',
         }));
@@ -242,7 +242,7 @@ const telegramHttpRequestMockPlugin = {
 const telegramLoggingPlugin = {
     name: 'telegram-logging-plugin',
     setup(buildContext) {
-        buildContext.onResolve({filter: /^\.\.\/logging$/}, (args) => {
+        buildContext.onResolve({filter: /^#app\/shared\/logging\/index\.js$/}, (args) => {
             if (!args.importer.includes('/src/shared/http/httpClient.ts')) {
                 return null;
             }

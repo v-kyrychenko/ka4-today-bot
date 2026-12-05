@@ -1,7 +1,7 @@
 import {z} from 'zod';
-import {TELEGRAM_MINI_APP_INIT_DATA_MAX_LENGTH} from '../../../../app/config/constants.js';
-import {I18N_KEYS} from '../../../../shared/i18n/i18nKeys.js';
-import {toIsoDate} from '../../../../shared/utils/dateUtils.js';
+import {TELEGRAM_MINI_APP_INIT_DATA_MAX_LENGTH} from '#app/app/config/constants.js';
+import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
+import {toIsoDate} from '#app/shared/utils/dateUtils.js';
 
 export const CONVERSATION_TYPE_BODY_MEASUREMENTS = 'BODY_MEASUREMENTS';
 

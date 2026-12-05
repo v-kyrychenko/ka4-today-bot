@@ -1,8 +1,8 @@
 import type {
     BodyMeasurementSummary,
     BodyMeasurementSummaryCreateInput,
-} from '../../../../modules/telegram/features/measurements/bodyMeasurementsModel.js';
-import type {BodyMeasurementSummaryRow} from '../models/bodyMeasurementSummaryRow.js';
+} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import type {BodyMeasurementSummaryRow} from '#app/infrastructure/persistence/postgres/models/bodyMeasurementSummaryRow.js';
 
 export interface BodyMeasurementSummaryCreateRow {
     client_id: number;
