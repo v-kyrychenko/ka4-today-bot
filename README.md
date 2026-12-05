@@ -243,37 +243,74 @@ sam validate --lint -t stack/coach-api.yaml
 ### Independent coach API stack
 
 The coach stack reuses exports from `stack/network-postgres-nat.yaml` and owns its HTTP API,
-client and workout Lambdas, and their log groups. It exposes:
+client and workout Lambdas, the daily session generator, and their log groups. It exposes:
 
 - `GET /clients` — authenticated coach lookup
-- `PUT /v1/clients/{clientId}/schedule` — authenticated weekday schedule upsert
+- `PUT /v1/clients/{clientId}/schedule` — authenticated full-week schedule replacement
+- `POST /v1/workouts/generate` — authenticated manual horizon extension using the cron use case
 
 `GET /clients` uses the Cognito JWT authorizer. Client responses return `createdAt` and non-null
 `lastActivity` as UTC ISO 8601 strings, for example `2026-12-04T08:15:30.123Z`.
 CORS configuration remains absent.
 The disabled Telegram Mini App is not included.
 
-The schedule PUT accepts a complete weekday entry and replaces that weekday only:
+The schedule PUT accepts the complete week. Omitted weekdays are removed; `[]` clears the week.
+This replaces the previous single-object request and response contract:
 
 ```json
-{"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+[
+  {"dayOfWeek":"TUE","startTime":"08:30","tags":["preset","custom"]},
+  {"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+]
 ```
 
 It returns `200` for creation and replacement:
 
 ```json
-{"id":1,"clientId":7,"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+[
+  {"id":1,"clientId":7,"dayOfWeek":"TUE","startTime":"08:30","tags":["preset","custom"]},
+  {"id":2,"clientId":7,"dayOfWeek":"MON","startTime":"08:30","tags":["preset","custom"]}
+]
 ```
 
 `dayOfWeek` is `MON` through `SUN`; `startTime` is a valid 24-hour `HH:mm` time.
-Tags must be nonblank strings; an empty array is allowed. Case and order are preserved.
+Each weekday can appear only once. Response entries follow request order; retained weekdays keep their IDs.
+Tags must be nonblank strings; an empty tag array is allowed. Case and order are preserved.
 All fields are required and unknown fields are rejected. The authenticated coach must own the
 client; missing or other-coach clients return `404`. Invalid input returns `400`, missing/invalid
 authentication returns `401`, and an authenticated subject without a linked coach returns `403`.
-The database must have the new schedule columns and unique `(client_id, day_of_week)` constraint
-described in `docs/features/workout`. This endpoint does not create workout sessions or change
-Telegram workout execution. The legacy Telegram scheduled-workout lookup is temporarily disabled
-and returns no schedules pending its rework. For SAM local, use `npm run local-api -- HttpApiClients` with
+The database prerequisites are the new workout schema and the separate session-generation migration in
+`docs/features/workouts/migrations/`. Apply them separately after reviewing the destructive replacement
+and the legacy Telegram cutover requirements in `docs/features/workouts/README.md`.
+
+New schedules immediately generate sessions. Time or tag changes replan only future `NEW` sessions;
+removing a weekday deletes its future `NEW` sessions and detaches its preserved sessions. A weekday
+move is removal plus creation. Protected sessions keep exercises and notes, with no automatic transfer.
+Schedule replacement and replanning run in one transaction; identical entries leave sessions unchanged.
+
+`GenerateWorkoutSessions` extends the horizon daily at **08:00 Europe/Kyiv**. Set the SAM parameter
+`WorkoutGenerationHorizonDays` (default `14`), or `WORKOUT_GENERATION_HORIZON_DAYS` locally. It must be
+a positive integer. All date calculations use `APP_TIMEZONE`; `scheduled_at` stores local wall-clock
+timestamps, including during daylight saving changes. The window starts strictly after now and ends
+at the end of the local date today + horizon days. Each schedule uses its latest linked session to
+generate only later future occurrences; missed executions restore the horizon without historical
+backfill or internal-gap repair. Inserts use the unique schedule/start pair to suppress duplicates.
+
+`POST /v1/workouts/generate` requires an authenticated linked coach, requires no body, and runs
+synchronously. It calls the same use case as cron, restricted to the authenticated coach's clients.
+The coach is resolved from the access token; request parameters cannot select another coach.
+Cron continues to process all coaches. The endpoint returns `200` with the generation summary, for example:
+
+```json
+{"scheduleCount":3,"insertedCount":6,"horizonDate":"2026-12-19"}
+```
+
+Telegram workout logging/progress is legacy and still uses the old log tables; its cutover is outside
+this implementation. The legacy Telegram scheduled-workout lookup remains disabled and returns no
+schedules pending its rework. No workout-plan saving API exists yet; its future implementation must
+save exercises and transition `NEW` to `PLANNED` in the same transaction.
+
+For SAM local, use `npm run local-api -- HttpApiClients` with
 `LOCAL_AUTH_SUB` and PostgreSQL configuration in `.env`, as for the client list.
 
 Build the stacks independently:
@@ -281,6 +318,7 @@ Build the stacks independently:
 ```bash
 sam build --template-file template.yaml --build-dir .aws-sam/build
 sam build --template-file stack/coach-api.yaml --build-dir .aws-sam/build-coach
+npm run verify:workout-generation-artifact
 ```
 
 For a future manual coach deployment, use a separate guided configuration:

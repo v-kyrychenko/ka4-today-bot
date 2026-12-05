@@ -2,7 +2,8 @@
 
 Draft SQL based on the `public` schema of **ka4-today local / ka4-today**, inspected through Tabularis MCP on 2026-12-05, and the workout section of [ka4-today.drawio](../../ka4-today.drawio).
 
-These files have not been executed. Application code and the diagram are outside this change.
+These migration files are not applied automatically. The diagram remains outside this change.
+Coach session generation targets the replacement schema plus migration 02 below.
 
 ## Verified current database
 
@@ -58,11 +59,39 @@ Run preflight before applying the up file once, only when separately choosing to
 
 The replacement makes `workout_schedule` match the diagram: `start_time` and `tags` are required, and `workout_id` and `dict_prompt_id` are removed. `dict_prompt` itself is retained. Client, coach, catalog, Telegram, and measurement tables are not changed.
 
-Existing application code must be updated as a separate task before it can use the replacement schema. The Telegram schedule query in `src/modules/telegram/repository/tgUserRepository.ts` joins the removed `workout` table through old schedule columns. Workout-logging repositories and progress queries also still reference the removed log tables. Active Telegram conversation JSON may retain legacy session IDs; handle those conversations during the application cutover. This SQL does not rewrite conversation state.
+Legacy Telegram application code needs a separate cutover before it can use the replacement schema. The scheduled-workout lookup in `src/modules/telegram/repository/tgUserRepository.ts` is disabled and returns no schedules. Workout-logging repositories and progress queries still reference the removed log tables. Active Telegram conversation JSON may retain legacy session IDs; handle those conversations during the application cutover. This SQL does not rewrite conversation state.
 
 The glossary describes independent unscheduled sessions, optional catalog matches for performed exercises, recurrence provenance, and actual timing. The physical diagram does not represent those capabilities fully. This SQL follows the physical diagram: `scheduled_at` is required, performed exercises require catalog references and sets/reps, and there is no schedule-to-session foreign key, actual-time field, or raw-description field. It does not preserve the old logging behavior through compatibility tables or views.
 
-Timezone policy, recurrence generation/idempotency, and lifecycle status values are not defined by these SQL files.
+## Session generation (migration 02)
+
+After applying the replacement separately, apply `migrations/02_workout_session_generation.up.sql`.
+It preserves existing sessions, adds nullable `workout_schedule_id` with `ON DELETE SET NULL`, and
+enforces `UNIQUE (workout_schedule_id, scheduled_at)`. Existing sessions remain unlinked because their
+recurrence cannot be reliably inferred. The down file removes only the association and its constraint;
+it preserves sessions but loses their recurrence associations. It requires rolling back the generation
+application before use. Neither migration has been run as part of this implementation.
+
+The coach API now replaces the full week using an array; omitted weekdays are removed. New or changed
+days generate future `NEW` sessions through the configured horizon in the same transaction. Only
+future linked sessions with status `NEW` may be deleted during replanning. Other statuses, history,
+exercises, and notes are preserved. Removing a recurrence detaches preserved sessions.
+
+Daily generation at 08:00 uses `MAX(scheduled_at)` per recurrence, across all statuses. Conflict-safe
+bulk inserts suppress duplicate schedule/start pairs. No read operation generates sessions.
+Authenticated `POST /v1/workouts/generate` invokes the same use case for the authenticated coach's
+clients only. It derives coach identity from the access token, requires no request body, and returns
+`scheduleCount`, `insertedCount`, and `horizonDate` synchronously. Cron still processes all coaches.
+`WORKOUT_GENERATION_HORIZON_DAYS` defaults to 14; the window includes remaining starts today through
+the end of today + horizon days. Date calculations use `APP_TIMEZONE`, currently Europe/Kyiv;
+timestamps store local wall-clock dates/times without converting them to UTC. Calendar arithmetic
+preserves the recurrence's wall-clock time through daylight saving changes. This representation does
+not distinguish the two instances of a repeated clock time or convert nonexistent clock times to instants.
+
+**Legacy Telegram boundary:** workout logging and progress still depend on legacy workout/log tables.
+The scheduled-workout lookup is already disabled. Mark these workflows as legacy until a separate
+cutover is completed; the coach generator does not migrate their data or conversation state. No
+plan-saving operation exists yet: adding one must atomically save its plan and change `NEW` to `PLANNED`.
 
 ## Validation
 

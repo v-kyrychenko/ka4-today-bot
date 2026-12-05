@@ -898,7 +898,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="tbl-body-measurement-summary" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="body_measurement_summary" vertex="1">
-          <mxGeometry height="165" width="205.8" x="453" y="619" as="geometry" />
+          <mxGeometry height="165" width="205.8" x="447" y="609" as="geometry" />
         </mxCell>
         <mxCell id="tbl-body-measurement-summary-id" parent="tbl-body-measurement-summary" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="205.8" y="24" as="geometry" />
@@ -1045,7 +1045,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="tbl-body-measurement-log" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="body_measurement_log" vertex="1">
-          <mxGeometry height="129" width="199.2" x="687" y="617" as="geometry" />
+          <mxGeometry height="129" width="199.2" x="684" y="609" as="geometry" />
         </mxCell>
         <mxCell id="tbl-body-measurement-log-id" parent="tbl-body-measurement-log" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="199.2" y="24" as="geometry" />
@@ -1159,13 +1159,13 @@
           <mxGeometry height="44" width="214" x="189" y="841" as="geometry" />
         </mxCell>
         <mxCell id="note-01" parent="1" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;spacingTop=2;overflow=hidden;fontSize=12;fontColor=#000000;fillColor=#7ACFF5;strokeColor=#000000;" value="Search: &lt;br&gt;&lt;br&gt;&lt;b&gt;select *,&lt;/b&gt;  &lt;br&gt;&lt;b&gt;similarity(search_text, lower(unaccent(:query))) as score&lt;/b&gt;  &lt;br&gt;&lt;b&gt;from dict_exercise&lt;/b&gt;  &lt;br&gt;&lt;b&gt;where search_text % lower(unaccent(:query))&lt;/b&gt;  &lt;br&gt;&lt;b&gt;order by score desc&lt;/b&gt;  &lt;br&gt;&lt;b&gt;limit 20;&lt;/b&gt;" vertex="1">
-          <mxGeometry height="140" width="428" x="519" y="885" as="geometry" />
+          <mxGeometry height="140" width="340" x="590" y="848.51" as="geometry" />
         </mxCell>
         <mxCell id="note-02" parent="1" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;spacingTop=2;overflow=hidden;fontSize=12;fontColor=#000000;fillColor=#7ACFF5;strokeColor=#000000;" value="chatId bigint" vertex="1">
           <mxGeometry height="40" width="126" x="336" y="486" as="geometry" />
         </mxCell>
         <mxCell id="tbl-training-session" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="workout_session" vertex="1">
-          <mxGeometry height="147" width="243.55172424137913" x="974" y="352" as="geometry" />
+          <mxGeometry height="147" width="243.55172424137913" x="991" y="384.51" as="geometry" />
         </mxCell>
         <mxCell id="tbl-training-session-id" parent="tbl-training-session" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="243.55172424137913" y="24" as="geometry" />
@@ -1294,7 +1294,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="tbl-workout-schedule" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="workout_schedule" vertex="1">
-          <mxGeometry height="110" width="212.4" x="940" y="715" as="geometry" />
+          <mxGeometry height="110" width="212.4" x="925" y="609" as="geometry" />
         </mxCell>
         <mxCell id="tbl-workout-schedule-id" parent="tbl-workout-schedule" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="17" width="212.4" y="24" as="geometry" />
@@ -1386,17 +1386,8 @@
             <mxRectangle height="17" width="76" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="VuvcO6UoZ9zq8TR54Klc-80" edge="1" parent="1" source="tbl-dict-exercise" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=ERone;startFill=0;endArrow=ERoneToMany;endFill=0;" target="VuvcO6UoZ9zq8TR54Klc-50">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1499.1" y="1007.5" />
-              <mxPoint x="1499.1" y="661.3" />
-              <mxPoint x="1302.9" y="661.3" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
         <mxCell id="tbl-dict-exercise" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#C0C0FF;swimlaneFillColor=#C0C0FF;strokeColor=#000000;" value="dict_exercise" vertex="1">
-          <mxGeometry height="255.01000000000005" width="271.8" x="989" y="880" as="geometry" />
+          <mxGeometry height="255.01000000000005" width="271.8" x="989" y="791" as="geometry" />
         </mxCell>
         <mxCell id="tbl-dict-exercise-id" parent="tbl-dict-exercise" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="271.8" y="24" as="geometry" />
@@ -2331,7 +2322,7 @@
             <mxRectangle height="18" width="102.39999999999998" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="fk-coach-client" edge="1" parent="1" source="tbl-coach" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0;exitY=0.8709;exitDx=0;exitDy=0;entryX=0.86;entryY=0.16;entryDx=0;entryDy=0;sourceJettySize=20;" target="tbl-client" value="">
+        <mxCell id="fk-coach-client" edge="1" parent="1" source="tbl-coach-last-name" style="rounded=1;orthogonalLoop=1;jettySize=auto;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0.001;exitY=0.843;exitDx=0;exitDy=0;entryX=0.86;entryY=0.16;entryDx=0;entryDy=0;sourceJettySize=20;exitPerimeter=0;" target="tbl-client" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="fk-client-tg-user" edge="1" parent="1" source="tbl-client-last-name" style="rounded=1;orthogonalLoop=1;jettySize=auto;curved=0;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERzeroToOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;entryX=0.82;entryY=0.4;entryDx=0;entryDy=0;sourceJettySize=20;" target="tbl-tg-user" value="">
@@ -2351,8 +2342,13 @@
         <mxCell id="fk-dict-prompt-tg-msg-log" edge="1" parent="1" source="tbl-dict-prompt" style="rounded=1;orthogonalLoop=1;jettySize=auto;curved=0;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERzeroToOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.39;entryY=0.99;entryDx=0;entryDy=0;" target="tbl-tg-msg-log" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-client-workout-schedule" edge="1" parent="1" source="tbl-client-height" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0.995;exitY=0.276;exitDx=0;exitDy=0;entryX=0.5791;entryY=0;entryDx=0;entryDy=0;exitPerimeter=0;" target="tbl-workout-schedule" value="">
-          <mxGeometry relative="1" x="-0.0407" as="geometry" />
+        <mxCell id="fk-client-workout-schedule" edge="1" parent="1" source="tbl-client-height" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0.855;exitY=0.927;exitDx=0;exitDy=0;entryX=0.5791;entryY=0;entryDx=0;entryDy=0;exitPerimeter=0;" target="tbl-workout-schedule" value="">
+          <mxGeometry relative="1" x="0.0491" as="geometry">
+            <Array as="points">
+              <mxPoint x="873.5" y="575.1" />
+              <mxPoint x="1048" y="575.1" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="fk-client-training-session-client" edge="1" parent="1" source="tbl-client" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;curved=0;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=0.86;exitY=0.41;exitDx=0;exitDy=0;entryX=0.008;entryY=0.83;entryDx=0;entryDy=0;targetJettySize=20;entryPerimeter=0;" target="tbl-training-session-coach-id" value="">
           <mxGeometry relative="1" as="geometry">
@@ -2360,10 +2356,10 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="fk-coach-training-session" edge="1" parent="1" source="tbl-coach-last-name" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="tbl-training-session-id" value="">
-          <mxGeometry relative="1" x="0.0493" as="geometry">
+          <mxGeometry relative="1" x="0.0489" as="geometry">
             <Array as="points">
-              <mxPoint x="1248.8" y="292" />
-              <mxPoint x="1248.8" y="385" />
+              <mxPoint x="1289.5" y="282" />
+              <mxPoint x="1289.5" y="417.5" />
             </Array>
             <mxPoint x="1181.0000000000005" y="309.00142857142845" as="sourcePoint" />
             <mxPoint x="1279.1999999999998" y="611.93" as="targetPoint" />
@@ -2394,18 +2390,22 @@
         <mxCell id="fk-n-food-dict-n-meal-item" edge="1" parent="1" source="tbl-n-food-dict" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;curved=0;jumpStyle=arc;html=1;strokeColor=#000000;startArrow=ERmandOne;startFill=0;startSize=10;endArrow=ERzeroToMany;endFill=0;endSize=10;exitX=1;exitY=0.3792;exitDx=0;exitDy=0;entryX=0;entryY=0.4911;entryDx=0;entryDy=0;sourceJettySize=20;targetJettySize=20;" target="tbl-n-meal-item" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="VuvcO6UoZ9zq8TR54Klc-58" edge="1" parent="1" source="tbl-training-session-status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;exitX=0.995;exitY=-0.13;exitDx=0;exitDy=0;exitPerimeter=0;" target="VuvcO6UoZ9zq8TR54Klc-41">
-          <mxGeometry relative="1" x="-0.0177" as="geometry">
-            <mxPoint x="1260.48" y="625.41" as="sourcePoint" />
+        <mxCell id="VuvcO6UoZ9zq8TR54Klc-58" edge="1" parent="1" source="VuvcO6UoZ9zq8TR54Klc-136" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;exitX=0.846;exitY=1.003;exitDx=0;exitDy=0;exitPerimeter=0;">
+          <mxGeometry relative="1" x="0.1077" as="geometry">
+            <Array as="points">
+              <mxPoint x="1197" y="668.2" />
+            </Array>
+            <mxPoint x="1197.0027931900345" y="542.004" as="sourcePoint" />
+            <mxPoint x="1320.15" y="668.17" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-59" connectable="0" parent="VuvcO6UoZ9zq8TR54Klc-58" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="contains" vertex="1">
-          <mxGeometry relative="1" x="-0.125" y="-2" as="geometry">
-            <mxPoint x="-3" y="25" as="offset" />
+          <mxGeometry relative="1" x="0.014" y="-2" as="geometry">
+            <mxPoint x="62" y="2" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-41" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="planned_exercise" vertex="1">
-          <mxGeometry height="161" width="227.6965517241381" x="1189" y="580" as="geometry" />
+          <mxGeometry height="161" width="227.6965517241381" x="1318" y="580" as="geometry" />
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-42" parent="VuvcO6UoZ9zq8TR54Klc-41" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="227.6965517241381" y="24" as="geometry" />
@@ -2562,7 +2562,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-101" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="performed_exersise" vertex="1">
-          <mxGeometry height="154" width="222.13793103448302" x="1374" y="348.5" as="geometry" />
+          <mxGeometry height="154" width="222.13793103448302" x="1318" y="384.51" as="geometry" />
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-102" parent="VuvcO6UoZ9zq8TR54Klc-101" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="18" width="222.13793103448302" y="24" as="geometry" />
