@@ -17,7 +17,7 @@ try {
         format: 'esm',
         packages: 'external',
         platform: 'node',
-        target: 'node22',
+        target: 'node26',
         sourcemap: false,
     });
 

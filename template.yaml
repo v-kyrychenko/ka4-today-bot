@@ -4,7 +4,7 @@ Description: ka4-today-bot – Telegram + OpenAI notification Lambda bot
 
 Globals:
   Function:
-    Runtime: nodejs22.x
+    Runtime: nodejs26.x
     Architectures:
       - arm64
     Timeout: 120
@@ -198,7 +198,7 @@ Resources:
       LayerName: ka4today-resvg
       ContentUri: layers/resvg/dist
       CompatibleRuntimes:
-        - nodejs22.x
+        - nodejs26.x
       CompatibleArchitectures:
         - arm64
     Metadata:

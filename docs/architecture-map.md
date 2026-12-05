@@ -3,7 +3,7 @@ status: current
 mode: current
 updated_at: "2026-08-22"
 reflects_commit: "1f46d76"
-language: "typescript 5.8.2 (node 22.x, ESM package, CJS build output)"
+language: "typescript 6.0.3 (node 26.x, ESM package, CJS build output)"
 build_cmd: "sam build (esbuild, per template.yaml Metadata: Format: cjs, Minify: true)"
 test_cmd: "npm test  # node --test \"test/**/*.test.mjs\""
 lint_cmd: "npm run lint  # eslint ."
@@ -20,7 +20,7 @@ frontend: ""
 
 ## Stack
 
-- Language / runtime: TypeScript 5.8.2, Node.js 22.x ARM64 (`package.json:4`, `template.yaml:7-9`). `package.json` declares `"type": "module"` but `tsconfig.json:8` sets `"module": "commonjs"`; Lambdas are bundled to CJS by esbuild (`template.yaml` build `Metadata`).
+- Language / runtime: TypeScript 6.0.3, Node.js 26.x ARM64 (`package.json`, `template.yaml`). The package uses ESM; Lambdas are bundled to CJS by esbuild. TypeScript enables `esnext.temporal` for native Temporal timezone conversion and calendar arithmetic.
 - Frameworks / key deps: `drizzle-orm` 0.45.2 + `pg` 8.16.3 (Postgres), AWS SDK v3 clients (`@aws-sdk/client-s3`, `client-sqs`, `client-lambda`), `axios`, `satori` + `@resvg/resvg-js` (SVG-to-PNG chart rendering), `esbuild` 0.27.4 as build tool (`package.json:13-27`).
 - Build / test / lint: build via `sam build` (esbuild under the hood); tests via `npm test` → `node --test "test/**/*.test.mjs"` (`package.json:9`); typecheck via `npm run typecheck` → `tsc --noEmit` (`package.json:10`). No lint script or ESLint config present in the repo, no migration-tool config (no `drizzle.config.*`, no migrations directory) — schema is declared directly in Drizzle schema files with no generated migrations.
 
@@ -33,12 +33,12 @@ C4Container
     Person(coachAdmin, "Coach/admin client", "calls the REST API (currently disabled)")
     System_Ext(telegramApi, "Telegram Bot API", "external")
     System_Ext(openaiApi, "OpenAI API", "external")
-    Container(webhook, "Ka4TodayTelegramWebhook", "Lambda (nodejs22.x)", "receives Telegram updates, enqueues to SQS")
-    Container(asyncProcessor, "Ka4TodayAsyncTelegramProcessor", "Lambda (nodejs22.x)", "consumes SQS, runs routesProcessor / conversation engine")
-    Container(cronDaily, "Ka4TodayCronDailyMessageFunction", "Lambda (nodejs22.x)", "scheduled daily message trigger")
-    Container(cronReminder, "Ka4TodayCronMeasurementsReminderFunction", "Lambda (nodejs22.x)", "scheduled measurements reminder trigger")
-    Container(cronWorkouts, "GenerateWorkoutSessions", "Lambda (nodejs22.x)", "daily workout session horizon extension at 08:00 Europe/Kyiv")
-    Container(coachApi, "Coach client/exercise API", "Lambda (nodejs22.x)", "REST handlers, disabled in template.yaml")
+    Container(webhook, "Ka4TodayTelegramWebhook", "Lambda (nodejs26.x)", "receives Telegram updates, enqueues to SQS")
+    Container(asyncProcessor, "Ka4TodayAsyncTelegramProcessor", "Lambda (nodejs26.x)", "consumes SQS, runs routesProcessor / conversation engine")
+    Container(cronDaily, "Ka4TodayCronDailyMessageFunction", "Lambda (nodejs26.x)", "scheduled daily message trigger")
+    Container(cronReminder, "Ka4TodayCronMeasurementsReminderFunction", "Lambda (nodejs26.x)", "scheduled measurements reminder trigger")
+    Container(cronWorkouts, "GenerateWorkoutSessions", "Lambda (nodejs26.x)", "daily workout session horizon extension at 08:00 Europe/Kyiv")
+    Container(coachApi, "Coach client/exercise API", "Lambda (nodejs26.x)", "REST handlers, disabled in template.yaml")
     ContainerQueue(queue, "MainMessageQueue", "SQS FIFO + DLQ", "decouples webhook from processing")
     ContainerDb(postgres, "PostgreSQL (RDS)", "Drizzle ORM", "clients, exercises, tg users, conversation state, measurements")
 

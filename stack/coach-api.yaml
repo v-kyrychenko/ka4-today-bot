@@ -4,7 +4,7 @@ Description: ka4-today-coach-api – Coach clients and workout schedules HTTP AP
 
 Globals:
   Function:
-    Runtime: nodejs22.x
+    Runtime: nodejs26.x
     Architectures:
       - arm64
     Timeout: 120

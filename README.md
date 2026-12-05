@@ -80,7 +80,7 @@ defined in `package.json`. Same-directory and child-directory imports stay relat
 including `/index.js` for directory modules. Imports outside `src/`, such as test helpers and fixtures, stay relative.
 The existing esbuild, test, preview, and SAM workflows resolve these aliases without extra runtime configuration.
 
-> Requires Node.js 22+
+> Requires Node.js 26.x (see `.nvmrc`). Native Temporal is used for timezone conversion and recurrence dates.
 
 1. Clone the repo
 2. Copy a `.env.sample` file and rename it to `.env` :
@@ -120,9 +120,23 @@ docker run --rm \
   --platform linux/arm64 \
   -v "$PWD/layers/resvg/dist/nodejs:/var/task" \
   -w /var/task \
-  public.ecr.aws/sam/build-nodejs22.x:latest-arm64 \
+  public.ecr.aws/sam/build-nodejs26.x:latest-arm64 \
   npm ci --omit=dev
 ```
+
+Verify the existing layer in the Lambda Node.js 26 Linux arm64 runtime:
+
+```bash
+docker run --rm --network none --platform linux/arm64 \
+  --entrypoint /var/lang/bin/node \
+  -v "$PWD/layers/resvg/dist:/opt:ro" \
+  -v "$PWD/scripts/verifyResvgLayer.mjs:/var/task/verifyResvgLayer.mjs:ro" \
+  public.ecr.aws/lambda/nodejs:26 \
+  /var/task/verifyResvgLayer.mjs
+```
+
+The verifier checks native Temporal, the layer's Linux arm64 binary, its font, and PNG rendering.
+The layer remains on the same resvg version; rebuild it if this compatibility check fails.
 
 The progress image also needs `assets/Inter-Regular.ttf`. Keep that font in the prebuilt layer so
 both local SAM and AWS Lambda can load it via `/opt/assets/Inter-Regular.ttf`:
@@ -380,7 +394,7 @@ aws cloudformation delete-stack --stack-name ka4-today-bot
 
 ## 🛠️ Environment Requirements
 
-- Node.js 22.x
+- Node.js 26.x
 - AWS CLI + AWS SAM CLI
 - AWS account with permissions to:
   - Deploy Lambda functions
