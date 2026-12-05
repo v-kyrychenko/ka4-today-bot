@@ -11,7 +11,7 @@ Telegram bot logic lives under `src/modules/telegram/`:
 
 Coach/admin logic lives under `src/modules/coach/`:
 - `api/` for the top-level HTTP API entrypoint
-- `client/` for client-specific handlers, focused application use cases, and repository code
+- `clients/` for client-specific handlers, focused application use cases, and repository code
 - `exercise/` for exercise-specific handlers, focused application use cases, domain models, and repository code
 - `workout/` is reserved for future coach workout functionality
 
