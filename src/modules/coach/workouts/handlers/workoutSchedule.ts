@@ -9,5 +9,6 @@ export async function handleWorkoutSchedulePut(context: AuthenticatedCoachContex
     const clientId = parseRequiredPositiveIntegerPathParam(context.event, 'clientId');
     const input = parseApiInput(parseJsonBody<unknown>(context.event), workoutSchedulesInputSchema);
     const result = await saveWorkoutSchedule({coachId: context.coach.id, clientId, input});
+
     return jsonResponse(200, result);
 }

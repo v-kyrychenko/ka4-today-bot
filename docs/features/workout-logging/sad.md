@@ -36,7 +36,7 @@ target_surfaces: [backend-service]  # subset of: backend-service | web-frontend 
 ## 2. Constraints
 
 **Technical.**
-- TypeScript 5.8.2, Node.js 22.x ARM64 (Lambda), ESM source bundled to CJS via esbuild
+- TypeScript 6.0.3, Node.js 26.x ARM64 (Lambda), ESM source bundled to CJS via esbuild
 - `drizzle-orm` 0.45.2 + `pg` 8.16.3 (PostgreSQL/RDS) — the only datastore
 - AWS SDK v3 (`@aws-sdk/client-s3` already used for exercise images, `@aws-sdk/client-sqs` for the existing async queue)
 - Architecture convention: layered modules (`handlers/ → features/ or routes/ → repository/ → domain`), no DI container, services exported as `export const xService = {...}`
@@ -129,7 +129,7 @@ C4Container
     Person(client, "Client")
 
     Container_Boundary(app, "ka4-today-bot") {
-        Container(asyncProcessor, "Ka4TodayAsyncTelegramProcessor", "Lambda (nodejs22.x)", "routesProcessor + conversation engine, incl. workout-logging conversation + pre-emption/expiry guards (ADR-0003)")
+        Container(asyncProcessor, "Ka4TodayAsyncTelegramProcessor", "Lambda (nodejs26.x)", "routesProcessor + conversation engine, incl. workout-logging conversation + pre-emption/expiry guards (ADR-0003)")
         Container(exerciseModule, "Exercise catalog (coach module)", "TypeScript module", "search_dict_exercises-backed matching (ADR-0002)")
     }
 

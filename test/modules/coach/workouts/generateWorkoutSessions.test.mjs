@@ -30,6 +30,23 @@ test('normal daily extension generates only occurrences after the last linked se
     assert.equal(generate('2026-12-07T06:00:00Z', 14, {latestScheduledAt}).length, 0);
 });
 
+test('shared weekday codes map every Temporal weekday correctly, including Sunday', () => {
+    const datesByWeekday = {
+        SAT: '2026-12-05',
+        SUN: '2026-12-06',
+        MON: '2026-12-07',
+        TUE: '2026-12-08',
+        WED: '2026-12-09',
+        THU: '2026-12-10',
+        FRI: '2026-12-11',
+    };
+
+    for (const [dayOfWeek, date] of Object.entries(datesByWeekday)) {
+        const sessions = generate('2026-12-05T06:00:00Z', 6, {schedule: {...schedule, dayOfWeek}});
+        assert.deepEqual(sessions.map((session) => session.scheduledAt), [`${date} 08:30:00`]);
+    }
+});
+
 test('missed executions restore the horizon without historical backfill or repairing internal gaps', () => {
     const sessions = generate('2026-12-20T06:00:00Z', 14, {latestScheduledAt: '2026-12-07 08:30:00'});
     assert.deepEqual(sessions.map((session) => session.scheduledAt), ['2026-12-21 08:30:00', '2026-12-28 08:30:00']);
