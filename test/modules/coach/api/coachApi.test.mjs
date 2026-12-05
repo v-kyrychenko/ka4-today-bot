@@ -15,7 +15,7 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
     const cases = [
         {
             name: 'client route reaches client validation',
-            entry: 'src/modules/coach/client/api/index.ts',
+            entry: 'src/modules/coach/clients/api/index.ts',
             event: {
                 requestContext: {routeKey: 'GET /coaches/{id}/clients/{clientId}'},
                 pathParameters: {id: 'invalid', clientId: '1'},

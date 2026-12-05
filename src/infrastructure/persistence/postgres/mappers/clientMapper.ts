@@ -3,7 +3,7 @@ import {
     type ClientStatus,
     type ClientCreateInput,
     type ClientUpdateInput,
-} from '../../../../modules/coach/client/domain/client.js';
+} from '../../../../modules/coach/clients/domain/client.js';
 import type {ClientRow} from '../models/clientRow.js';
 
 export interface ClientCreateRow {

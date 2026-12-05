@@ -269,7 +269,7 @@ async function loadHandler() {
     const directory = await mkdtemp(path.join(tmpdir(), 'authenticated-clients-'));
     const outfile = path.join(directory, 'handler.mjs');
     await build({
-        entryPoints: ['src/modules/coach/client/api/index.ts'],
+        entryPoints: ['src/modules/coach/clients/api/index.ts'],
         bundle: true,
         outfile,
         format: 'esm',

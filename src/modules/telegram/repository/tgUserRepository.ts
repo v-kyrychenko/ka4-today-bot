@@ -1,4 +1,4 @@
-import {CLIENT_STATUS_INACTIVE} from '../../coach/client/domain/client.js';
+import {CLIENT_STATUS_INACTIVE} from '../../coach/clients/domain/client.js';
 import {and, eq} from 'drizzle-orm';
 import {workoutScheduleMapper} from '../../../infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {tgUserMapper} from '../../../infrastructure/persistence/postgres/mappers/tgUserMapper.js';

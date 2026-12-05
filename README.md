@@ -61,7 +61,7 @@ src/
 │   │   ├── domain/      # Telegram-specific domain models
 │   │   └── repository/  # Telegram read/write data access
 │   └── coach/
-│       ├── client/      # Coach client API, use cases, domain, and repository code
+│       ├── clients/      # Coach client API, use cases, domain, and repository code
 │       ├── exercise/    # Exercise API, use cases, domain, and repository code
 │       └── workout/     # Reserved for coach workout functionality
 template.yaml            # Telegram bot SAM template

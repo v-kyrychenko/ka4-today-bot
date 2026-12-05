@@ -2561,7 +2561,7 @@
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="VuvcO6UoZ9zq8TR54Klc-101" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="perfomed_exersise" vertex="1">
+        <mxCell id="VuvcO6UoZ9zq8TR54Klc-101" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;" value="performed_exersise" vertex="1">
           <mxGeometry height="154" width="222.13793103448302" x="1374" y="348.5" as="geometry" />
         </mxCell>
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-102" parent="VuvcO6UoZ9zq8TR54Klc-101" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
