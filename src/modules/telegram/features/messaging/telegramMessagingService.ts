@@ -4,7 +4,9 @@ import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepositor
 import {TelegramError} from '#app/shared/errors/index.js';
 import {log, logError} from '#app/shared/logging/index.js';
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
-import type {TelegramSentMessageLogInput} from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
+import type {
+    TelegramSentMessageLogInput,
+} from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
 
 type TelegramContext = Pick<ProcessorContext, 'chatId' | 'message'>;
 
@@ -26,6 +28,7 @@ export async function answerCallbackQuery(callbackQueryId: string): Promise<void
 
 export async function removeReplyMarkup(context: TelegramContext, messageId: number): Promise<void> {
     const chatId = context.chatId;
+
     if (chatId == null) {
         throw new TelegramError('chatId is mandatory');
     }
@@ -47,6 +50,7 @@ export async function sendErrorMessage(chatId: number, message: string): Promise
 
 export async function sendMessage(context: TelegramContext, message: string, replyMarkup?: unknown): Promise<void> {
     const chatId = context.chatId;
+
     if (chatId == null) {
         throw new TelegramError('chatId is mandatory');
     }
@@ -55,6 +59,7 @@ export async function sendMessage(context: TelegramContext, message: string, rep
         await telegramClient.sendMessage(chatId, message, replyMarkup);
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));
+
         if (err.message.includes('Forbidden') || err.message.includes('user is deactivated')) {
             await markUserInactive(chatId);
         } else {
@@ -77,25 +82,15 @@ export async function sendWithMedia(
     caption = '',
 ): Promise<void> {
     const chatId = context.chatId;
+
     if (chatId == null) {
         throw new TelegramError('chatId is mandatory');
     }
 
     try {
         if (Array.isArray(media)) {
-            if (!media.length) {
-                throw new TelegramError('imageUrls is mandatory');
-            }
+            await sendMediaEntries(chatId, media, caption);
 
-            if (media.length === 1) {
-                const [entry] = media;
-                const url = typeof entry === 'string' ? entry : entry.url;
-                const entryCaption = typeof entry === 'string' ? caption : (entry.caption ?? caption);
-                await telegramClient.sendPhoto(chatId, url, entryCaption);
-                return;
-            }
-
-            await telegramClient.sendMediaGroup(chatId, media, caption);
             return;
         }
 
@@ -112,11 +107,33 @@ export async function sendWithMedia(
     }
 }
 
+async function sendMediaEntries(chatId: number, media: MediaEntry[], caption: string): Promise<void> {
+    if (!media.length) {
+        throw new TelegramError('imageUrls is mandatory');
+    }
+
+    if (media.length === 1) {
+        await sendSingleMediaEntry(chatId, media[0], caption);
+
+        return;
+    }
+
+    await telegramClient.sendMediaGroup(chatId, media, caption);
+}
+
+async function sendSingleMediaEntry(chatId: number, entry: MediaEntry, caption: string): Promise<void> {
+    const url = typeof entry === 'string' ? entry : entry.url;
+    const entryCaption = typeof entry === 'string' ? caption : (entry.caption ?? caption);
+
+    await telegramClient.sendPhoto(chatId, url, entryCaption);
+}
+
 async function logSentMessage(input: TelegramSentMessageLogInput): Promise<void> {
     try {
         await tgMessageLogRepository.logSentMessage(input);
     } catch (error) {
         logError(`Failed to log sent Telegram message for ${input.chatId}`, error);
+
         throw error;
     }
 }
@@ -127,12 +144,14 @@ async function markUserInactive(chatId: number): Promise<void> {
 
         if (!updated) {
             logError(`Telegram user ${chatId} not found in Postgres while marking inactive`);
+
             return;
         }
 
         log(`Removed user ${chatId} (no longer reachable)`);
     } catch (error) {
         logError(`Failed to mark Telegram user ${chatId} inactive`, error);
+
         throw error;
     }
 }

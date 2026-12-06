@@ -8,7 +8,8 @@ import {NotFoundError} from '#app/shared/errors/index.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
 import type {SaveWorkoutScheduleRequest, WorkoutSchedule} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
 import {
-    createGenerationWindow, generateWorkoutSessions,
+    createGenerationWindow,
+    generateWorkoutSessions,
 } from '#app/modules/coach/workouts/application/generateWorkoutSessions.js';
 import {workoutSessionRepository} from './workoutSessionRepository.js';
 
@@ -19,30 +20,41 @@ export const workoutScheduleRepository = {save};
 async function save(request: SaveWorkoutScheduleRequest, now = new Date()): Promise<WorkoutSchedule[]> {
     const window = createGenerationWindow(now, WORKOUT_GENERATION_HORIZON_DAYS);
 
-    return getPostgresDb().transaction(async (transaction) => {
-        await requireOwnedClient(transaction, request);
+    return getPostgresDb()
+        .transaction(async (transaction) => {
+            await requireOwnedClient(transaction, request);
 
-        const rows = await transaction
-            .select()
-            .from(workoutSchedule)
-            .where(eq(workoutSchedule.client_id, request.clientId));
+            const rows = await transaction
+                .select()
+                .from(workoutSchedule)
+                .where(eq(workoutSchedule.client_id, request.clientId));
 
-        const existing = rows.map(workoutScheduleMapper.toAppModel);
-        const affected = existing.filter((schedule) => !isUnchanged(schedule, request));
+            const existing = rows.map(workoutScheduleMapper.toAppModel);
+            const affected = existing.filter((schedule) => !isUnchanged(schedule, request));
 
-        await workoutSessionRepository.removeFutureNew(transaction, affected.map((schedule) => schedule.id), window.now);
-        await removeOmittedSchedules(transaction, existing, request);
+            await workoutSessionRepository.removeFutureNew(
+                transaction,
+                affected.map((schedule) => schedule.id),
+                window.now,
+            );
+            await removeOmittedSchedules(transaction, existing, request);
 
-        const saved = await saveSchedules(transaction, request);
-        const changed = saved.filter((schedule) => !existing.some((previous) => schedulesMatch(previous, schedule)));
-        const sessions = changed.flatMap((schedule) => generateWorkoutSessions({schedule, coachId: request.coachId, window}));
-        await workoutSessionRepository.insert(transaction, sessions);
+            const saved = await saveSchedules(transaction, request);
+            const changed = saved.filter((schedule) => !existing.some((previous) => schedulesMatch(previous, schedule)));
+            const sessions = changed.flatMap((schedule) =>
+                generateWorkoutSessions({schedule, coachId: request.coachId, window}),
+            );
 
-        return saved;
-    });
+            await workoutSessionRepository.insert(transaction, sessions);
+
+            return saved;
+        });
 }
 
-async function requireOwnedClient(transaction: ScheduleTransaction, request: SaveWorkoutScheduleRequest): Promise<void> {
+async function requireOwnedClient(
+    transaction: ScheduleTransaction,
+    request: SaveWorkoutScheduleRequest,
+): Promise<void> {
     // Serialize weekly replacements for this client using the existing transaction mechanism.
     const [ownedClient] = await transaction
         .select({id: client.id})
@@ -63,14 +75,22 @@ function isUnchanged(schedule: WorkoutSchedule, request: SaveWorkoutScheduleRequ
 }
 
 function schedulesMatch(first: WorkoutSchedule, second: SaveWorkoutScheduleRequest['input'][number]): boolean {
-    return first.dayOfWeek === second.dayOfWeek && first.startTime === second.startTime
-        && first.tags.length === second.tags.length && first.tags.every((tag, index) => tag === second.tags[index]);
+    return (
+        first.dayOfWeek === second.dayOfWeek &&
+        first.startTime === second.startTime &&
+        first.tags.length === second.tags.length &&
+        first.tags.every((tag, index) => tag === second.tags[index])
+    );
 }
 
 async function removeOmittedSchedules(
-    transaction: ScheduleTransaction, existing: WorkoutSchedule[], request: SaveWorkoutScheduleRequest,
+    transaction: ScheduleTransaction,
+    existing: WorkoutSchedule[],
+    request: SaveWorkoutScheduleRequest,
 ): Promise<void> {
-    const removed = existing.filter((schedule) => !request.input.some((input) => input.dayOfWeek === schedule.dayOfWeek));
+    const removed = existing.filter(
+        (schedule) => !request.input.some((input) => input.dayOfWeek === schedule.dayOfWeek),
+    );
 
     if (removed.length === 0) {
         return;
@@ -82,7 +102,8 @@ async function removeOmittedSchedules(
 }
 
 async function saveSchedules(
-    transaction: ScheduleTransaction, request: SaveWorkoutScheduleRequest,
+    transaction: ScheduleTransaction,
+    request: SaveWorkoutScheduleRequest,
 ): Promise<WorkoutSchedule[]> {
     const saved: WorkoutSchedule[] = [];
 

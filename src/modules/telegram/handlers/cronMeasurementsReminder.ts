@@ -26,6 +26,7 @@ export const handler = withAppInitialization(async (): Promise<void> => {
         await Promise.all(users.map(sendReminder));
     } catch (error) {
         log('Measurements reminder cron failed', error);
+
         throw error;
     }
 
@@ -52,6 +53,7 @@ async function sendReminder(user: BodyMeasurementReminderCandidate): Promise<voi
         log('Measurements reminder queued user', {chatId: user.chatId, clientId: user.clientId});
     } catch (error) {
         log('Measurements reminder failed for user', {chatId: user.chatId, clientId: user.clientId, error});
+
         throw error;
     }
 }

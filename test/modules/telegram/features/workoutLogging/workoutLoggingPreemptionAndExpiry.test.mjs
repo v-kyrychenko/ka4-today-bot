@@ -67,10 +67,12 @@ async function loadWorkoutLoggingService(options) {
             },
             async startSession(input) {
                 calls.startSession.push(input);
+
                 return {id: 99, ...input, endedAt: null, endReason: null};
             },
             async closeSession(id, endReason) {
                 calls.closeSession.push({id, endReason});
+
                 return {id, endedAt: '2026-08-23T12:00:00.000Z', endReason};
             },
             async countEntries() {
@@ -79,7 +81,10 @@ async function loadWorkoutLoggingService(options) {
         },
     };
 
-    const outfile = path.join(tmpdir(), `workout-logging-preemption-expiry-${process.pid}-${Date.now()}-${Math.random()}.mjs`);
+    const outfile = path.join(
+        tmpdir(),
+        `workout-logging-preemption-expiry-${process.pid}-${Date.now()}-${Math.random()}.mjs`,
+    );
 
     await build({
         bundle: true,
@@ -93,6 +98,7 @@ async function loadWorkoutLoggingService(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutLoggingServiceMocks;

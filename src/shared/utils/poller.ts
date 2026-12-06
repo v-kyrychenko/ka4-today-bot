@@ -4,9 +4,14 @@ export async function pollUntil(checkFn: () => Promise<boolean>, delayMs: number
     for (let attempt = 0; attempt < maxTries; attempt += 1) {
         const result = await checkFn();
         log(`Poll attempt ${attempt + 1}/${maxTries}: ${result ? 'OK' : 'waiting...'}`);
-        if (result) return true;
+
+        if (result) {
+            return true;
+        }
+
         await wait(delayMs);
     }
+
     return false;
 }
 

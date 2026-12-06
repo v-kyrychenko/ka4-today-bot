@@ -25,7 +25,10 @@ export async function findForClientSince(clientId: number, since: string): Promi
     const rows = await getPostgresDb()
         .select()
         .from(bodyMeasurementLog)
-        .where(and(eq(bodyMeasurementLog.client_id, clientId), gte(bodyMeasurementLog.created_at, since)))
+        .where(and(
+            eq(bodyMeasurementLog.client_id, clientId),
+            gte(bodyMeasurementLog.created_at, since),
+        ))
         .orderBy(asc(bodyMeasurementLog.type), asc(bodyMeasurementLog.created_at));
 
     return rows.map(bodyMeasurementLogMapper.toAppModel);
@@ -35,7 +38,10 @@ export async function findLatestForClientOnOrBefore(clientId: number, date: stri
     const [row] = await getPostgresDb()
         .select()
         .from(bodyMeasurementLog)
-        .where(and(eq(bodyMeasurementLog.client_id, clientId), lte(bodyMeasurementLog.created_at, date)))
+        .where(and(
+            eq(bodyMeasurementLog.client_id, clientId),
+            lte(bodyMeasurementLog.created_at, date),
+        ))
         .orderBy(desc(bodyMeasurementLog.created_at), desc(bodyMeasurementLog.id))
         .limit(1);
 
@@ -44,6 +50,7 @@ export async function findLatestForClientOnOrBefore(clientId: number, date: stri
 
 export async function findReminderCandidates(cutoffDate: string): Promise<BodyMeasurementReminderCandidate[]> {
     const latestMeasurementDate = sql<string | null>`max(${bodyMeasurementLog.created_at})`;
+
     const rows = await getPostgresDb()
         .select({
             chatId: tgUser.chat_id,
@@ -52,7 +59,10 @@ export async function findReminderCandidates(cutoffDate: string): Promise<BodyMe
         })
         .from(tgUser)
         .leftJoin(bodyMeasurementLog, eq(bodyMeasurementLog.client_id, tgUser.client_id))
-        .where(and(eq(tgUser.is_active, true), isNotNull(tgUser.client_id)))
+        .where(and(
+            eq(tgUser.is_active, true),
+            isNotNull(tgUser.client_id),
+        ))
         .groupBy(tgUser.chat_id, tgUser.client_id)
         .having(sql`${latestMeasurementDate} is null or ${latestMeasurementDate} < ${cutoffDate}`);
 

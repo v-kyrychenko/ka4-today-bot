@@ -111,6 +111,7 @@ async function loadWorkoutExerciseParser(options = {}) {
         promptReplyService: {
             async fetchOpenAiReply(input) {
                 calls.fetchOpenAiReplyInput = input;
+
                 return assistantReplyText;
             },
         },
@@ -130,6 +131,7 @@ async function loadWorkoutExerciseParser(options = {}) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutExerciseParserMocks;
@@ -146,8 +148,7 @@ const workoutExerciseParserMocks = {
         }));
 
         buildContext.onLoad({filter: /^promptReplyService$/, namespace: 'workout-exercise-parser-mock'}, () => ({
-            contents:
-                'export const promptReplyService = globalThis.__workoutExerciseParserMocks.promptReplyService;',
+            contents: 'export const promptReplyService = globalThis.__workoutExerciseParserMocks.promptReplyService;',
             loader: 'js',
         }));
     },

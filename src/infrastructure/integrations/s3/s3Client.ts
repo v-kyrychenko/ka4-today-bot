@@ -15,5 +15,6 @@ const client = new S3Client();
 
 export async function signObjectUrl(request: SignObjectUrlRequest): Promise<string> {
     const command = new GetObjectCommand({Bucket: request.bucket, Key: request.key});
+
     return getSignedUrl(client, command, {expiresIn: request.expiresInSeconds});
 }

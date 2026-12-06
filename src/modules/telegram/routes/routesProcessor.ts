@@ -1,6 +1,5 @@
 import {TG_ERROR_POSTGRES_UNAVAILABLE, TG_ERROR_DEFAULT} from '#app/app/config/constants.js';
 import {isPostgresUnavailableError} from '#app/infrastructure/persistence/postgres/postgresErrors.js';
-import type {OpenAIError} from '#app/shared/errors/index.js';
 import {BadRequestError} from '#app/shared/errors/index.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
@@ -22,24 +21,31 @@ export const routesProcessor = {
         try {
             const context = await buildContext(request);
 
-            if (await handleCallback(request, context)) return;
-            if (await handleCancelCommand(request, context)) return;
-
-            const matchedRoute = findRoute(context);
-            if (matchedRoute) {
-                if (matchedRoute.activeConversationPolicy === ActiveConversationPolicy.Preempt) {
-                    await conversationEngine.preemptActiveConversation(request.chatId);
-                }
-                await executeRoute(context, matchedRoute);
+            if (await handleCallback(request, context)) {
                 return;
             }
 
-            if (await continueConversation(request, context)) return;
+            if (await handleCancelCommand(request, context)) {
+                return;
+            }
+
+            const matchedRoute = findRoute(context);
+
+            if (matchedRoute) {
+                await executeMatchedRoute(context, matchedRoute, request.chatId);
+
+                return;
+            }
+
+            if (await continueConversation(request, context)) {
+                return;
+            }
 
             await executeRoute(context, null);
         } catch (error) {
             await sendRouteError(request.chatId, error);
-            throw error as BadRequestError | OpenAIError;
+
+            throw error;
         }
     },
 };
@@ -107,9 +113,11 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
         user: context.user,
     });
     await sendConversationResponse(context, response);
+
     if (response?.removeReplyMarkup && request.callbackMessageId) {
         await telegramMessagingService.removeReplyMarkup(context, request.callbackMessageId);
     }
+
     return true;
 }
 
@@ -120,6 +128,7 @@ async function handleCancelCommand(request: ParsedTelegramRequest, context: Proc
 
     const response = await conversationEngine.cancel(request.chatId);
     await sendConversationResponse(context, response);
+
     return true;
 }
 
@@ -132,11 +141,13 @@ async function continueConversation(request: ParsedTelegramRequest, context: Pro
         text: context.text,
         user: context.user,
     });
+
     if (!response) {
         return false;
     }
 
     await sendConversationResponse(context, response);
+
     return true;
 }
 
@@ -147,18 +158,29 @@ async function executeRoute(context: ProcessorContext, route: BaseRoute | null):
             context,
             i18nService.tr(context.user.lang, I18N_KEYS.telegram.routes.unknownCommand),
         );
+
         return;
     }
 
     const routeName = route.constructor?.name ?? 'AnonymousRoute';
     log('[telegram.routes] Executing route', {chatId: context.chatId, routeName});
+
     if (route.shouldSendProcessingNotice()) {
         await telegramMessagingService.sendMessage(
             context,
             i18nService.tr(context.user.lang, I18N_KEYS.telegram.routes.processing),
         );
     }
+
     await route.execute(context);
+}
+
+async function executeMatchedRoute(context: ProcessorContext, route: BaseRoute, chatId: number): Promise<void> {
+    if (route.activeConversationPolicy === ActiveConversationPolicy.Preempt) {
+        await conversationEngine.preemptActiveConversation(chatId);
+    }
+
+    await executeRoute(context, route);
 }
 
 async function sendConversationResponse(

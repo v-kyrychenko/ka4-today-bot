@@ -22,7 +22,8 @@ export function createGenerationWindow(now: Date, horizonDays: number): Generati
 
     return {
         now: localNow,
-        lastDate: today.add({days: horizonDays}).toString(),
+        lastDate: today.add({days: horizonDays})
+            .toString(),
     };
 }
 
@@ -33,12 +34,18 @@ export function generateWorkoutSessions(request: GenerateWorkoutSessionsRequest)
     while (Temporal.PlainDate.compare(date, request.window.lastDate) <= 0) {
         const scheduledAt = `${date.toString()} ${request.schedule.startTime}:00`;
         const dayOfWeek = DAYS_SHORT[date.dayOfWeek % DAYS_SHORT.length];
+
         if (dayOfWeek === request.schedule.dayOfWeek && isMissingFutureStart(scheduledAt, request)) {
             sessions.push({
-                workoutScheduleId: request.schedule.id, clientId: request.schedule.clientId,
-                coachId: request.coachId, scheduledAt, status: 'NEW', tags: [...request.schedule.tags],
+                workoutScheduleId: request.schedule.id,
+                clientId: request.schedule.clientId,
+                coachId: request.coachId,
+                scheduledAt,
+                status: 'NEW',
+                tags: [...request.schedule.tags],
             });
         }
+
         date = date.add({days: 1});
     }
 
@@ -47,6 +54,8 @@ export function generateWorkoutSessions(request: GenerateWorkoutSessionsRequest)
 
 function isMissingFutureStart(scheduledAt: string, request: GenerateWorkoutSessionsRequest): boolean {
     // Pad seconds so an occurrence exactly at now is not treated as future.
-    return `${scheduledAt}.000` > request.window.now
-        && (!request.latestScheduledAt || scheduledAt > request.latestScheduledAt);
+    return (
+        `${scheduledAt}.000` > request.window.now &&
+        (!request.latestScheduledAt || scheduledAt > request.latestScheduledAt)
+    );
 }

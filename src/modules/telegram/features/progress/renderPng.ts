@@ -24,7 +24,9 @@ export async function renderPng(viewModel: ViewModel): Promise<Buffer> {
         ],
     });
 
-    return Buffer.from(new Resvg(svg).render().asPng());
+    return Buffer.from(new Resvg(svg)
+        .render()
+        .asPng());
 }
 
 function loadFont(): Buffer {
@@ -34,7 +36,8 @@ function loadFont(): Buffer {
 function loadLogo(): string {
     const svg = fs.readFileSync(resolveAssetPath(LOGO_FILE_NAME), 'utf8');
 
-    return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+    return `data:image/svg+xml;base64,${Buffer.from(svg)
+        .toString('base64')}`;
 }
 
 function resolveAssetPath(fileName: string): string {

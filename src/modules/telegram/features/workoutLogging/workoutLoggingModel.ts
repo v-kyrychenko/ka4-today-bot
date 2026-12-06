@@ -12,8 +12,8 @@ export const exerciseParseReplySchema = z.object({
     reps: z.number(),
     sets: z.number(),
     weight: z.number().nullable().catch(null),
-    weightRequired: z.unknown().optional().transform(value => value === true),
-    multipleExercises: z.unknown().optional().transform(value => value === true),
+    weightRequired: z.unknown().optional().transform((value) => value === true),
+    multipleExercises: z.unknown().optional().transform((value) => value === true),
 });
 
 export const workoutCandidateSchema = parsedWorkoutExerciseSchema.extend({
@@ -29,7 +29,9 @@ export const workoutLoggingDataSchema = z.looseObject({
         rawDescription: z.string(),
         parsedExercise: parsedWorkoutExerciseSchema,
         candidates: z.array(workoutCandidateSchema),
-    }).nullable().optional(),
+    })
+        .nullable()
+        .optional(),
 });
 
 export type ParsedWorkoutExercise = z.infer<typeof parsedWorkoutExerciseSchema>;

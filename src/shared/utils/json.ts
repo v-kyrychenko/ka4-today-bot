@@ -4,16 +4,19 @@ export function parseJsonFromText(text: string): unknown {
 
 export function parseJsonArrayFromText(text: string): unknown[] | null {
     const json = extractJsonString(text, '[');
+
     if (!json) {
         return null;
     }
 
     const parsed = JSON.parse(json) as unknown;
+
     return Array.isArray(parsed) ? parsed : null;
 }
 
 function extractJsonString(text: string, preferredStart?: '[' | '{'): string {
     const source = stripCodeFence(text.trim());
+
     if (!source) {
         throw new SyntaxError('JSON text is empty');
     }
@@ -30,11 +33,13 @@ function extractJsonString(text: string, preferredStart?: '[' | '{'): string {
     ].filter((item) => item.index >= 0);
 
     const first = starts.sort((left, right) => left.index - right.index)[0];
+
     if (!first) {
         throw new SyntaxError('JSON text does not contain an object or array');
     }
 
     const json = extractByBounds(source, first.open, closingFor(first.open));
+
     if (!json) {
         throw new SyntaxError('JSON text is incomplete');
     }
@@ -62,8 +67,7 @@ function stripCodeFence(text: string): string {
         return text;
     }
 
-    return text
-        .replace(/^```[a-zA-Z]*\s*/, '')
+    return text.replace(/^```[a-zA-Z]*\s*/, '')
         .replace(/\s*```$/, '')
         .trim();
 }

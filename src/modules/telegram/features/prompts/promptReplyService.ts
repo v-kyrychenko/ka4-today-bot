@@ -6,6 +6,12 @@ import {dictPromptRepository} from '#app/modules/telegram/repository/dictPromptR
 import {log} from '#app/shared/logging/index.js';
 import type {PromptDict} from './prompt.js';
 
+export const promptReplyService = {
+    fetchOpenAiReply,
+};
+
+export const openAiService = promptReplyService;
+
 type TemplateVariableValue = unknown;
 
 export interface FetchOpenAiReplyRequest {
@@ -35,6 +41,7 @@ export async function fetchOpenAiReply(request: FetchOpenAiReplyRequest): Promis
 
 function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplates {
     const systemPromptDict = prompt.systemPrompt;
+
     if (!systemPromptDict) {
         throw new BadRequestError(`Prompt '${prompt.key}' has no systemPromptRef configuration`);
     }
@@ -45,6 +52,7 @@ function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplat
     if (systemPrompt == null) {
         throw new BadRequestError(`Prompt '${systemPromptDict.key}' has no translation for language '${lang}'.`);
     }
+
     if (userPrompt == null) {
         throw new BadRequestError(`Prompt '${prompt.key}' has no translation for language '${lang}'.`);
     }
@@ -75,11 +83,13 @@ async function runOpenAiReply(
     }
 
     const completed = await openAiClient.waitForResponse(response.id);
+
     if (!completed) {
         throw new OpenAIError(`Run ${response.id} did not complete successfully`);
     }
 
     const messages = await openAiClient.getResponse(response.id);
+
     return extractAssistantReply(messages);
 }
 
@@ -113,8 +123,7 @@ function extractAssistantReply(messages: OpenAiResponseDetails): string {
         throw new OpenAIError('Invalid messages format: expected output[] array');
     }
 
-    const assistantMessages = messages.output
-        .filter((message) => message.role === 'assistant')
+    const assistantMessages = messages.output.filter((message) => message.role === 'assistant')
         .sort((left, right) => right.created_at - left.created_at);
 
     if (!assistantMessages.length) {
@@ -139,33 +148,62 @@ function extractAssistantReply(messages: OpenAiResponseDetails): string {
 }
 
 function renderPromptTemplate(template: string, variables: Record<string, TemplateVariableValue> = {}): string {
-    if (!template) return template;
+    if (!template) {
+        return template;
+    }
 
-    return Object.entries(variables).reduce((output, [key, value]) => {
-        const stringValue = formatValue(value);
-        return output.split(`\${${key}}`).join(stringValue);
-    }, template);
+    return Object.entries(variables)
+        .reduce((output, [key, value]) => {
+            const stringValue = formatValue(value);
+
+            return output.split(`\${${key}}`)
+                .join(stringValue);
+        }, template);
 }
 
 function formatValue(value: TemplateVariableValue): string {
-    if (value == null) return '';
-    if (Array.isArray(value)) return value.map((item) => String(item ?? '')).join(', ');
+    if (value == null) {
+        return '';
+    }
+
+    if (Array.isArray(value)) {
+        return value.map((item) => String(item ?? ''))
+            .join(', ');
+    }
+
     if (isPlainObject(value)) {
         return Object.entries(value)
             .map(([key, nested]) => `${key}: ${formatNested(nested)}`)
             .join(', ');
     }
-    if (typeof value === 'object') return JSON.stringify(value);
+
+    if (typeof value === 'object') {
+        return JSON.stringify(value);
+    }
+
     // Only string/number/boolean/bigint/symbol/function remain here, all with safe custom toString.
     // eslint-disable-next-line @typescript-eslint/no-base-to-string
     return String(value);
 }
 
 function formatNested(value: unknown): string {
-    if (value == null) return '';
-    if (Array.isArray(value)) return value.map((item) => String(item ?? '')).join(', ');
-    if (isPlainObject(value)) return JSON.stringify(value);
-    if (typeof value === 'object') return JSON.stringify(value);
+    if (value == null) {
+        return '';
+    }
+
+    if (Array.isArray(value)) {
+        return value.map((item) => String(item ?? ''))
+            .join(', ');
+    }
+
+    if (isPlainObject(value)) {
+        return JSON.stringify(value);
+    }
+
+    if (typeof value === 'object') {
+        return JSON.stringify(value);
+    }
+
     // Only string/number/boolean/bigint/symbol/function remain here, all with safe custom toString.
     // eslint-disable-next-line @typescript-eslint/no-base-to-string
     return String(value);
@@ -175,19 +213,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-//FIXME consider migrate prompts in db to uk instead of ua
+// FIXME: Migrate prompt language keys in the database from ua to uk.
 function normalizeLang(lang: string | null | undefined): string {
-    const normalized = (lang || DEFAULT_LANG).trim().toLowerCase();
+    const normalized = (lang || DEFAULT_LANG).trim()
+        .toLowerCase();
 
     if (normalized === 'uk') {
         return 'ua';
-    } else {
-        return normalized;
     }
+
+    return normalized;
 }
-
-export const promptReplyService = {
-    fetchOpenAiReply,
-};
-
-export const openAiService = promptReplyService;

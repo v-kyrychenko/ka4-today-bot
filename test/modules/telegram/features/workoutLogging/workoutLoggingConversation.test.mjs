@@ -37,7 +37,9 @@ test('onStart rejects a start while a workout session row is already open', asyn
 
 // AC-01/AC-14: a started session seeds session/client ids and replies in the client stored lang.
 test('onStart seeds session/client ids and replies in the client stored lang (AC-01/AC-14)', async () => {
-    const {definition, menu, service} = await loadConversation({startSessionResult: {outcome: 'started', sessionId: 555}});
+    const {definition, menu, service} = await loadConversation({
+        startSessionResult: {outcome: 'started', sessionId: 555},
+    });
 
     const resultEn = await definition.onStart({...user, lang: 'en'});
     assert.equal(resultEn.outcome, 'started');
@@ -123,7 +125,9 @@ test('WAITING_INPUT.onText with no catalog match still proposes confirmation wit
 
 // T8/AC-07: an unclear message flags one retry remaining, no entry write.
 test('WAITING_INPUT.onText with an unclear message asks to restate, flags one retry (AC-07)', async () => {
-    const {definition, repository, service} = await loadConversation({parseResult: {outcome: 'unclear', exercise: null}});
+    const {definition, repository, service} = await loadConversation({
+        parseResult: {outcome: 'unclear', exercise: null},
+    });
     const state = createState({sessionId: 5, clientId: 777});
 
     const response = await definition.steps.WAITING_INPUT.onText({text: 'did some stuff', user, state});
@@ -137,7 +141,9 @@ test('WAITING_INPUT.onText with an unclear message asks to restate, flags one re
 // T9/AC-08: a second unclear message in a row (retry already used) saves the raw wording,
 // unconfirmed and unlinked, instead of asking a third time.
 test('WAITING_INPUT.onText with a second unclear message saves the raw wording unconfirmed (AC-08)', async () => {
-    const {definition, repository, service} = await loadConversation({parseResult: {outcome: 'unclear', exercise: null}});
+    const {definition, repository, service} = await loadConversation({
+        parseResult: {outcome: 'unclear', exercise: null},
+    });
     const state = createState({sessionId: 5, clientId: 777, retryUsed: true});
 
     const response = await definition.steps.WAITING_INPUT.onText({
@@ -250,7 +256,11 @@ test('WAITING_INPUT.onText with /end_workout ends a recorded session with a comp
 
 test('WAITING_CONFIRMATION.onText with /end_workout ends the session and restores the menu', async () => {
     const {definition, menu, repository, service} = await loadConversation({endSessionOutcome: 'ended-recorded'});
-    const state = createState({sessionId: 5, clientId: 777, pending: {rawDescription: 'bench', parsedExercise, candidates}});
+    const state = createState({
+        sessionId: 5,
+        clientId: 777,
+        pending: {rawDescription: 'bench', parsedExercise, candidates},
+    });
 
     const response = await definition.steps.WAITING_CONFIRMATION.onText({text: '/end_workout', user, state});
 
@@ -271,7 +281,7 @@ test('WAITING_INPUT.onText with /end_workout on an empty session replies with a 
 });
 
 // AC-10/AC-11: the generic engine calls these hooks; they must close the matching domain session.
-test('onPreempt closes the client\'s active workout_log_session as pre-empted (AC-10)', async () => {
+test("onPreempt closes the client's active workout_log_session as pre-empted (AC-10)", async () => {
     const {definition, menu, service} = await loadConversation({});
     const state = createState({sessionId: 5, clientId: 777});
 
@@ -281,7 +291,7 @@ test('onPreempt closes the client\'s active workout_log_session as pre-empted (A
     assert.deepEqual(menu.calls.restoreDefaultMenu, [chatId]);
 });
 
-test('onCancel closes the client\'s active workout_log_session as pre-empted and restores the menu', async () => {
+test("onCancel closes the client's active workout_log_session as pre-empted and restores the menu", async () => {
     const {definition, menu, service} = await loadConversation({});
     const state = createState({sessionId: 5, clientId: 777});
 
@@ -291,7 +301,7 @@ test('onCancel closes the client\'s active workout_log_session as pre-empted and
     assert.deepEqual(menu.calls.restoreDefaultMenu, [chatId]);
 });
 
-test('onExpire closes the client\'s active workout_log_session as auto-closed (AC-11)', async () => {
+test("onExpire closes the client's active workout_log_session as auto-closed (AC-11)", async () => {
     const {definition, menu, service} = await loadConversation({});
     const state = createState({sessionId: 5, clientId: 777});
 
@@ -325,6 +335,7 @@ async function loadConversation(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {definition: module.workoutLoggingConversation, menu, repository, service};
     } finally {
         delete globalThis.__workoutLoggingConversationMocks;
@@ -339,15 +350,18 @@ function createWorkoutLoggingService(options) {
         calls,
         async startSession(input) {
             calls.startSession.push(input);
+
             return options.startSessionResult ?? {outcome: 'started', sessionId: 5};
         },
         async handleExerciseMessage() {
             const result = options.parseResult ?? {outcome: 'unclear', exercise: null};
+
             if (result.outcome === 'unclear') {
                 return null;
             }
 
             const matchResult = options.matchResult ?? null;
+
             return {
                 parsedExercise: result.exercise,
                 candidates: matchResult ?? [],
@@ -384,14 +398,17 @@ function createWorkoutLoggingService(options) {
         },
         async endSession(input) {
             calls.endSession.push(input);
+
             return {outcome: options.endSessionOutcome ?? 'ended-empty'};
         },
         async preemptActiveSession(input) {
             calls.preemptActiveSession.push(input);
+
             return {outcome: 'pre-empted'};
         },
         async closeExpiredSession(input) {
             calls.closeExpiredSession.push(input);
+
             return {outcome: 'auto-closed'};
         },
     };
@@ -444,10 +461,12 @@ function createConversationRepository() {
         deactivated: null,
         async updateConversation(input) {
             this.updated = input;
+
             return input;
         },
         async deactivateConversation(input) {
             this.deactivated = input;
+
             return input;
         },
     };
@@ -462,8 +481,11 @@ function createState(data, currentStep = 'WAITING_INPUT') {
         data,
         last_bot_msg_id: null,
         is_active: true,
-        expires_at: new Date(Date.now() + 120 * 60 * 1000).toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 120 * 60 * 1000)
+            .toISOString(),
+        created_at: new Date()
+            .toISOString(),
+        updated_at: new Date()
+            .toISOString(),
     };
 }

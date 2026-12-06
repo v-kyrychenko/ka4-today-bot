@@ -3,9 +3,9 @@ import {PromptDict} from '#app/modules/telegram/features/prompts/prompt.js';
 import {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
 
 export const exerciseReplySchema = z.object({
-    name: z.string().transform(value => value.trim()),
-    instructions: z.string().transform(value => value.trim()),
-    images: z.array(z.string().transform(value => value.trim())),
+    name: z.string().transform((value) => value.trim()),
+    instructions: z.string().transform((value) => value.trim()),
+    images: z.array(z.string().transform((value) => value.trim())),
 });
 
 export class Exercise {

@@ -1,6 +1,13 @@
 import {z} from 'zod';
 
-export const workoutSessionStatusSchema = z.enum(['NEW', 'PLANNED', 'IN_PROGRESS', 'PENDING', 'COMPLETED', 'CANCELLED']);
+export const workoutSessionStatusSchema = z.enum([
+    'NEW',
+    'PLANNED',
+    'IN_PROGRESS',
+    'PENDING',
+    'COMPLETED',
+    'CANCELLED',
+]);
 
 export type WorkoutSessionStatus = z.infer<typeof workoutSessionStatusSchema>;
 

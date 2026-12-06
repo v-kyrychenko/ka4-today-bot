@@ -19,14 +19,17 @@ const user = {
 };
 
 const initData = buildInitData({
-    auth_date: process.env.TG_AUTH_DATE ?? Math.floor(Date.now() / 1000).toString(),
+    auth_date: process.env.TG_AUTH_DATE ?? Math.floor(Date.now() / 1000)
+        .toString(),
     query_id: process.env.TG_QUERY_ID ?? 'local-test-query',
     user: JSON.stringify(user),
 });
 
 const requestBody = {
     initData,
-    measuredAt: process.env.MEASURED_AT ?? new Date().toISOString().slice(0, 10),
+    measuredAt: process.env.MEASURED_AT ?? new Date()
+        .toISOString()
+        .slice(0, 10),
     measurements: [
         {type: 'WEIGHT', value: 80.1, unit: 'kg'},
         {type: 'WAIST', value: 90.2, unit: 'cm'},
@@ -49,13 +52,18 @@ function createHash(fields) {
         .sort(([left], [right]) => left.localeCompare(right))
         .map(([key, value]) => `${key}=${value}`)
         .join('\n');
-    const secretKey = createHmac('sha256', TELEGRAM_WEB_APP_DATA_PUBLIC_KEY).update(botToken).digest();
+    const secretKey = createHmac('sha256', TELEGRAM_WEB_APP_DATA_PUBLIC_KEY)
+        .update(botToken)
+        .digest();
 
-    return createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    return createHmac('sha256', secretKey)
+        .update(dataCheckString)
+        .digest('hex');
 }
 
 function parsePositiveInteger(value, name) {
     const parsed = Number(value);
+
     if (!Number.isInteger(parsed) || parsed <= 0) {
         throw new Error(`${name} must be a positive integer`);
     }

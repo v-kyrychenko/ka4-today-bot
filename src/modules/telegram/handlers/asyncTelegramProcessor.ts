@@ -34,6 +34,7 @@ export const handler = withAppInitialization(async (event: SqsEvent): Promise<La
         const err = error as Error & {statusCode?: number};
         const status = err.statusCode ?? 500;
         const message = err.message || 'Internal Server Error';
+
         return buildResponse(status, message);
     }
 });
@@ -52,6 +53,10 @@ export function extractBody(input: unknown): TelegramWebhookUpdate {
     }
 
     const result = telegramWebhookUpdateSchema.safeParse(input);
-    if (!result.success) throw new Error('Unsupported body format');
+
+    if (!result.success) {
+        throw new Error('Unsupported body format');
+    }
+
     return new TelegramWebhookUpdate(result.data);
 }

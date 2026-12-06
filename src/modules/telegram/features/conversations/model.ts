@@ -46,11 +46,11 @@ export enum ConversationStartOutcome {
 
 export type ConversationStartResult =
     | {
-    outcome: ConversationStartOutcome.Started;
-    data?: unknown;
-    response: ConversationResponse;
-}
-    | { outcome: ConversationStartOutcome.Aborted; response: ConversationResponse };
+          outcome: ConversationStartOutcome.Started;
+          data?: unknown;
+          response: ConversationResponse;
+      }
+    | {outcome: ConversationStartOutcome.Aborted; response: ConversationResponse};
 
 export interface ConversationTextContext extends ConversationTextInput {
     state: TgConversationStateRow;

@@ -32,11 +32,13 @@ function isDirectPostgresUnavailableError(error: unknown): error is PostgresErro
     }
 
     const code = 'code' in error && typeof error.code === 'string' ? error.code : '';
+
     if (POSTGRES_UNAVAILABLE_CODES.has(code)) {
         return true;
     }
 
     const message = error instanceof Error ? error.message : '';
+
     return (
         message.includes('connect ETIMEDOUT') ||
         message.includes('connect ECONNREFUSED') ||

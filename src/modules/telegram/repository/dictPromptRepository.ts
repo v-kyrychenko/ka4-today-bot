@@ -9,6 +9,7 @@ import type {PromptDict} from '#app/modules/telegram/features/prompts/prompt.js'
 export const dictPromptRepository = {
     async getPromptByKey(key: string): Promise<PromptDict> {
         const prompt = await findPromptByKey(key);
+
         if (!prompt) {
             throw new BadRequestError(`Prompt: ${key} not found in db`);
         }
@@ -23,13 +24,21 @@ export const dictPromptRepository = {
 };
 
 async function findPromptByKey(key: string): Promise<DictPromptRow | null> {
-    const [row] = await getPostgresDb().select().from(dictPrompt).where(eq(dictPrompt.key, key)).limit(1);
+    const [row] = await getPostgresDb()
+        .select()
+        .from(dictPrompt)
+        .where(eq(dictPrompt.key, key))
+        .limit(1);
 
-    return (row) ?? null;
+    return row ?? null;
 }
 
 async function findPromptById(id: number): Promise<DictPromptRow | null> {
-    const [row] = await getPostgresDb().select().from(dictPrompt).where(eq(dictPrompt.id, id)).limit(1);
+    const [row] = await getPostgresDb()
+        .select()
+        .from(dictPrompt)
+        .where(eq(dictPrompt.id, id))
+        .limit(1);
 
-    return (row) ?? null;
+    return row ?? null;
 }

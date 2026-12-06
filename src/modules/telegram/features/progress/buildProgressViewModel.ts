@@ -2,7 +2,9 @@ import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
 import {parseIsoDate, toIsoDate} from '#app/shared/utils/dateUtils.js';
-import {bodyMeasurementRepository} from '#app/modules/telegram/features/measurements/repository/bodyMeasurementRepository.js';
+import {
+    bodyMeasurementRepository,
+} from '#app/modules/telegram/features/measurements/repository/bodyMeasurementRepository.js';
 import type {BodyMeasurementType} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
 import {
     BODY_MEASUREMENT_METRIC_I18N_KEYS,
@@ -77,9 +79,7 @@ async function loadMeasurements(context: ProcessorContext): Promise<BodyMeasurem
 }
 
 function buildMetrics(lang: string, measurements: BodyMeasurement[]): MetricViewModel[] {
-    return BODY_MEASUREMENT_TYPES.flatMap((type) => {
-        return buildMetric(lang, type, findByType(measurements, type));
-    });
+    return BODY_MEASUREMENT_TYPES.flatMap((type) => buildMetric(lang, type, findByType(measurements, type)));
 }
 
 function buildMetric(lang: string, type: BodyMeasurementType, measurements: BodyMeasurement[]): MetricViewModel[] {
@@ -125,6 +125,7 @@ function buildDeltaStatus(type: BodyMeasurementType, measurements: BodyMeasureme
     }
 
     const direction = getActualTrendDirection(pair);
+
     return getDeltaStatus(type, direction);
 }
 
@@ -167,6 +168,7 @@ function formatDelta(lang: string, diff: number, unitKey: string): string {
     }
 
     const key = diff > 0 ? I18N_KEYS.telegram.progress.delta.up : I18N_KEYS.telegram.progress.delta.down;
+
     return i18nService.tr(lang, key, {amount: `${formatAmount(Math.abs(diff))} ${unitKey}`});
 }
 
@@ -193,7 +195,8 @@ function buildPeriod(measurements: BodyMeasurement[]): {start?: string; end?: st
         return {};
     }
 
-    const dates = measurements.map((item) => item.createdAt).sort();
+    const dates = measurements.map((item) => item.createdAt)
+        .sort();
 
     return {
         start: dates[0],
@@ -218,7 +221,8 @@ function formatDatePeriod(lang: string, start: string, end: string): string {
 }
 
 function formatDateWithYear(lang: string, isoDate: string): string {
-    return `${formatDate(lang, isoDate)} ’${String(getYear(isoDate)).slice(-2)}`;
+    return `${formatDate(lang, isoDate)} ’${String(getYear(isoDate))
+        .slice(-2)}`;
 }
 
 function formatDate(lang: string, isoDate: string): string {
@@ -229,7 +233,8 @@ function formatDate(lang: string, isoDate: string): string {
 }
 
 function getYear(isoDate: string): number {
-    return parseIsoDate(isoDate).getUTCFullYear();
+    return parseIsoDate(isoDate)
+        .getUTCFullYear();
 }
 
 function getPastYearStart(): string {

@@ -60,7 +60,10 @@ export async function findRawActiveByChatId(chatId: number): Promise<TgConversat
     const [row] = await getPostgresDb()
         .select()
         .from(tgConversationState)
-        .where(and(eq(tgConversationState.chat_id, chatId), eq(tgConversationState.is_active, true)))
+        .where(and(
+            eq(tgConversationState.chat_id, chatId),
+            eq(tgConversationState.is_active, true),
+        ))
         .limit(1);
 
     return row ?? null;
@@ -81,32 +84,42 @@ export async function deactivateActiveByChatId(
             current_step: finalStep,
             updated_at: nowIso(),
         })
-        .where(and(eq(tgConversationState.chat_id, chatId), eq(tgConversationState.is_active, true)))
+        .where(and(
+            eq(tgConversationState.chat_id, chatId),
+            eq(tgConversationState.is_active, true),
+        ))
         .returning();
 
-    return (row) ?? null;
+    return row ?? null;
 }
 
 export async function startConversation(input: StartConversationInput): Promise<TgConversationStateRow> {
-    return getPostgresDb().transaction(async (tx) => {
-        const now = nowIso();
+    return getPostgresDb()
+        .transaction(async (transaction) => {
+            const now = nowIso();
 
-        await deactivatePreviousActiveConversations(tx, input.chatId, now);
+            await deactivatePreviousActiveConversations(transaction, input.chatId, now);
 
-        const [row] = await tx.insert(tgConversationState).values(toCreateValues(input, now)).returning();
+            const [row] = await transaction
+                .insert(tgConversationState)
+                .values(toCreateValues(input, now))
+                .returning();
 
-        return row;
-    });
+            return row;
+        });
 }
 
 export async function updateConversation(input: UpdateConversationInput): Promise<TgConversationStateRow | null> {
     const [row] = await getPostgresDb()
         .update(tgConversationState)
         .set(toUpdateValues(input))
-        .where(and(eq(tgConversationState.id, input.id), eq(tgConversationState.is_active, true)))
+        .where(and(
+            eq(tgConversationState.id, input.id),
+            eq(tgConversationState.is_active, true),
+        ))
         .returning();
 
-    return (row) ?? null;
+    return row ?? null;
 }
 
 export async function deactivateConversation(
@@ -119,10 +132,13 @@ export async function deactivateConversation(
             current_step: input.finalStep,
             updated_at: nowIso(),
         })
-        .where(and(eq(tgConversationState.id, input.id), eq(tgConversationState.is_active, true)))
+        .where(and(
+            eq(tgConversationState.id, input.id),
+            eq(tgConversationState.is_active, true),
+        ))
         .returning();
 
-    return (row) ?? null;
+    return row ?? null;
 }
 
 export async function expireOutdated(): Promise<TgConversationStateRow[]> {
@@ -133,25 +149,31 @@ export async function expireOutdated(): Promise<TgConversationStateRow[]> {
             current_step: EXPIRED_STEP,
             updated_at: nowIso(),
         })
-        .where(and(eq(tgConversationState.is_active, true), lte(tgConversationState.expires_at, nowIso())))
+        .where(and(
+            eq(tgConversationState.is_active, true),
+            lte(tgConversationState.expires_at, nowIso()),
+        ))
         .returning();
 
     return rows;
 }
 
 async function deactivatePreviousActiveConversations(
-    tx: PostgresTransaction,
+    transaction: PostgresTransaction,
     chatId: number,
     now: string,
 ): Promise<void> {
-    await tx
+    await transaction
         .update(tgConversationState)
         .set({
             is_active: false,
             current_step: REPLACED_STEP,
             updated_at: now,
         })
-        .where(and(eq(tgConversationState.chat_id, chatId), eq(tgConversationState.is_active, true)));
+        .where(and(
+            eq(tgConversationState.chat_id, chatId),
+            eq(tgConversationState.is_active, true),
+        ));
 }
 
 function toCreateValues(input: StartConversationInput, now: string) {
@@ -197,9 +219,11 @@ function toUpdateValues(input: UpdateConversationInput) {
 }
 
 function isExpired(expiresAt: string): boolean {
-    return new Date(expiresAt).getTime() <= Date.now();
+    return new Date(expiresAt)
+        .getTime() <= Date.now();
 }
 
 function expiresAtIso(ttlMinutes: number): string {
-    return new Date(Date.now() + ttlMinutes * 60 * 1000).toISOString();
+    return new Date(Date.now() + ttlMinutes * 60 * 1000)
+        .toISOString();
 }

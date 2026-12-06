@@ -23,7 +23,15 @@ test('WorkoutLogSession captures session_day/started_at/ended_at/end_reason as a
     assert.equal(session.startedAt, '2026-08-23T23:50:00.000Z');
     assert.equal(session.endedAt, null);
     assert.equal(session.endReason, null);
-    assert.deepEqual(Object.keys(session).sort(), ['clientId', 'endReason', 'endedAt', 'id', 'sessionDay', 'startedAt']);
+    assert.deepEqual(Object.keys(session)
+        .sort(), [
+        'clientId',
+        'endReason',
+        'endedAt',
+        'id',
+        'sessionDay',
+        'startedAt',
+    ]);
 });
 
 // AC-13: a session that started before midnight and closes after midnight still keeps its
@@ -84,10 +92,16 @@ test('WorkoutLogEntry defaults dict_exercise_id to null for an unlinked entry wi
     assert.equal(entry.reps, null);
     assert.equal(entry.sets, null);
     assert.equal(entry.weight, null);
-    assert.deepEqual(
-        Object.keys(entry).sort(),
-        ['dictExerciseId', 'id', 'rawDescription', 'reps', 'sessionId', 'sets', 'weight'],
-    );
+    assert.deepEqual(Object.keys(entry)
+        .sort(), [
+        'dictExerciseId',
+        'id',
+        'rawDescription',
+        'reps',
+        'sessionId',
+        'sets',
+        'weight',
+    ]);
 });
 
 async function loadDomainModule() {

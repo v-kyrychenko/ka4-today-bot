@@ -25,6 +25,7 @@ export class DailyWorkoutRoute extends BaseRoute {
 
     async execute(context: ProcessorContext): Promise<void> {
         const chatId = context.chatId;
+
         if (chatId == null) {
             throw new OpenAIError('chatId is mandatory');
         }
@@ -33,40 +34,47 @@ export class DailyWorkoutRoute extends BaseRoute {
         log(`ChatId:${chatId}, found scheduled training for today:${JSON.stringify(scheduled)}`);
 
         if (!scheduled) {
-            const reply = await promptReplyService.fetchOpenAiReply({
-                lang: context.user.lang,
-                promptRef: PROMPT_REF_NOT_TODAY,
-            });
-            await telegramMessagingService.sendMessage(context, reply);
+            await sendPromptReply(context, PROMPT_REF_NOT_TODAY);
+
             return;
         }
 
         const plan = scheduled.workout?.plan;
+
         if (plan == null) {
-            const message = await promptReplyService.fetchOpenAiReply({
-                lang: context.user.lang,
-                promptRef: PROMPT_REF_NOT_NO_PLAN,
-            });
-            await telegramMessagingService.sendMessage(context, message);
+            await sendPromptReply(context, PROMPT_REF_NOT_NO_PLAN);
+
             return;
         }
 
-        const reply = await promptReplyService.fetchOpenAiReply({
-            lang: context.user.lang,
-            promptRef: PROMPT_REF,
-            variables: {plan},
-        });
+        await sendWorkoutExercises(context, plan);
+    }
+}
 
-        const exercises = parseSafeJsonExercises(reply);
-        const exercisesWithUrls = await generateSignedUrls(exercises);
+async function sendPromptReply(context: ProcessorContext, promptRef: string): Promise<void> {
+    const reply = await promptReplyService.fetchOpenAiReply({
+        lang: context.user.lang,
+        promptRef,
+    });
 
-        for (const [index, item] of exercisesWithUrls.entries()) {
-            const emojiIndex = toEmojiNumber(index + 1);
-            const caption = `${emojiIndex} ${item.name}\n${item.instructions}`;
+    await telegramMessagingService.sendMessage(context, reply);
+}
 
-            await telegramMessagingService.sendMessage(context, caption);
-            await telegramMessagingService.sendWithMedia(context, item.signedImages);
-        }
+async function sendWorkoutExercises(context: ProcessorContext, plan: unknown): Promise<void> {
+    const reply = await promptReplyService.fetchOpenAiReply({
+        lang: context.user.lang,
+        promptRef: PROMPT_REF,
+        variables: {plan},
+    });
+    const exercises = parseSafeJsonExercises(reply);
+    const exercisesWithUrls = await generateSignedUrls(exercises);
+
+    for (const [index, exercise] of exercisesWithUrls.entries()) {
+        const emojiIndex = toEmojiNumber(index + 1);
+        const caption = `${emojiIndex} ${exercise.name}\n${exercise.instructions}`;
+
+        await telegramMessagingService.sendMessage(context, caption);
+        await telegramMessagingService.sendWithMedia(context, exercise.signedImages);
     }
 }
 
@@ -87,10 +95,13 @@ function parseSafeJsonExercises(text: string): Exercise[] {
     try {
         const parsed = parseJsonArrayFromText(text);
 
-        if (!parsed) return [];
+        if (!parsed) {
+            return [];
+        }
 
-        return parsed.flatMap(item => {
+        return parsed.flatMap((item) => {
             const result = exerciseReplySchema.safeParse(item);
+
             return result.success ? [new Exercise(result.data)] : [];
         });
     } catch {
@@ -103,5 +114,6 @@ export function toEmojiNumber(value: number): string {
     const vs16 = 0xfe0f;
     const keycap = 0x20e3;
 
-    return [...value.toString()].map((digit) => String.fromCodePoint(base + Number(digit), vs16, keycap)).join('');
+    return [...value.toString()].map((digit) => String.fromCodePoint(base + Number(digit), vs16, keycap))
+        .join('');
 }

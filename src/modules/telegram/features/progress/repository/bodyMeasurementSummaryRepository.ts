@@ -1,5 +1,7 @@
 import {eq} from 'drizzle-orm';
-import {bodyMeasurementSummaryMapper} from '#app/infrastructure/persistence/postgres/mappers/bodyMeasurementSummaryMapper.js';
+import {
+    bodyMeasurementSummaryMapper,
+} from '#app/infrastructure/persistence/postgres/mappers/bodyMeasurementSummaryMapper.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
 import {bodyMeasurementSummary} from '#app/infrastructure/persistence/postgres/schema/bodyMeasurementSummary.js';
 import type {
@@ -25,7 +27,9 @@ export async function findByDataHash(dataHash: string): Promise<BodyMeasurementS
 export async function create(input: BodyMeasurementSummaryCreateInput): Promise<BodyMeasurementSummary> {
     const [row] = await getPostgresDb()
         .insert(bodyMeasurementSummary)
-        .values(bodyMeasurementSummaryMapper.toCreateRow(input, new Date().toISOString().slice(0, 10)))
+        .values(bodyMeasurementSummaryMapper.toCreateRow(input, new Date()
+            .toISOString()
+            .slice(0, 10)))
         .onConflictDoNothing({
             target: [
                 bodyMeasurementSummary.client_id,

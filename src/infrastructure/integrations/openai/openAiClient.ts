@@ -53,6 +53,7 @@ export async function createResponse(request: OpenAiCreateResponseInput): Promis
     };
 
     const vectorStoreIds = request.vectorStoreIds ?? [];
+
     if (vectorStoreIds.length > 0) {
         body.tools = [{type: 'file_search', vector_store_ids: vectorStoreIds}];
     }

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 
-export const telegramIdentifierSchema = z.number().int().refine(value => value !== 0);
+export const telegramIdentifierSchema = z.number().int().refine((value) => value !== 0);
 
 export const telegramChatSchema = z.looseObject({
     id: telegramIdentifierSchema,
@@ -32,7 +32,8 @@ export const telegramWebhookUpdateSchema = z.looseObject({
         data: z.string().optional(),
         from: telegramUserProfileSchema.optional(),
         message: telegramMessageSchema.optional(),
-    }).optional(),
+    })
+        .optional(),
 });
 
 export class TelegramChat {

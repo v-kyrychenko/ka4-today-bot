@@ -102,6 +102,7 @@ export async function startSession(request: StartSessionRequest): Promise<StartS
     }
 
     const activeSession = await workoutLogRepository.findActiveByClientId(request.clientId);
+
     if (activeSession) {
         return {outcome: StartSessionOutcome.AlreadyOpen};
     }
@@ -117,6 +118,7 @@ export async function startSession(request: StartSessionRequest): Promise<StartS
 
 export async function endSession(request: EndSessionRequest): Promise<EndSessionResult> {
     const activeSession = await workoutLogRepository.findActiveByClientId(request.clientId);
+
     if (!activeSession) {
         return {outcome: EndSessionOutcome.NoActiveSession};
     }
@@ -129,6 +131,7 @@ export async function endSession(request: EndSessionRequest): Promise<EndSession
 
 export async function preemptActiveSession(request: PreemptActiveSessionRequest): Promise<void> {
     const activeSession = await workoutLogRepository.findActiveByClientId(request.clientId);
+
     if (!activeSession) {
         return;
     }
@@ -142,6 +145,7 @@ export async function preemptActiveSession(request: PreemptActiveSessionRequest)
  */
 export async function closeExpiredSession(request: CloseExpiredSessionRequest): Promise<void> {
     const activeSession = await workoutLogRepository.findActiveByClientId(request.clientId);
+
     if (!activeSession) {
         return;
     }
@@ -153,6 +157,7 @@ export async function handleExerciseMessage(
     request: HandleExerciseMessageRequest,
 ): Promise<HandleExerciseMessageResult | null> {
     const parsedExercise = await parseExerciseMessage({message: request.message, lang: request.lang});
+
     if (!parsedExercise) {
         return null;
     }
@@ -181,9 +186,10 @@ export async function handleConfirmationResponse(
     });
 
     return {
-        outcome: dictExerciseId != null ?
-            HandleConfirmationResponseOutcome.SavedLinked :
-            HandleConfirmationResponseOutcome.SavedUnlinked,
+        outcome:
+            dictExerciseId != null
+                ? HandleConfirmationResponseOutcome.SavedLinked
+                : HandleConfirmationResponseOutcome.SavedUnlinked,
     };
 }
 

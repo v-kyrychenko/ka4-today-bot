@@ -89,7 +89,7 @@ test('handleConfirmationResponse() triggers a retry instead of saving when the c
 
 // T9/AC-08: once the AC-07b retry itself fails to parse, the original wording is saved raw and
 // unconfirmed -- unlinked, with reps/sets/weight all null.
-test('saveUnconfirmedEntry() saves the client\'s original wording raw, unlinked, with null numbers (AC-08)', async () => {
+test("saveUnconfirmedEntry() saves the client's original wording raw, unlinked, with null numbers (AC-08)", async () => {
     const harness = await loadWorkoutLoggingService();
 
     await harness.module.workoutLoggingService.saveUnconfirmedEntry({
@@ -127,6 +127,7 @@ async function loadWorkoutLoggingService() {
             },
             async addEntry(input) {
                 calls.addEntry.push(input);
+
                 return {id: 1, ...input};
             },
         },
@@ -159,6 +160,7 @@ async function loadWorkoutLoggingService() {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutLoggingServiceMocks;

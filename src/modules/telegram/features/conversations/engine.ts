@@ -19,17 +19,29 @@ import {
 } from './model.js';
 import {getConversationDefinition} from './registry.js';
 
+export const conversationEngine = {
+    start,
+    handleText,
+    handleCallback,
+    cancel,
+    preemptActiveConversation,
+};
+
 export async function start(input: ConversationStartInput): Promise<ConversationResponse> {
     const chatId = input.user.chatId;
     const definition = getConversationDefinition(input.type);
+
     if (!definition) {
         logError('### CONVERSATION:error', {chatId, type: input.type, reason: 'definition_not_found'});
+
         return SAFE_ERROR_RESPONSE;
     }
 
     const startResult = await definition.onStart(input.user);
+
     if (startResult.outcome === ConversationStartOutcome.Aborted) {
         log('### CONVERSATION:start_aborted', {chatId, type: definition.type});
+
         return startResult.response;
     }
 
@@ -48,6 +60,7 @@ export async function start(input: ConversationStartInput): Promise<Conversation
 export async function handleText(input: ConversationTextInput): Promise<ConversationResponse | null> {
     const chatId = input.user.chatId;
     const state = await resolveActiveConversation(chatId);
+
     if (!state) {
         // Let the normal route processor handle messages outside conversations.
         return null;
@@ -55,6 +68,7 @@ export async function handleText(input: ConversationTextInput): Promise<Conversa
 
     log('### CONVERSATION:loaded', {chatId, type: state.type, step: state.current_step});
     const step = await resolveStepOrFail(state);
+
     if (!step) {
         return SAFE_ERROR_RESPONSE;
     }
@@ -65,9 +79,11 @@ export async function handleText(input: ConversationTextInput): Promise<Conversa
 
     try {
         log('### CONVERSATION:step', {chatId, type: state.type, step: state.current_step, input: 'text'});
+
         return await step.onText({...input, state});
     } catch (error) {
         logError('### CONVERSATION:error', {chatId, type: state.type, step: state.current_step, error});
+
         throw error;
     }
 }
@@ -75,6 +91,7 @@ export async function handleText(input: ConversationTextInput): Promise<Conversa
 export async function handleCallback(input: ConversationCallbackInput): Promise<ConversationResponse | null> {
     const chatId = input.user.chatId;
     const state = await resolveActiveConversation(chatId);
+
     if (!state) {
         // Callback may belong to an old message after the conversation ended.
         return null;
@@ -82,6 +99,7 @@ export async function handleCallback(input: ConversationCallbackInput): Promise<
 
     log('### CONVERSATION:loaded', {chatId, type: state.type, step: state.current_step});
     const step = await resolveStepOrFail(state);
+
     if (!step) {
         return SAFE_ERROR_RESPONSE;
     }
@@ -92,9 +110,11 @@ export async function handleCallback(input: ConversationCallbackInput): Promise<
 
     try {
         log('### CONVERSATION:step', {chatId, type: state.type, step: state.current_step, input: 'callback'});
+
         return await step.onCallback({...input, state});
     } catch (error) {
         logError('### CONVERSATION:error', {chatId, type: state.type, step: state.current_step, error});
+
         throw error;
     }
 }
@@ -115,6 +135,7 @@ export async function cancel(chatId: number): Promise<ConversationResponse | nul
  */
 export async function preemptActiveConversation(chatId: number): Promise<void> {
     const state = await resolveActiveConversation(chatId);
+
     if (!state) {
         return;
     }
@@ -127,6 +148,7 @@ export async function preemptActiveConversation(chatId: number): Promise<void> {
 /** Reads the active row, lazily expiring it (and firing the type's onExpire hook) if its TTL lapsed. */
 async function resolveActiveConversation(chatId: number): Promise<TgConversationStateRow | null> {
     const row = await tgConversationStateRepository.findRawActiveByChatId(chatId);
+
     if (!row) {
         return null;
     }
@@ -138,12 +160,14 @@ async function resolveActiveConversation(chatId: number): Promise<TgConversation
     await tgConversationStateRepository.deactivateConversation({id: row.id, finalStep: CONVERSATION_STEP_EXPIRED});
     log('### CONVERSATION:expire', {chatId, type: row.type});
     await invokeLifecycleHook(row, ConversationLifecycleHook.Expire);
+
     return null;
 }
 
 async function invokeLifecycleHook(state: TgConversationStateRow, hook: ConversationLifecycleHook): Promise<void> {
     const definition = getConversationDefinition(state.type);
     const handler = definition?.[hook];
+
     if (handler) {
         await handler(state);
     }
@@ -160,6 +184,7 @@ async function resolveStepOrFail(state: TgConversationStateRow) {
             id: state.id,
             finalStep: CONVERSATION_STEP_FAILED,
         });
+
         return null;
     }
 
@@ -180,12 +205,4 @@ const UNSUPPORTED_INPUT_RESPONSE: ConversationResponse = {
 
 const CANCELLED_RESPONSE: ConversationResponse = {
     text: i18nService.tr(null, I18N_KEYS.telegram.conversations.cancelled),
-};
-
-export const conversationEngine = {
-    start,
-    handleText,
-    handleCallback,
-    cancel,
-    preemptActiveConversation,
 };

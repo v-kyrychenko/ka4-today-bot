@@ -13,7 +13,9 @@ export interface ParseExerciseMessageRequest {
 
 const WORKOUT_EXERCISE_PARSER_PROMPT_REF = 'workout_exercise_parser';
 
-export async function parseExerciseMessage(request: ParseExerciseMessageRequest): Promise<ParsedWorkoutExercise | null> {
+export async function parseExerciseMessage(
+    request: ParseExerciseMessageRequest,
+): Promise<ParsedWorkoutExercise | null> {
     const rawReply = await promptReplyService.fetchOpenAiReply({
         lang: request.lang,
         promptRef: WORKOUT_EXERCISE_PARSER_PROMPT_REF,
@@ -23,9 +25,10 @@ export async function parseExerciseMessage(request: ParseExerciseMessageRequest)
     const reply = parseExerciseParseReply(rawReply);
     const exercise = reply ? toParsedExercise(reply) : null;
 
-    log(exercise ?
-        `Parsed exercise message: ${JSON.stringify(exercise)}` :
-        `Could not parse exercise message, raw reply: ${rawReply}`,
+    log(
+        exercise
+            ? `Parsed exercise message: ${JSON.stringify(exercise)}`
+            : `Could not parse exercise message, raw reply: ${rawReply}`,
     );
 
     return exercise;
@@ -36,12 +39,18 @@ function toParsedExercise(reply: ExerciseParseReply): ParsedWorkoutExercise | nu
         return null;
     }
 
-    return {name: reply.exerciseName, reps: reply.reps, sets: reply.sets, weight: reply.weight};
+    return {
+        name: reply.exerciseName,
+        reps: reply.reps,
+        sets: reply.sets,
+        weight: reply.weight,
+    };
 }
 
 function parseExerciseParseReply(text: string): ExerciseParseReply | null {
     try {
         const result = exerciseParseReplySchema.safeParse(parseJsonFromText(text));
+
         return result.success ? result.data : null;
     } catch {
         return null;

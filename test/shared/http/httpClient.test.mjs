@@ -35,6 +35,7 @@ test('httpRequest uses logUrl for logs and error messages', async () => {
         (error) => {
             assert.match(error.message, /https:\/\/example\.com\/\*\*\*\*/);
             assert.doesNotMatch(error.message, /https:\/\/example\.com\/secret/);
+
             return true;
         },
     );
@@ -78,6 +79,63 @@ test('buildRequest passes FormData through and uses a safe printable marker', as
 
     assert.equal(requestInit.body, formData);
     assert.equal(printableBody, '#form-data');
+});
+
+test('httpRequest preserves omitted defaults and explicit response visibility', async (context) => {
+    const module = await loadHttpClient();
+    const logs = [];
+    const errors = [];
+    const requests = [];
+
+    globalThis.__httpClientTestLogs = {logs, errors};
+    context.mock.method(globalThis, 'fetch', async (url, init) => {
+        requests.push({url, init});
+
+        return new Response(JSON.stringify({message: 'visible response'}));
+    });
+
+    assert.deepEqual(await module.httpRequest({path: 'https://example.com/defaults'}), {
+        message: 'visible response',
+    });
+    assert.deepEqual(requests[0], {
+        url: 'https://example.com/defaults',
+        init: {method: 'GET', headers: {}},
+    });
+    assert.match(logs[0], /### HTTP:start: GET/);
+    assert.match(logs[1], /response = #hidden/);
+
+    await module.httpRequest({path: 'https://example.com/visible', hideResponse: false});
+
+    assert.match(logs[3], /visible response/);
+    assert.equal(errors.length, 0);
+});
+
+test('httpRequest normalizes low-level failures with the custom error and masked target', async (context) => {
+    const module = await loadHttpClient();
+    const logs = [];
+    const errors = [];
+
+    class RequestError extends Error {}
+
+    globalThis.__httpClientTestLogs = {logs, errors};
+    context.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('Connection\n failed')));
+
+    await assert.rejects(
+        module.httpRequest({
+            path: 'https://example.com/secret',
+            logUrl: 'https://example.com/****',
+            errorClass: RequestError,
+        }),
+        (error) => {
+            assert.ok(error instanceof RequestError);
+            assert.equal(error.message, 'Failed HTTP request to https://example.com/****: Connection failed');
+
+            return true;
+        },
+    );
+
+    assert.equal(errors.length, 1);
+    assert.doesNotMatch(errors[0], /secret/);
 });
 
 async function loadHttpClient() {

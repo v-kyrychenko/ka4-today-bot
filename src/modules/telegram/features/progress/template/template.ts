@@ -278,7 +278,8 @@ function createChartPoints(
             y: chartHeight - paddingY - normalized * (chartHeight - paddingY * 2),
         };
     });
-    const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+    const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+        .join(' ');
     const firstPoint = points[0];
     const lastPoint = points[points.length - 1];
     const areaPath = `${path} L ${lastPoint.x} ${baselineY} L ${firstPoint.x} ${baselineY} Z`;
@@ -329,7 +330,8 @@ function createXAxisTicks(trendDates?: string[]): string[] {
         trendDates.length - 1,
     ]);
 
-    return [...tickIndexes].sort((left, right) => left - right).map((index) => trendDates[index]);
+    return [...tickIndexes].sort((left, right) => left - right)
+        .map((index) => trendDates[index]);
 }
 
 function createYAxisTicks(scale: ChartScale): string[] {
@@ -368,7 +370,8 @@ function createChartScale(trend: number[]): ChartScale {
 }
 
 function createGradientId(label: string): string {
-    return `trend-gradient-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    return `trend-gradient-${label.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')}`;
 }
 
 function chunkMetrics(metrics: MetricViewModel[], size: number): MetricViewModel[][] {

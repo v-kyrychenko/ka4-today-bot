@@ -1,15 +1,20 @@
 const isLocal = true; // TODO return later process.env.IS_OFFLINE === 'true' || process.env.STAGE === 'dev';
 
 export function log(...args: unknown[]): void {
-    if (isLocal) console.log(formatLogLine(args));
+    if (isLocal) {
+        console.log(formatLogLine(args));
+    }
 }
 
 export function logError(...args: unknown[]): void {
-    if (isLocal) console.error(formatLogLine(args));
+    if (isLocal) {
+        console.error(formatLogLine(args));
+    }
 }
 
 function formatLogLine(args: unknown[]): string {
-    return args.map(formatLogArg).join(' ');
+    return args.map(formatLogArg)
+        .join(' ');
 }
 
 function formatLogArg(arg: unknown): string {
@@ -38,7 +43,8 @@ function normalizeLogValue(value: unknown): unknown {
 
     if (value && typeof value === 'object') {
         return Object.fromEntries(
-            Object.entries(value).map(([key, entryValue]) => [key, normalizeLogValue(entryValue)]),
+            Object.entries(value)
+                .map(([key, entryValue]) => [key, normalizeLogValue(entryValue)]),
         );
     }
 

@@ -42,7 +42,9 @@ function assertValidHash(params: URLSearchParams, receivedHash: string): void {
     const secretKey = createHmac('sha256', TELEGRAM_WEB_APP_DATA_PUBLIC_KEY)
         .update(TELEGRAM_BOT_TOKEN ?? '')
         .digest();
-    const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    const calculatedHash = createHmac('sha256', secretKey)
+        .update(dataCheckString)
+        .digest('hex');
 
     if (!isEqualHash(calculatedHash, receivedHash)) {
         throwInvalidInitData('Telegram Mini App initData hash is invalid');
@@ -58,6 +60,7 @@ function isEqualHash(left: string, right: string): boolean {
 
 function parseAuthDate(value: string | null): number {
     const result = authDateSchema.safeParse(value);
+
     if (!result.success) {
         throwInvalidInitData('Telegram Mini App initData auth_date is invalid');
     }
@@ -80,6 +83,7 @@ function parseUser(value: string | null): TelegramUserProfile {
 
     try {
         const result = telegramUserProfileSchema.safeParse(JSON.parse(value));
+
         if (!result.success) {
             throwInvalidInitData('Telegram Mini App initData user.id is invalid');
         }
@@ -96,5 +100,6 @@ function parseUser(value: string | null): TelegramUserProfile {
 
 function throwInvalidInitData(message: string): never {
     log('[telegram.miniapp] Invalid initData', {reason: message});
+
     throw new HttpApiError(401, 'TELEGRAM_INIT_DATA_INVALID', 'Invalid Telegram Mini App initData');
 }

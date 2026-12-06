@@ -22,7 +22,8 @@ export function tr(lang: string | null | undefined, key: string, params: Transla
 }
 
 export function normalizeLang(lang: string | null | undefined): string {
-    const normalized = (lang || DEFAULT_LANG).trim().toLowerCase();
+    const normalized = (lang || DEFAULT_LANG).trim()
+        .toLowerCase();
 
     if (normalized === 'ua') {
         return 'uk';
@@ -32,19 +33,23 @@ export function normalizeLang(lang: string | null | undefined): string {
 }
 
 function resolveValue(dictionary: LocaleDictionary, key: string): unknown {
-    return key.split('.').reduce<unknown>((current, part) => {
-        if (!isRecord(current)) {
-            return undefined;
-        }
+    return key.split('.')
+        .reduce<unknown>((current, part) => {
+            if (!isRecord(current)) {
+                return undefined;
+            }
 
-        return current[part];
-    }, dictionary);
+            return current[part];
+        }, dictionary);
 }
 
 function renderTemplate(template: string, params: TranslationParams): string {
-    return Object.entries(params).reduce((output, [key, value]) => {
-        return output.split(`{${key}}`).join(String(value));
-    }, template);
+    return Object.entries(params)
+        .reduce(
+            (output, [key, value]) => output.split(`{${key}}`)
+                .join(String(value)),
+            template,
+        );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

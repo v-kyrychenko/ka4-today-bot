@@ -21,11 +21,16 @@ test('findActiveByClientId() filters by client_id and ended_at IS NULL, and maps
     assert.equal(db.calls.length, 1, 'expected exactly one query call');
     const [call] = db.calls;
     assert.equal(call.kind, 'select');
-    assert.equal(getTableName(call.table), 'workout_log_session', `expected a query against workout_log_session, got: ${getTableName(call.table)}`);
+    assert.equal(
+        getTableName(call.table),
+        'workout_log_session',
+        `expected a query against workout_log_session, got: ${getTableName(call.table)}`,
+    );
     assert.equal(call.limit, 1);
 
     const {sql, params} = dialect.sqlToQuery(call.where);
-    const normalized = sql.replace(/\s+/g, ' ').trim();
+    const normalized = sql.replace(/\s+/g, ' ')
+        .trim();
     assert.match(normalized, /ended_at"?\s+is\s+null/i, `expected an ended_at IS NULL filter, got: ${sql}`);
     assert.ok(params.includes(777), `expected client_id 777 among the filter params, got: ${JSON.stringify(params)}`);
 
@@ -66,7 +71,11 @@ test('startSession() inserts a new open session and returns the mapped domain se
     assert.equal(db.calls.length, 1, 'expected exactly one query call');
     const [call] = db.calls;
     assert.equal(call.kind, 'insert');
-    assert.equal(getTableName(call.table), 'workout_log_session', `expected an insert into workout_log_session, got: ${getTableName(call.table)}`);
+    assert.equal(
+        getTableName(call.table),
+        'workout_log_session',
+        `expected an insert into workout_log_session, got: ${getTableName(call.table)}`,
+    );
     assert.equal(call.returning, true);
     assert.deepEqual(call.values, {
         client_id: 777,
@@ -97,7 +106,11 @@ test('closeSession() sets ended_at and end_reason, and returns the mapped closed
     assert.equal(db.calls.length, 1, 'expected exactly one query call');
     const [call] = db.calls;
     assert.equal(call.kind, 'update');
-    assert.equal(getTableName(call.table), 'workout_log_session', `expected an update of workout_log_session, got: ${getTableName(call.table)}`);
+    assert.equal(
+        getTableName(call.table),
+        'workout_log_session',
+        `expected an update of workout_log_session, got: ${getTableName(call.table)}`,
+    );
     assert.equal(call.returning, true);
     assert.equal(call.set.end_reason, 'client-ended');
     assert.ok(call.set.ended_at, 'expected ended_at to be set');
@@ -136,7 +149,11 @@ test('addEntry() inserts a workout_log_entry row and returns the mapped domain e
     assert.equal(db.calls.length, 1, 'expected exactly one query call');
     const [call] = db.calls;
     assert.equal(call.kind, 'insert');
-    assert.equal(getTableName(call.table), 'workout_log_entry', `expected an insert into workout_log_entry, got: ${getTableName(call.table)}`);
+    assert.equal(
+        getTableName(call.table),
+        'workout_log_entry',
+        `expected an insert into workout_log_entry, got: ${getTableName(call.table)}`,
+    );
     assert.equal(call.returning, true);
     assert.equal(call.values.session_id, 1);
     assert.equal(call.values.raw_description, 'weird stretch thing');
@@ -173,7 +190,11 @@ test('countEntries() counts workout_log_entry rows filtered by session_id', asyn
     assert.equal(db.calls.length, 1, 'expected exactly one query call');
     const [call] = db.calls;
     assert.equal(call.kind, 'count');
-    assert.equal(getTableName(call.table), 'workout_log_entry', `expected a count against workout_log_entry, got: ${getTableName(call.table)}`);
+    assert.equal(
+        getTableName(call.table),
+        'workout_log_entry',
+        `expected a count against workout_log_entry, got: ${getTableName(call.table)}`,
+    );
 
     const {sql, params} = dialect.sqlToQuery(call.where);
     assert.match(sql, /session_id/i, `expected the count to filter by session_id, got: ${sql}`);
@@ -235,6 +256,7 @@ async function loadRepository(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {repository: module.workoutLogRepository, db};
     } finally {
         await rm(outfile, {force: true});
@@ -254,30 +276,37 @@ function createFakeDb(options) {
         const builder = {
             from(table) {
                 entry.table = table;
+
                 return builder;
             },
             where(condition) {
                 entry.where = condition;
+
                 return builder;
             },
             limit(n) {
                 entry.limit = n;
+
                 return builder;
             },
             values(values) {
                 entry.values = values;
+
                 return builder;
             },
             set(values) {
                 entry.set = values;
+
                 return builder;
             },
             returning() {
                 entry.returning = true;
+
                 return builder;
             },
             then(onFulfilled, onRejected) {
-                return Promise.resolve(resolveValue()).then(onFulfilled, onRejected);
+                return Promise.resolve(resolveValue())
+                    .then(onFulfilled, onRejected);
             },
             catch(onRejected) {
                 return builder.then(undefined, onRejected);
@@ -292,20 +321,24 @@ function createFakeDb(options) {
         select() {
             const entry = {kind: 'select'};
             calls.push(entry);
+
             return chain(entry, () => options.rows ?? []);
         },
         insert(table) {
             const entry = {kind: 'insert', table};
             calls.push(entry);
+
             return chain(entry, () => options.rows ?? []);
         },
         update(table) {
             const entry = {kind: 'update', table};
             calls.push(entry);
+
             return chain(entry, () => options.rows ?? []);
         },
         $count(table, where) {
             calls.push({kind: 'count', table, where});
+
             return Promise.resolve(options.countResult ?? 0);
         },
     };

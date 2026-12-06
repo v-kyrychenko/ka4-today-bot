@@ -12,7 +12,9 @@ import {
     type ProgressResult,
 } from '#app/modules/telegram/features/progress/buildProgressViewModel.js';
 import type {BodyMeasurementSummary} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
-import {bodyMeasurementSummaryRepository} from '#app/modules/telegram/features/progress/repository/bodyMeasurementSummaryRepository.js';
+import {
+    bodyMeasurementSummaryRepository,
+} from '#app/modules/telegram/features/progress/repository/bodyMeasurementSummaryRepository.js';
 import {renderPng} from '#app/modules/telegram/features/progress/renderPng.js';
 import type {MetricViewModel, ViewModel} from '#app/modules/telegram/features/progress/template/viewModel.js';
 
@@ -31,6 +33,7 @@ export class ProgressRoute extends BaseRoute {
 
         if (!hasProgressData(progress.viewModel)) {
             await handleNoDataProgress(context, progress.viewModel);
+
             return;
         }
 
@@ -51,6 +54,7 @@ async function handleDataBackedProgress(context: ProcessorContext, progress: Pro
     if (cached) {
         log('[telegram.progress.cache] Cache hit, using cached progress data', {dataHash});
         await sendCachedProgress(context, progress.viewModel, cached);
+
         return;
     }
 
@@ -96,6 +100,7 @@ async function cacheGeneratedProgress(
 ): Promise<void> {
     if (progress.clientId == null || !progress.periodStart || !progress.periodEnd) {
         log('[telegram.progress.cache] Cache write skipped, missing cache metadata', {dataHash});
+
         return;
     }
 
@@ -133,6 +138,7 @@ function fetchNoMeasurementsInsight(context: ProcessorContext): Promise<string> 
 async function fetchProgressInsight(context: ProcessorContext, metrics: MetricViewModel[]): Promise<string> {
     try {
         context.message.promptRef = PROGRESS_PROMPT_REF;
+
         return await promptReplyService.fetchOpenAiReply({
             lang: context.user.lang,
             promptRef: PROGRESS_PROMPT_REF,
@@ -142,10 +148,13 @@ async function fetchProgressInsight(context: ProcessorContext, metrics: MetricVi
         });
     } catch (error) {
         logError('[telegram.progress] Failed to generate progress insight', error);
+
         return '';
     }
 }
 
 export function createProgressDataHash(metrics: MetricViewModel[]): string {
-    return createHash('sha256').update(JSON.stringify(metrics)).digest('hex');
+    return createHash('sha256')
+        .update(JSON.stringify(metrics))
+        .digest('hex');
 }

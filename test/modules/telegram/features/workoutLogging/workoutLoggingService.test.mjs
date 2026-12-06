@@ -47,7 +47,7 @@ test('startSession() rejects a start while one session is already open, leaving 
 
 // AC-13: sessionDay must be derived from the client's local start time, not the UTC
 // calendar day the instant falls on.
-test('startSession() derives sessionDay from the client\'s local start time, not UTC (AC-13)', async () => {
+test("startSession() derives sessionDay from the client's local start time, not UTC (AC-13)", async () => {
     const harness = await loadWorkoutLoggingService({activeSession: null});
 
     // 23:30 UTC on 2026-08-23, but the client is UTC+3 -> local time is 02:30 on 2026-08-24.
@@ -130,10 +130,12 @@ async function loadWorkoutLoggingService(options) {
             },
             async startSession(input) {
                 calls.startSession.push(input);
+
                 return {id: 99, ...input, endedAt: null, endReason: null};
             },
             async closeSession(id, endReason) {
                 calls.closeSession.push({id, endReason});
+
                 return {id, endedAt: '2026-08-23T12:00:00.000Z', endReason};
             },
             async countEntries() {
@@ -156,6 +158,7 @@ async function loadWorkoutLoggingService(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutLoggingServiceMocks;

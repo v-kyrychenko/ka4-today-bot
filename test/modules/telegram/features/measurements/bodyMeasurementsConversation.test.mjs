@@ -247,6 +247,7 @@ async function loadConversation(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {definition: module.bodyMeasurementsConversation, repository, bodyMeasurementService};
     } finally {
         await rm(outfile, {force: true});
@@ -283,10 +284,12 @@ function createConversationRepository() {
         deactivated: null,
         async updateConversation(input) {
             this.updated = input;
+
             return input;
         },
         async deactivateConversation(input) {
             this.deactivated = input;
+
             return input;
         },
     };
@@ -307,6 +310,7 @@ function createTooSoonBodyMeasurementService() {
         storeAttempts: 0,
         async store() {
             this.storeAttempts += 1;
+
             throw new TestHttpApiError(
                 409,
                 'BODY_MEASUREMENT_TOO_SOON',
@@ -325,8 +329,11 @@ function createState(data = {}, currentStep = 'WAITING_INPUT') {
         data,
         last_bot_msg_id: null,
         is_active: true,
-        expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 30 * 60 * 1000)
+            .toISOString(),
+        created_at: new Date()
+            .toISOString(),
+        updated_at: new Date()
+            .toISOString(),
     };
 }

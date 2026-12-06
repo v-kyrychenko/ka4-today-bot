@@ -133,6 +133,7 @@ test('fetchOpenAiReply throws when prompt has no system prompt configuration', a
         (error) => {
             assert.equal(error.name, 'BadRequestError');
             assert.equal(error.message, "Prompt 'coach.reply' has no systemPromptRef configuration");
+
             return true;
         },
     );
@@ -154,6 +155,7 @@ test('fetchOpenAiReply throws when system prompt translation is missing for the 
         (error) => {
             assert.equal(error.name, 'BadRequestError');
             assert.equal(error.message, "Prompt 'system.missing.ua' has no translation for language 'ua'.");
+
             return true;
         },
     );
@@ -175,6 +177,7 @@ test('fetchOpenAiReply throws when user prompt translation is missing for the re
         (error) => {
             assert.equal(error.name, 'BadRequestError');
             assert.equal(error.message, "Prompt 'coach.reply' has no translation for language 'ua'.");
+
             return true;
         },
     );
@@ -291,6 +294,7 @@ test('fetchOpenAiReply throws when the OpenAI run does not complete', async () =
         (error) => {
             assert.equal(error.name, 'OpenAIError');
             assert.equal(error.message, 'Run response_123 did not complete successfully');
+
             return true;
         },
     );
@@ -309,6 +313,7 @@ test('fetchOpenAiReply throws when synchronous OpenAI response is not completed'
         (error) => {
             assert.equal(error.name, 'OpenAIError');
             assert.equal(error.message, 'Run response_123 finished with status failed');
+
             return true;
         },
     );
@@ -324,6 +329,7 @@ test('fetchOpenAiReply throws when OpenAI response output is not an array', asyn
         (error) => {
             assert.equal(error.name, 'OpenAIError');
             assert.equal(error.message, 'Invalid messages format: expected output[] array');
+
             return true;
         },
     );
@@ -341,6 +347,7 @@ test('fetchOpenAiReply throws when OpenAI response has no assistant messages', a
         (error) => {
             assert.equal(error.name, 'OpenAIError');
             assert.equal(error.message, 'No assistant messages found in thread');
+
             return true;
         },
     );
@@ -364,6 +371,7 @@ test('fetchOpenAiReply throws when the newest assistant message has no valid out
         (error) => {
             assert.equal(error.name, 'OpenAIError');
             assert.equal(error.message, 'Assistant message does not contain valid text content');
+
             return true;
         },
     );
@@ -419,6 +427,7 @@ async function loadPromptReplyService(options = {}) {
         dictPromptRepository: {
             async getPromptByKey(promptRef) {
                 calls.promptRef = promptRef;
+
                 return prompt;
             },
         },
@@ -426,14 +435,17 @@ async function loadPromptReplyService(options = {}) {
             async createResponse(input) {
                 calls.createResponseInput = input;
                 calls.sequence.push(['createResponse', createResponseResult.id]);
+
                 return createResponseResult;
             },
             async waitForResponse(responseId) {
                 calls.sequence.push(['waitForResponse', responseId]);
+
                 return waitForResponseResult;
             },
             async getResponse(responseId) {
                 calls.sequence.push(['getResponse', responseId]);
+
                 return responseDetails;
             },
         },
@@ -453,6 +465,7 @@ async function loadPromptReplyService(options = {}) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__promptReplyServiceMocks;

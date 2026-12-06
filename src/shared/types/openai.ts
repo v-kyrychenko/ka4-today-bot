@@ -20,7 +20,13 @@ export const openAiReasoningSchema = z.object({effort: z.enum(OpenAiReasoningEff
 export const storedOpenAiConfigSchema = z.object({
     text: openAiTextFormatSchema.nullable().catch(null),
     reasoning: openAiReasoningSchema.nullable().catch(null),
-}).transform(value => ({textFormat: value.text, reasoning: value.reasoning})).nullable().catch(null);
+})
+    .transform((value) => ({
+        textFormat: value.text,
+        reasoning: value.reasoning,
+    }))
+    .nullable()
+    .catch(null);
 
 export type OpenAiTextFormat = z.infer<typeof openAiTextFormatSchema>;
 export type OpenAiReasoningConfig = z.infer<typeof openAiReasoningSchema>;

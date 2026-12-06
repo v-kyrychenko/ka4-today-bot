@@ -90,6 +90,13 @@ When changing progress view-model behavior or template rendering, keep the root 
 
 - Use blank lines to separate logically distinct blocks of code.
 - Keep related statements together without unnecessary blank lines.
+- Start method chains with the receiver and first call together; never leave a bare receiver on its own line. Start every subsequent chained call on a new line. Keep the separate Drizzle query layout defined above.
+- Zod schema chains are an exception: keep short schemas inline when they fit within 120 characters, including nested schemas passed to `.pipe(...)`. Wrap longer schemas for readability. For example:
+
+```typescript
+unit: z.unknown().optional(),
+```
+
 - Prefer short, focused functions with a clear responsibility.
 - Avoid deeply nested control flow; prefer guard clauses and early returns when they improve clarity.
 - Extract complex conditions or expressions into descriptively named variables or functions.
