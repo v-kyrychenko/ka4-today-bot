@@ -1,28 +1,16 @@
-import {getHttpMethod, jsonResponse} from '#app/shared/http/apiHelpers.js';
-import {toErrorResponse} from '#app/shared/http/errorResponse.js';
-import {logError} from '#app/shared/logging/index.js';
+import {getHttpMethod} from '#app/shared/http/apiHelpers.js';
 import type {ApiGatewayHttpEvent, LambdaResponse} from '#app/shared/types/aws.js';
 
-import type {ApiAction} from './createMethodController.js';
+import {executeApiAction, type ApiAction} from './executeApiAction.js';
 
 export type RouteKeyMap = Record<string, ApiAction>;
 
 export function createRouteKeyController(controllerName: string, routes: RouteKeyMap): ApiAction {
     return async (event: ApiGatewayHttpEvent): Promise<LambdaResponse> => {
         const routeKey = buildRouteKey(event);
-        const action = routes[routeKey];
+        const context = {controller: controllerName, routeKey};
 
-        if (!action) {
-            return jsonResponse(405, {message: 'Method Not Allowed'});
-        }
-
-        try {
-            return await action(event);
-        } catch (error) {
-            logError(`Failed to process ${controllerName} request`, error);
-
-            return toErrorResponse(error);
-        }
+        return executeApiAction({event, action: routes[routeKey], context});
     };
 }
 

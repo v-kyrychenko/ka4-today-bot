@@ -147,11 +147,11 @@
     </mxGraphModel>
   </diagram>
   <diagram id="1dz5agmqC5CPdQux4wD-" name="ERP">
-    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1318" pageHeight="1160" math="0" shadow="0">
+    <mxGraphModel dx="1111" dy="647" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1318" pageHeight="1160" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="tbl-n-meal-item" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#C0FFC0;swimlaneFillColor=#C0FFC0;strokeColor=#000000;" value="n_meal_item" vertex="1">
+        <mxCell id="tbl-n-meal-item" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fillColor=#E6E6E6;swimlaneFillColor=#E6E6E6;strokeColor=#23445d;" value="n_meal_item" vertex="1">
           <mxGeometry height="183.03000000000003" width="252" x="780" y="16" as="geometry" />
         </mxCell>
         <mxCell id="tbl-n-meal-item-id" parent="tbl-n-meal-item" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
@@ -316,7 +316,7 @@
             <mxRectangle height="18" width="89.19999999999999" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="tbl-n-meal-template" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#C0FFC0;swimlaneFillColor=#C0FFC0;strokeColor=#000000;" value="n_meal_template" vertex="1">
+        <mxCell id="tbl-n-meal-template" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fillColor=#E6E6E6;swimlaneFillColor=#E6E6E6;strokeColor=#23445d;" value="n_meal_template" vertex="1">
           <mxGeometry height="147" width="203" x="1075" y="25" as="geometry" />
         </mxCell>
         <mxCell id="tbl-n-meal-template-id" parent="tbl-n-meal-template" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
@@ -445,7 +445,7 @@
             <mxRectangle height="18" width="82.6" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="tbl-n-food-dict" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#C0FFC0;swimlaneFillColor=#C0FFC0;strokeColor=#000000;" value="n_food_dict" vertex="1">
+        <mxCell id="tbl-n-food-dict" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fillColor=#E6E6E6;swimlaneFillColor=#E6E6E6;strokeColor=#23445d;" value="n_food_dict" vertex="1">
           <mxGeometry height="237" width="217" x="513" y="16" as="geometry" />
         </mxCell>
         <mxCell id="tbl-n-food-dict-id" parent="tbl-n-food-dict" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" value="" vertex="1">
@@ -1803,7 +1803,7 @@
             <mxRectangle height="18" width="34" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="tbl-dict-prompt-text-format-n" parent="tbl-dict-prompt-text-format" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="text_format" vertex="1">
+        <mxCell id="tbl-dict-prompt-text-format-n" parent="tbl-dict-prompt-text-format" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="config" vertex="1">
           <mxGeometry height="18" width="115.6" x="34" as="geometry">
             <mxRectangle height="18" width="115.6" as="alternateBounds" />
           </mxGeometry>

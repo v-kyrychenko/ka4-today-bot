@@ -1,5 +1,7 @@
 import {
     ClientItem,
+    clientCreateSchema,
+    type ClientSummary,
     type ClientStatus,
     type ClientCreateInput,
     type ClientUpdateInput,
@@ -36,9 +38,20 @@ export interface ClientUpdateRow {
 
 export const clientMapper = {
     toAppModel,
+    toSummary,
     toCreateRow,
     toUpdateRow,
 };
+
+function toSummary(row: ClientRow): ClientSummary {
+    return {
+        id: row.id,
+        coachId: row.coach_id,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        status: clientCreateSchema.shape.status.parse(row.status),
+    };
+}
 
 export function toAppModel(row: ClientRow): ClientItem {
     return new ClientItem({

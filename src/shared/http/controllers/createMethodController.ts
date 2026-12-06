@@ -1,26 +1,15 @@
-import {getHttpMethod, jsonResponse} from '#app/shared/http/apiHelpers.js';
-import {toErrorResponse} from '#app/shared/http/errorResponse.js';
-import {logError} from '#app/shared/logging/index.js';
+import {getHttpMethod} from '#app/shared/http/apiHelpers.js';
 import type {ApiGatewayHttpEvent, LambdaResponse} from '#app/shared/types/aws.js';
+import {executeApiAction, type ApiAction} from './executeApiAction.js';
 
-export type ApiAction = (event: ApiGatewayHttpEvent) => Promise<LambdaResponse>;
+export type {ApiAction} from './executeApiAction.js';
 export type MethodMap = Partial<Record<string, ApiAction>>;
 
 export function createMethodController(controllerName: string, methods: MethodMap): ApiAction {
     return async (event: ApiGatewayHttpEvent): Promise<LambdaResponse> => {
         const method = getHttpMethod(event);
-        const action = methods[method];
+        const context = {controller: controllerName, method, path: event.requestContext?.http?.path};
 
-        if (!action) {
-            return jsonResponse(405, {message: 'Method Not Allowed'});
-        }
-
-        try {
-            return await action(event);
-        } catch (error) {
-            logError(`Failed to process ${controllerName} request`, error);
-
-            return toErrorResponse(error);
-        }
+        return executeApiAction({event, action: methods[method], context});
     };
 }
