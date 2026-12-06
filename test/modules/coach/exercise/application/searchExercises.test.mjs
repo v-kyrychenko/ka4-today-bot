@@ -9,7 +9,7 @@ import {build} from 'esbuild';
 test('searchExercises maps repository rows to ExerciseItem and normalizes the jsonb instructions array', async () => {
     const {searchExercises} = await loadSearchExercises({
         searchResult: {
-            items: [rankedRow(1, 'Bench Press', {instructions: ['Sit down', 'Push the handles forward']})],
+            items: [rankedRow(1, 'Bench Press', {instructions: {en: ['Sit down', 'Push the handles forward']}})],
             total: 1,
         },
     });
@@ -21,14 +21,43 @@ test('searchExercises maps repository rows to ExerciseItem and normalizes the js
     assert.deepEqual(result.items[0].instructions, ['Sit down', 'Push the handles forward']);
 });
 
-test('searchExercises falls back to an empty instructions array when the raw value is not an array', async () => {
+test('searchExercises falls back to English when Ukrainian content is missing', async () => {
     const {searchExercises} = await loadSearchExercises({
-        searchResult: {items: [rankedRow(1, 'Bench Press', {instructions: null})], total: 1},
+        searchResult: {items: [rankedRow(1, 'Bench Press', {instructions: {en: ['Push']}})], total: 1},
     });
 
-    const result = await searchExercises({q: 'bench press', page: 1, limit: 3});
+    const result = await searchExercises({q: 'bench press', lang: 'uk', page: 1, limit: 3});
 
-    assert.deepEqual(result.items[0].instructions, []);
+    assert.equal(result.items[0].name, 'Bench Press');
+    assert.deepEqual(result.items[0].instructions, ['Push']);
+});
+
+test('searchExercises displays Ukrainian for either Ukrainian locale code regardless of query language', async () => {
+    const {searchExercises} = await loadSearchExercises({
+        searchResult: {
+            items: [rankedRow(1, 'Bench Press', {
+                name: {en: 'Bench Press', uk: 'Жим лежачи'},
+                instructions: {en: ['Push'], uk: ['Виконайте жим']},
+            })],
+            total: 1,
+        },
+    });
+
+    for (const lang of ['uk', 'ua']) {
+        const result = await searchExercises({q: 'bench press', lang, page: 1, limit: 3});
+
+        assert.equal(result.items[0].name, 'Жим лежачи');
+        assert.deepEqual(result.items[0].instructions, ['Виконайте жим']);
+    }
+
+    const defaultLanguage = await searchExercises({q: 'bench press', page: 1, limit: 3});
+    assert.equal(defaultLanguage.items[0].name, 'Жим лежачи');
+    assert.deepEqual(defaultLanguage.items[0].instructions, ['Виконайте жим']);
+
+    const english = await searchExercises({q: 'жим', lang: 'en', page: 1, limit: 3});
+
+    assert.equal(english.items[0].name, 'Bench Press');
+    assert.deepEqual(english.items[0].instructions, ['Push']);
 });
 
 test('searchExercises does not leak the ranking columns onto the returned items', async () => {
@@ -46,7 +75,7 @@ test('searchExercises does not leak the ranking columns onto the returned items'
 function rankedRow(id, name, overrides = {}) {
     return {
         id,
-        name,
+        name: {en: name},
         key: `key-${id}`,
         level: 'beginner',
         category: 'strength',
@@ -55,7 +84,7 @@ function rankedRow(id, name, overrides = {}) {
         equipment: 'barbell',
         primary_muscles: ['chest'],
         secondary_muscles: ['triceps'],
-        instructions: [],
+        instructions: {en: []},
         images: [],
         score: 0,
         coreInName: 0,

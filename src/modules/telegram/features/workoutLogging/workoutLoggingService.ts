@@ -86,6 +86,7 @@ export interface SaveUnconfirmedEntryRequest {
     rawDescription: string;
 }
 
+/** @deprecated Legacy Telegram workout logging; retained for compatibility. New workout work belongs to coach. */
 export const workoutLoggingService = {
     startSession,
     endSession,

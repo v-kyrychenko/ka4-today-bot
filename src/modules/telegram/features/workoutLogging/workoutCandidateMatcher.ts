@@ -54,7 +54,7 @@ async function toCandidate(
 ): Promise<WorkoutCandidate> {
     return {
         exerciseId: exercise.id,
-        name: exercise.name,
+        name: exerciseMapper.toLocalizedName(exercise.name, 'en'),
         reps: parsedExercise.reps,
         sets: parsedExercise.sets,
         weight: parsedExercise.weight,

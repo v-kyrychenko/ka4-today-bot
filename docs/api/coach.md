@@ -9,6 +9,29 @@ Endpoint contracts and authentication for `stack/coach-api.yaml`.
 CORS configuration remains absent.
 The disabled Telegram Mini App is not included.
 
+## GET /v1/exercises
+
+`GET /v1/exercises` searches the shared exercise catalog and requires a Cognito access token linked to a coach,
+using the same Gateway authorizer and `withAuthenticatedCoach` guard as the workout routes. It returns `401`
+for missing/invalid authentication and `403` when the authenticated subject has no linked coach.
+The catalog is shared across coaches; caller-supplied coach IDs do not grant access.
+
+Query parameters are `q` (required, nonblank), one-based `page` (default `1`), `limit` (default `20`, max `100`),
+and optional `lang=en|uk|ua`. Search matches both English and Ukrainian names independently of display language.
+Responses default to Ukrainian through `DEFAULT_LANG`, with English fallback, and retain
+`{items, pagination: {page, limit, total}}`. See [exercise localization](../features/exercise-localization/README.md)
+for the required SQL migration.
+
+For SAM local, run the coach API with `LOCAL_AUTH_SUB` linked to a coach in `.env`, then request:
+
+```bash
+curl -i --get --data-urlencode 'q=жим' 'http://127.0.0.1:3000/v1/exercises'
+```
+
+Restart `npm run local-api -- HttpApiClients` after adding the route or changing `.env` so SAM rebuilds the template
+and loads the fixture for `HttpApiExerciseRoutes`. SAM local uses the fixture rather than verifying Bearer tokens;
+production requires the Gateway JWT authorizer.
+
 ## GET /v1/workouts
 
 `GET /v1/workouts` returns a raw array of the authenticated coach's sessions and an

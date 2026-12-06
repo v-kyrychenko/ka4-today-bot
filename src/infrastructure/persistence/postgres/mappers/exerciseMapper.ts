@@ -1,4 +1,7 @@
-import {ExerciseItem} from '#app/modules/coach/exercise/domain/exercise.js';
+import {ExerciseItem, type LocalizedExerciseName} from '#app/modules/coach/exercise/domain/exercise.js';
+import {DEFAULT_LANG} from '#app/app/config/constants.js';
+import {i18nService} from '#app/shared/i18n/i18nService.js';
+import {rankedDictExerciseRowSchema} from '#app/infrastructure/persistence/postgres/models/exerciseRow.js';
 import type {
     DictExerciseRow,
     RankedDictExerciseRow,
@@ -8,12 +11,13 @@ export const exerciseMapper = {
     toAppModel,
     toRankedRow,
     toStringArray,
+    toLocalizedName,
 };
 
-export function toAppModel(row: DictExerciseRow): ExerciseItem {
+export function toAppModel(row: DictExerciseRow, lang?: string | null): ExerciseItem {
     return new ExerciseItem({
         id: Number(row.id),
-        name: row.name,
+        name: toLocalizedName(row.name, lang),
         key: row.key,
         level: row.level,
         category: row.category,
@@ -22,19 +26,19 @@ export function toAppModel(row: DictExerciseRow): ExerciseItem {
         equipment: row.equipment,
         primaryMuscles: toStringArray(row.primary_muscles),
         secondaryMuscles: toStringArray(row.secondary_muscles),
-        instructions: toStringArray(row.instructions),
+        instructions: i18nService.normalizeLang(lang) === DEFAULT_LANG
+            ? row.instructions.uk ?? row.instructions.en
+            : row.instructions.en,
         images: toStringArray(row.images),
     });
 }
 
-export function toRankedRow(row: RankedDictExerciseRow): RankedDictExerciseRow {
-    return {
-        ...row,
-        id: Number(row.id),
-        score: Number(row.score),
-        coreInName: Number(row.coreInName),
-        nameInQuery: Number(row.nameInQuery),
-    };
+export function toRankedRow(row: unknown): RankedDictExerciseRow {
+    return rankedDictExerciseRowSchema.parse(row);
+}
+
+export function toLocalizedName(name: LocalizedExerciseName, lang?: string | null): string {
+    return i18nService.normalizeLang(lang) === DEFAULT_LANG ? name.uk ?? name.en : name.en;
 }
 
 export function toStringArray(value: unknown): string[] {

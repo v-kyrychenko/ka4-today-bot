@@ -163,7 +163,7 @@ Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and, when 
 `POSTGRES_PASSWORD` and `POSTGRES_SSL` in `.env`. Coach handlers do not require bot credentials.
 
 `HttpApiClients` is kept as a compatibility alias for the local API runner and expands to
-both coach route functions in `scripts/genEnvJson.mjs`.
+the client, exercise, and workout route functions in `scripts/genEnvJson.mjs`.
 If a new API route function is added in `stack/coach-api.yaml`,
 update that alias mapping as well so `sam local start-api` receives env vars for the new function.
 

@@ -101,7 +101,7 @@ test('matchCandidates returns null when the catalog search finds zero candidates
 function exerciseItem({id, name, images, score = 0}) {
     return {
         id,
-        name,
+        name: {en: name},
         key: `key-${id}`,
         level: 'beginner',
         category: 'strength',

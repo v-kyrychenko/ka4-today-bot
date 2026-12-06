@@ -32,7 +32,8 @@ test("search() converts the caller's one-based page to the stored function's zer
 
     assert.equal(result.items.length, 2);
     assert.equal(result.items[0].id, 1);
-    assert.equal(result.items[0].name, 'Bench Press');
+    assert.deepEqual(result.items[0].name, {en: 'Bench Press'});
+    assert.equal(result.total, 12);
 });
 
 test('search() requests stored-function page zero for API page one', async () => {
@@ -46,14 +47,15 @@ test('search() requests stored-function page zero for API page one', async () =>
 
 test('search() coerces the ranking columns returned by search_dict_exercises to numbers', async () => {
     const {repository} = await loadRepository({
-        rows: [{...row(1, 'Bench Press'), score: '412.5', coreInName: '1', nameInQuery: '0'}],
+        rows: [{...row(1, 'Bench Press'), id: '1', score: '412.5', total_count: '12'}],
     });
 
     const result = await repository.search({q: 'bench press', page: 1, limit: 3});
 
     assert.equal(result.items[0].score, 412.5);
-    assert.equal(result.items[0].coreInName, 1);
-    assert.equal(result.items[0].nameInQuery, 0);
+    assert.equal(result.items[0].id, 1);
+    assert.equal(result.items[0].total_count, 12);
+    assert.equal(result.total, 12);
 });
 
 test('search() returns zero rows when search_dict_exercises finds no match (AC-05b)', async () => {
@@ -64,20 +66,36 @@ test('search() returns zero rows when search_dict_exercises finds no match (AC-0
     assert.equal(result.items.length, 0);
 });
 
-test('search() passes the raw jsonb instructions column through untouched (normalization happens in searchExercises)', async () => {
+test('search() validates and normalizes localized instructions from the database', async () => {
     const {repository} = await loadRepository({
-        rows: [{...row(1, 'Bench Press'), instructions: ['Sit down', 'Push the handles forward']}],
+        rows: [{...row(1, 'Bench Press'), instructions: {en: 'Sit down\nPush the handles forward'}}],
     });
 
     const result = await repository.search({q: 'bench press', page: 1, limit: 3});
 
-    assert.deepEqual(result.items[0].instructions, ['Sit down', 'Push the handles forward']);
+    assert.deepEqual(result.items[0].instructions, {en: ['Sit down', 'Push the handles forward']});
+});
+
+test('search() rejects malformed localized names at the database boundary', async () => {
+    const {repository} = await loadRepository({rows: [{...row(1, 'Bench Press'), name: 'Bench Press'}]});
+
+    await assert.rejects(repository.search({q: 'bench', page: 1, limit: 3}), /expected object/);
+});
+
+test('search() retrieves the total for an empty page beyond the last result', async () => {
+    const {repository, db} = await loadRepository({rows: [], countRows: [row(1, 'Bench Press')]});
+
+    const result = await repository.search({q: 'bench', page: 10, limit: 3});
+
+    assert.equal(result.total, 12);
+    assert.deepEqual(result.items, []);
+    assert.deepEqual(dialect.sqlToQuery(db.calls[1]).params, ['bench']);
 });
 
 function row(id, name) {
     return {
         id,
-        name,
+        name: {en: name},
         key: `key-${id}`,
         level: 'beginner',
         category: 'strength',
@@ -86,11 +104,10 @@ function row(id, name) {
         equipment: 'barbell',
         primary_muscles: ['chest'],
         secondary_muscles: ['triceps'],
-        instructions: [],
+        instructions: {en: []},
         images: [],
         score: 0,
-        coreInName: 0,
-        nameInQuery: 0,
+        total_count: 12,
     };
 }
 
@@ -100,7 +117,9 @@ async function loadRepository(options) {
         async execute(query) {
             this.calls.push(query);
 
-            return {rows: options.rows, rowCount: options.rows.length};
+            const rows = this.calls.length > 1 ? options.countRows ?? options.rows : options.rows;
+
+            return {rows, rowCount: rows.length};
         },
     };
 

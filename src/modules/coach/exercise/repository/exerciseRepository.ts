@@ -15,11 +15,22 @@ export async function search(input: ExerciseSearchRequest) {
     const result = await getPostgresDb()
         .execute(query);
 
-    const rows = result.rows as unknown as RankedDictExerciseRow[];
-    const items = rows.map(exerciseMapper.toRankedRow);
+    const items = result.rows.map(exerciseMapper.toRankedRow);
 
     return {
         items,
-        total: result.rowCount,
+        total: items[0]?.total_count ?? await countMatches(input),
     };
+}
+
+async function countMatches(input: ExerciseSearchRequest): Promise<number> {
+    if (input.page === 1) {
+        return 0;
+    }
+
+    const query = sql<RankedDictExerciseRow>`select * from search_dict_exercises(${input.q}, 0, 1)`;
+    const result = await getPostgresDb()
+        .execute(query);
+
+    return result.rows.length ? exerciseMapper.toRankedRow(result.rows[0]).total_count : 0;
 }
