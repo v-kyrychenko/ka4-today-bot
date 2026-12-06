@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
+import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
 
 export const workoutSessionStatusSchema = z.enum([
     'NEW',
@@ -10,6 +12,56 @@ export const workoutSessionStatusSchema = z.enum([
 ]);
 
 export type WorkoutSessionStatus = z.infer<typeof workoutSessionStatusSchema>;
+
+export const workoutSessionListQuerySchema = z.object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    status: z.string().default('PLANNED')
+        .transform((status) => status.split(',').map((entry) => entry.trim()))
+        .pipe(z.array(workoutSessionStatusSchema).min(1))
+        .transform((statuses) => [...new Set(statuses)]),
+    clientId: z.string().regex(/^\d+$/)
+        .transform(Number)
+        .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
+        .optional(),
+}).refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'from must be on or before to',
+});
+
+export type WorkoutSessionListQuery = z.infer<typeof workoutSessionListQuerySchema>;
+
+export interface WorkoutSessionListRequest extends PaginationQuery {
+    readonly coachId: number;
+    readonly query: WorkoutSessionListQuery;
+}
+
+export interface WorkoutSessionListFilter extends PaginationQuery {
+    readonly coachId: number;
+    readonly clientId?: number;
+    readonly statuses: readonly WorkoutSessionStatus[];
+    readonly start: string;
+    readonly end: string;
+}
+
+export interface WorkoutSession {
+    readonly id: number;
+    readonly workoutScheduleId: number | null;
+    readonly coachId: number;
+    readonly clientId: number;
+    readonly scheduledAt: string;
+    readonly status: WorkoutSessionStatus;
+    readonly coachNotes: string | null;
+    readonly tags: readonly string[];
+}
+
+export interface WorkoutSessionListItem extends WorkoutSession {
+    readonly client: ClientSummary;
+}
+
+export interface WorkoutSessionListResult {
+    readonly items: readonly WorkoutSessionListItem[];
+    readonly total: number;
+}
 
 export const generatedWorkoutSessionSchema = z.object({
     workoutScheduleId: z.number().int().positive(),

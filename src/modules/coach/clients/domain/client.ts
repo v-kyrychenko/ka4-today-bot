@@ -65,6 +65,8 @@ export class ClientItem {
     }
 }
 
+export type ClientSummary = Pick<ClientItem, 'id' | 'coachId' | 'firstName' | 'lastName' | 'status'>;
+
 export interface ClientListRequest {
     coachId: number;
     page: number;

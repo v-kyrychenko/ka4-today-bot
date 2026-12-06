@@ -1,16 +1,57 @@
-import {and, eq, gt, inArray, max} from 'drizzle-orm';
+import {and, asc, count, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
+import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
 import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
 import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
-import type {GeneratedWorkoutSession} from '#app/modules/coach/workouts/domain/workoutSession.js';
+import type {
+    GeneratedWorkoutSession,
+    WorkoutSessionListFilter,
+    WorkoutSessionListResult,
+} from '#app/modules/coach/workouts/domain/workoutSession.js';
 
 type SessionDatabase = Pick<NodePgDatabase, 'select' | 'insert' | 'delete'>;
 
-export const workoutSessionRepository = {findGenerationCandidates, insert, removeFutureNew};
+export const workoutSessionRepository = {findAll, findGenerationCandidates, insert, removeFutureNew};
+
+async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionListResult> {
+    const filter = and(
+        eq(workoutSession.coach_id, input.coachId),
+        eq(client.coach_id, input.coachId),
+        gte(workoutSession.scheduled_at, input.start),
+        lt(workoutSession.scheduled_at, input.end),
+        inArray(workoutSession.status, [...input.statuses]),
+        input.clientId === undefined ? undefined : eq(workoutSession.client_id, input.clientId),
+    );
+    const [summary] = await getPostgresDb()
+        .select({total: count()})
+        .from(workoutSession)
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .where(filter);
+
+    const rows = await getPostgresDb()
+        .select({
+            session: workoutSession,
+            client,
+        })
+        .from(workoutSession)
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .where(filter)
+        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id))
+        .limit(input.size)
+        .offset(input.page * input.size);
+
+    return {
+        items: rows.map((row) => ({
+            ...workoutSessionMapper.toAppModel(row.session),
+            client: clientMapper.toSummary(row.client),
+        })),
+        total: summary.total,
+    };
+}
 
 async function findGenerationCandidates(coachId?: number) {
     const rows = await getPostgresDb()
