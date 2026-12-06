@@ -99,9 +99,23 @@ test('matchCandidates returns null when the catalog search finds zero candidates
 });
 
 function exerciseItem({id, name, images, score = 0}) {
-    return {id, name, key: `key-${id}`, level: 'beginner', category: 'strength', force: 'push', mechanic: 'compound',
-        equipment: null, primary_muscles: [], secondary_muscles: [], instructions: {}, images, score,
-        coreInName: 0, nameInQuery: 0};
+    return {
+        id,
+        name,
+        key: `key-${id}`,
+        level: 'beginner',
+        category: 'strength',
+        force: 'push',
+        mechanic: 'compound',
+        equipment: null,
+        primary_muscles: [],
+        secondary_muscles: [],
+        instructions: {},
+        images,
+        score,
+        coreInName: 0,
+        nameInQuery: 0,
+    };
 }
 
 async function loadWorkoutCandidateMatcher(options = {}) {
@@ -112,13 +126,16 @@ async function loadWorkoutCandidateMatcher(options = {}) {
         exerciseRepository: {
             async search(input) {
                 calls.searchInput = input;
+
                 return searchResult;
             },
         },
         getSignedUrl: async (_client, command) => {
             const key = command.input.Key;
             calls.signedKeys.push(key);
-            return `https://signed.example/${key.split('/').pop()}`;
+
+            return `https://signed.example/${key.split('/')
+                .pop()}`;
         },
     };
 
@@ -136,6 +153,7 @@ async function loadWorkoutCandidateMatcher(options = {}) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutCandidateMatcherMocks;
@@ -161,13 +179,10 @@ const workoutCandidateMatcherMocks = {
             path: 'presigner',
         }));
 
-        buildContext.onLoad(
-            {filter: /^presigner$/, namespace: 'workout-candidate-matcher-mock-presigner'},
-            () => ({
-                contents: 'export const getSignedUrl = globalThis.__workoutCandidateMatcherMocks.getSignedUrl;',
-                loader: 'js',
-            }),
-        );
+        buildContext.onLoad({filter: /^presigner$/, namespace: 'workout-candidate-matcher-mock-presigner'}, () => ({
+            contents: 'export const getSignedUrl = globalThis.__workoutCandidateMatcherMocks.getSignedUrl;',
+            loader: 'js',
+        }));
 
         buildContext.onResolve({filter: /^@aws-sdk\/client-s3$/}, () => ({
             namespace: 'workout-candidate-matcher-mock-s3',

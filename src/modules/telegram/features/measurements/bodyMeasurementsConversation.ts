@@ -83,9 +83,11 @@ async function handleConfirmationCallback(context: ConversationCallbackContext):
     if (context.callbackData === SAVE_CALLBACK) {
         return saveMeasurementsSafely(context);
     }
+
     if (context.callbackData === EDIT_CALLBACK) {
         return requestMeasurementsEdit(context);
     }
+
     if (context.callbackData === CANCEL_CALLBACK) {
         return cancelMeasurements(context);
     }
@@ -193,18 +195,18 @@ function withReplyMarkupRemoval(response: ConversationResponse): ConversationRes
 function toCreateInput(clientId: number, data: unknown): BodyMeasurementCreateInput[] {
     const createdAt = toIsoDate(new Date());
 
-    return getStoredMeasurements(data).map((measurement) => ({
-        clientId,
-        createdAt,
-        amount: measurement.value,
-        type: measurement.type,
-        unitKey: measurement.unit,
-    }));
+    return getStoredMeasurements(data)
+        .map((measurement) => ({
+            clientId,
+            createdAt,
+            amount: measurement.value,
+            type: measurement.type,
+            unitKey: measurement.unit,
+        }));
 }
 
 function formatMeasurements(lang: string | null | undefined, measurements: MeasurementDraft[]): string {
-    return measurements
-        .map((item) => `${formatType(lang, item.type)}: ${formatAmount(item.value)} ${item.unit}`)
+    return measurements.map((item) => `${formatType(lang, item.type)}: ${formatAmount(item.value)} ${item.unit}`)
         .join('\n');
 }
 

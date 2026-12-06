@@ -90,7 +90,10 @@ async function setup({expired = false, noActiveState = false} = {}) {
     globalThis.__conversationRepository = repository;
     globalThis.__conversationDefinitions = definitions;
 
-    const outfile = path.join(tmpdir(), `conversation-engine-lifecycle-${process.pid}-${Date.now()}-${Math.random()}.mjs`);
+    const outfile = path.join(
+        tmpdir(),
+        `conversation-engine-lifecycle-${process.pid}-${Date.now()}-${Math.random()}.mjs`,
+    );
 
     await build({
         bundle: true,
@@ -104,6 +107,7 @@ async function setup({expired = false, noActiveState = false} = {}) {
 
     try {
         const engine = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {repository, hookCalls, engine};
     } finally {
         await rm(outfile, {force: true});
@@ -141,23 +145,27 @@ const conversationEngineMocks = {
 
 function createConversationRepository({expired, noActiveState}) {
     const expiresAt = expired
-        ? new Date(Date.now() - 60 * 1000).toISOString()
-        : new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        ? new Date(Date.now() - 60 * 1000)
+            .toISOString()
+        : new Date(Date.now() + 60 * 60 * 1000)
+            .toISOString();
 
     const state = noActiveState
         ? null
         : {
-              id: 1,
-              chat_id: chatId,
-              type: 'WORKOUT_LOGGING',
-              current_step: 'WAITING_INPUT',
-              data: {},
-              last_bot_msg_id: null,
-              is_active: true,
-              expires_at: expiresAt,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-          };
+            id: 1,
+            chat_id: chatId,
+            type: 'WORKOUT_LOGGING',
+            current_step: 'WAITING_INPUT',
+            data: {},
+            last_bot_msg_id: null,
+            is_active: true,
+            expires_at: expiresAt,
+            created_at: new Date()
+                .toISOString(),
+            updated_at: new Date()
+                .toISOString(),
+        };
 
     const states = state ? [state] : [];
 
@@ -168,29 +176,35 @@ function createConversationRepository({expired, noActiveState}) {
             return states.find((item) => item.chat_id === inputChatId && item.is_active) ?? null;
         },
         isConversationExpired(row) {
-            return new Date(row.expires_at).getTime() <= Date.now();
+            return new Date(row.expires_at)
+                .getTime() <= Date.now();
         },
         async deactivateConversation(input) {
             const row = states.find((item) => item.id === input.id && item.is_active);
+
             if (!row) {
                 return null;
             }
 
             row.is_active = false;
             row.current_step = input.finalStep;
-            row.updated_at = new Date().toISOString();
+            row.updated_at = new Date()
+                .toISOString();
 
             return row;
         },
         async deactivateActiveByChatId(inputChatId, finalStep) {
             const row = states.find((item) => item.chat_id === inputChatId && item.is_active);
+
             if (!row) {
                 return null;
             }
 
             row.is_active = false;
             row.current_step = finalStep;
-            row.updated_at = new Date().toISOString();
+            row.updated_at = new Date()
+                .toISOString();
+
             return row;
         },
     };

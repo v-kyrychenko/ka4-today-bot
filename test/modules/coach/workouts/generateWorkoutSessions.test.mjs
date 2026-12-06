@@ -6,16 +6,27 @@ const {createGenerationWindow, generateWorkoutSessions} = await loadSourceModule
     'src/modules/coach/workouts/application/generateWorkoutSessions.ts',
 );
 const schedule = {id: 1, clientId: 7, dayOfWeek: 'MON', startTime: '08:30', tags: ['preset', 'custom']};
-const generate = (now, horizon = 14, overrides = {}) => generateWorkoutSessions({
-    schedule, coachId: 42, window: createGenerationWindow(new Date(now), horizon), ...overrides,
-});
+const generate = (now, horizon = 14, overrides = {}) =>
+    generateWorkoutSessions({
+        schedule,
+        coachId: 42,
+        window: createGenerationWindow(new Date(now), horizon),
+        ...overrides,
+    });
 
 test('initial generation copies recurrence ownership, local start, tags and NEW status', () => {
     const sessions = generate('2026-12-05T06:00:00Z');
-    assert.deepEqual(sessions.map((session) => session.scheduledAt), ['2026-12-07 08:30:00', '2026-12-14 08:30:00']);
+    assert.deepEqual(
+        sessions.map((session) => session.scheduledAt),
+        ['2026-12-07 08:30:00', '2026-12-14 08:30:00'],
+    );
     assert.deepEqual(sessions[0], {
-        workoutScheduleId: 1, clientId: 7, coachId: 42, scheduledAt: '2026-12-07 08:30:00',
-        status: 'NEW', tags: ['preset', 'custom'],
+        workoutScheduleId: 1,
+        clientId: 7,
+        coachId: 42,
+        scheduledAt: '2026-12-07 08:30:00',
+        status: 'NEW',
+        tags: ['preset', 'custom'],
     });
     assert.notEqual(sessions[0].tags, schedule.tags);
 });
@@ -24,9 +35,11 @@ test('normal daily extension generates only occurrences after the last linked se
     const monday = generate('2026-12-07T06:00:00Z');
     const latestScheduledAt = monday.at(-1).scheduledAt;
     assert.equal(generate('2026-12-08T06:00:00Z', 14, {latestScheduledAt}).length, 0);
-    assert.deepEqual(generate('2026-12-14T06:00:00Z', 14, {latestScheduledAt}).map((session) => session.scheduledAt), [
-        '2026-12-28 08:30:00',
-    ]);
+    assert.deepEqual(
+        generate('2026-12-14T06:00:00Z', 14, {latestScheduledAt})
+            .map((session) => session.scheduledAt),
+        ['2026-12-28 08:30:00'],
+    );
     assert.equal(generate('2026-12-07T06:00:00Z', 14, {latestScheduledAt}).length, 0);
 });
 
@@ -43,29 +56,41 @@ test('shared weekday codes map every Temporal weekday correctly, including Sunda
 
     for (const [dayOfWeek, date] of Object.entries(datesByWeekday)) {
         const sessions = generate('2026-12-05T06:00:00Z', 6, {schedule: {...schedule, dayOfWeek}});
-        assert.deepEqual(sessions.map((session) => session.scheduledAt), [`${date} 08:30:00`]);
+        assert.deepEqual(
+            sessions.map((session) => session.scheduledAt),
+            [`${date} 08:30:00`],
+        );
     }
 });
 
 test('missed executions restore the horizon without historical backfill or repairing internal gaps', () => {
     const sessions = generate('2026-12-20T06:00:00Z', 14, {latestScheduledAt: '2026-12-07 08:30:00'});
-    assert.deepEqual(sessions.map((session) => session.scheduledAt), ['2026-12-21 08:30:00', '2026-12-28 08:30:00']);
+    assert.deepEqual(
+        sessions.map((session) => session.scheduledAt),
+        ['2026-12-21 08:30:00', '2026-12-28 08:30:00'],
+    );
     assert.deepEqual(generate('2026-12-05T06:00:00Z', 14, {latestScheduledAt: '2026-12-14 08:30:00'}), []);
 });
 
 test('the horizon includes the final local date and excludes elapsed and exactly-current starts', () => {
     assert.equal(generate('2026-12-07T06:30:00Z').length, 2);
     assert.equal(generate('2026-12-07T06:29:59.999Z').length, 3);
-    assert.deepEqual(generate('2026-12-05T06:00:00Z', 2).map((session) => session.scheduledAt), ['2026-12-07 08:30:00']);
+    assert.deepEqual(
+        generate('2026-12-05T06:00:00Z', 2)
+            .map((session) => session.scheduledAt),
+        ['2026-12-07 08:30:00'],
+    );
     assert.deepEqual(generate('2026-12-05T06:00:00Z', 1), []);
 });
 
 test('Kyiv calendar boundaries are independent of the process timezone', () => {
     assert.deepEqual(createGenerationWindow(new Date('2026-12-31T22:05:00Z'), 14), {
-        now: '2027-01-01 00:05:00.000', lastDate: '2027-01-15',
+        now: '2027-01-01 00:05:00.000',
+        lastDate: '2027-01-15',
     });
     assert.deepEqual(createGenerationWindow(new Date('2028-02-28T22:00:00Z'), 1), {
-        now: '2028-02-29 00:00:00.000', lastDate: '2028-03-01',
+        now: '2028-02-29 00:00:00.000',
+        lastDate: '2028-03-01',
     });
 });
 
@@ -78,9 +103,12 @@ test('calendar arithmetic preserves local clock times across both daylight savin
 });
 
 test('environment horizon defaults to 14 and rejects non-positive or fractional values', async () => {
-    const {workoutGenerationEnvironmentSchema: schema} = await loadSourceModule('src/app/config/workoutGenerationEnv.ts');
+    const {workoutGenerationEnvironmentSchema: schema} = await loadSourceModule(
+        'src/app/config/workoutGenerationEnv.ts',
+    );
     assert.equal(schema.parse({}).WORKOUT_GENERATION_HORIZON_DAYS, 14);
     assert.equal(schema.parse({WORKOUT_GENERATION_HORIZON_DAYS: '21'}).WORKOUT_GENERATION_HORIZON_DAYS, 21);
+
     for (const horizon of ['', '0', '-1', '2.5', 'NaN', 'Infinity']) {
         assert.equal(schema.safeParse({WORKOUT_GENERATION_HORIZON_DAYS: horizon}).success, false);
     }

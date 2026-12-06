@@ -19,16 +19,18 @@ export async function handleBodyMeasurementsCreate(event: ApiGatewayHttpEvent): 
     if (!user) {
         throw new HttpApiError(404, 'TELEGRAM_USER_NOT_FOUND', 'Telegram user was not found');
     }
+
     if (user.clientId == null) {
         throw new HttpApiError(404, 'TELEGRAM_CLIENT_NOT_LINKED', 'Telegram user is not linked to a client');
     }
 
     await bodyMeasurementService.store(toCreateInput(user.clientId, request));
+
     return jsonResponse(201, {ok: true});
 }
 
 function toCreateInput(clientId: number, request: BodyMeasurementsRequest): BodyMeasurementCreateInput[] {
-    return request.measurements.map(measurement => ({
+    return request.measurements.map((measurement) => ({
         clientId,
         createdAt: request.measuredAt,
         amount: measurement.value,

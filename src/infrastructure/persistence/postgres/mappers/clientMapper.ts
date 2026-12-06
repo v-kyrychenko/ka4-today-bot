@@ -61,7 +61,8 @@ export function toAppModel(row: ClientRow): ClientItem {
 
 function toIsoTimestamp(value: string): string {
     // PostgreSQL timestamp columns omit the timezone; client timestamps are stored in UTC.
-    return new Date(`${value.replace(' ', 'T')}Z`).toISOString();
+    return new Date(`${value.replace(' ', 'T')}Z`)
+        .toISOString();
 }
 
 export function toCreateRow(input: ClientCreateInput, coachId: number, createdAt: string): ClientCreateRow {
@@ -87,30 +88,39 @@ export function toUpdateRow(input: ClientUpdateInput): ClientUpdateRow {
     if (input.firstName !== undefined) {
         update.first_name = input.firstName;
     }
+
     if (input.lastName !== undefined) {
         update.last_name = input.lastName;
     }
+
     if (input.status !== undefined) {
         update.status = input.status;
     }
+
     if (input.lang !== undefined) {
         update.lang = input.lang;
     }
+
     if (input.birthday !== undefined) {
         update.birthday = input.birthday;
     }
+
     if (input.goals !== undefined) {
         update.goals = input.goals;
     }
+
     if (input.notes !== undefined) {
         update.notes = input.notes;
     }
+
     if (input.gender !== undefined) {
         update.gender = input.gender;
     }
+
     if (input.phone !== undefined) {
         update.phone = input.phone;
     }
+
     if (input.fitnessLevel !== undefined) {
         update.fitness_level = input.fitnessLevel;
     }

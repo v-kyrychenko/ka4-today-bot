@@ -12,6 +12,7 @@ export function getAuthenticatedSubject(event: ApiGatewayHttpEvent): string {
     }
 
     const claims = event.requestContext?.authorizer?.jwt?.claims;
+
     if (claims?.token_use !== TokenUse.Access) {
         throw new HttpApiError(401, 'UNAUTHORIZED', 'An access token is required');
     }

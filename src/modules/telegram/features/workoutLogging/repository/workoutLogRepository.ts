@@ -38,7 +38,10 @@ export async function findActiveByClientId(clientId: number): Promise<WorkoutLog
     const [row] = await getPostgresDb()
         .select()
         .from(workoutLogSession)
-        .where(and(eq(workoutLogSession.client_id, clientId), isNull(workoutLogSession.ended_at)))
+        .where(and(
+            eq(workoutLogSession.client_id, clientId),
+            isNull(workoutLogSession.ended_at),
+        ))
         .limit(1);
 
     return row ? workoutLogSessionMapper.toAppModel(row) : null;
@@ -60,7 +63,10 @@ export async function startSession(input: StartSessionInput): Promise<WorkoutLog
 export async function closeSession(id: number, endReason: string): Promise<WorkoutLogSession> {
     const [row] = await getPostgresDb()
         .update(workoutLogSession)
-        .set({ended_at: nowIso(), end_reason: endReason})
+        .set({
+            ended_at: nowIso(),
+            end_reason: endReason,
+        })
         .where(eq(workoutLogSession.id, id))
         .returning();
 
@@ -85,5 +91,6 @@ export async function addEntry(input: AddEntryInput): Promise<WorkoutLogEntry> {
 }
 
 export async function countEntries(sessionId: number): Promise<number> {
-    return getPostgresDb().$count(workoutLogEntry, eq(workoutLogEntry.session_id, sessionId));
+    return getPostgresDb()
+        .$count(workoutLogEntry, eq(workoutLogEntry.session_id, sessionId));
 }

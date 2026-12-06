@@ -33,5 +33,8 @@ export function jsonResponse(statusCode: number, body: unknown): LambdaResponse 
 }
 
 export function paginatedJsonResponse(items: readonly unknown[], total: number): LambdaResponse {
-    return {...jsonResponse(200, items), headers: {'X-Total-Count': String(total)}};
+    return {
+        ...jsonResponse(200, items),
+        headers: {'X-Total-Count': String(total)},
+    };
 }

@@ -17,7 +17,10 @@ test('AI measurements normalize and round valid items while skipping invalid ent
         {type: 'CALF', value: 38, unit: 'cm'},
         null,
     ];
-    const expected = [{type: 'WEIGHT', value: 78.5, unit: 'kg'}, {type: 'WAIST', value: 84, unit: 'cm'}];
+    const expected = [
+        {type: 'WEIGHT', value: 78.5, unit: 'kg'},
+        {type: 'WAIST', value: 84, unit: 'cm'},
+    ];
     assert.deepEqual(parser.parseMeasurementsReply(JSON.stringify(measurements)), expected);
     assert.deepEqual(parser.parseMeasurementsReply('```json\n' + JSON.stringify({measurements}) + '\n```'), expected);
     assert.deepEqual(parser.parseMeasurementsReply('not JSON'), []);
@@ -32,13 +35,18 @@ test('stored measurement data filters malformed entries without losing valid mea
 
 test('measurement HTTP schema rejects unknown fields, duplicates, bad units, future dates, and excess precision', () => {
     const valid = {
-        initData: 'signed-data', measuredAt: '2024-02-29',
+        initData: 'signed-data',
+        measuredAt: '2024-02-29',
         measurements: [{type: 'WEIGHT', value: 78.5, unit: 'kg'}],
     };
     assert.deepEqual(bodyMeasurementsRequestSchema.parse(valid), valid);
+
     for (const request of [
-        {...valid, extra: true}, {...valid, measuredAt: '2023-02-29'}, {...valid, measuredAt: '9999-12-31'},
-        {...valid, measurements: []}, {...valid, measurements: [...valid.measurements, ...valid.measurements]},
+        {...valid, extra: true},
+        {...valid, measuredAt: '2023-02-29'},
+        {...valid, measuredAt: '9999-12-31'},
+        {...valid, measurements: []},
+        {...valid, measurements: [...valid.measurements, ...valid.measurements]},
         {...valid, measurements: [{type: 'WEIGHT', value: 78.55, unit: 'kg'}]},
         {...valid, measurements: [{type: 'WEIGHT', value: 78.5, unit: 'cm'}]},
         {...valid, measurements: [{type: 'WEIGHT', value: 78.5, unit: 'kg', extra: true}]},

@@ -16,6 +16,7 @@ test('/measurements route starts the body measurements conversation', async () =
         conversationEngine: {
             async start(input) {
                 calls.push(['start', input.user.chatId, input.type]);
+
                 return {text: 'initial'};
             },
         },
@@ -214,11 +215,7 @@ test('matched route can opt out of processing notice', async () => {
 
     await processor.routesProcessor.execute(messageRequest('/measurements'));
 
-    assert.deepEqual(calls, [
-        ['getOrCreateUser', chatId],
-        ['preemptActiveConversation', chatId],
-        ['routeExecute'],
-    ]);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['preemptActiveConversation', chatId], ['routeExecute']]);
 });
 
 test('unknown route sends localized fallback without processing notice', async () => {
@@ -242,14 +239,17 @@ async function loadRoutesProcessor(options) {
         conversationEngine: {
             async handleText(input) {
                 options.calls.push(['handleText', input.user.chatId, input.text]);
+
                 return options.textResponse ?? null;
             },
             async handleCallback(input) {
                 options.calls.push(['handleCallback', input.user.chatId, input.callbackData, input.messageId]);
+
                 return options.callbackResponse ?? null;
             },
             async cancel(inputChatId) {
                 options.calls.push(['cancel', inputChatId]);
+
                 return options.cancelResponse ?? null;
             },
             async preemptActiveConversation(inputChatId) {
@@ -259,6 +259,7 @@ async function loadRoutesProcessor(options) {
         userRepository: {
             async getOrCreateUser(inputChatId) {
                 options.calls.push(['getOrCreateUser', inputChatId]);
+
                 return {chatId: inputChatId, clientId: 777, lang: 'en'};
             },
         },

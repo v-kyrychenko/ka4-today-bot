@@ -26,37 +26,39 @@ export async function matchCandidates(request: MatchCandidatesRequest): Promise<
 
     if (!searchResult.items.length) {
         log(`No catalog candidates matched for "${parsedExercise.name}"`);
+
         return null;
     }
 
-    const items = searchResult.items[0].score >= HIGH_CONFIDENCE_SCORE_THRESHOLD ?
-        searchResult.items.slice(0, 1) :
-        searchResult.items;
+    const matchedExercises =
+        searchResult.items[0].score >= HIGH_CONFIDENCE_SCORE_THRESHOLD
+            ? searchResult.items.slice(0, 1)
+            : searchResult.items;
 
-    const candidates = await Promise.all(
-        items.map((item) => toCandidate(item, parsedExercise))
-    );
+    const candidates = await Promise.all(matchedExercises.map((exercise) => toCandidate(exercise, parsedExercise)));
 
-    log(`Matched ${candidates.length} catalog candidates for "${parsedExercise.name}": ` +
-        JSON.stringify(candidates
-            .map((candidate) => (
-                {exerciseId: candidate.exerciseId, name: candidate.name}))),
+    log(
+        `Matched ${candidates.length} catalog candidates for "${parsedExercise.name}": ` +
+            JSON.stringify(candidates.map((candidate) => ({
+                exerciseId: candidate.exerciseId,
+                name: candidate.name,
+            }))),
     );
 
     return candidates;
 }
 
 async function toCandidate(
-    item: RankedDictExerciseRow,
+    exercise: RankedDictExerciseRow,
     parsedExercise: ParsedWorkoutExercise,
 ): Promise<WorkoutCandidate> {
     return {
-        exerciseId: item.id,
-        name: item.name,
+        exerciseId: exercise.id,
+        name: exercise.name,
         reps: parsedExercise.reps,
         sets: parsedExercise.sets,
         weight: parsedExercise.weight,
-        imageUrl: await signFirstImageUrl(exerciseMapper.toStringArray(item.images)),
+        imageUrl: await signFirstImageUrl(exerciseMapper.toStringArray(exercise.images)),
     };
 }
 

@@ -9,11 +9,8 @@ import {PgDialect} from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
 
-test('search() converts the caller\'s one-based page to the stored function\'s zero-based page', async () => {
-    const rows = [
-        row(1, 'Bench Press'),
-        row(2, 'Incline Bench Press'),
-    ];
+test("search() converts the caller's one-based page to the stored function's zero-based page", async () => {
+    const rows = [row(1, 'Bench Press'), row(2, 'Incline Bench Press')];
     const {repository, db} = await loadRepository({rows});
 
     const result = await repository.search({q: 'bench press', page: 2, limit: 5});
@@ -22,7 +19,8 @@ test('search() converts the caller\'s one-based page to the stored function\'s z
     const {sql, params} = dialect.sqlToQuery(db.calls[0]);
 
     assert.match(
-        sql.replace(/\s+/g, ' ').trim(),
+        sql.replace(/\s+/g, ' ')
+            .trim(),
         /from\s+search_dict_exercises\s*\(/i,
         `expected query to call search_dict_exercises, got: ${sql}`,
     );
@@ -101,6 +99,7 @@ async function loadRepository(options) {
         calls: [],
         async execute(query) {
             this.calls.push(query);
+
             return {rows: options.rows, rowCount: options.rows.length};
         },
     };
@@ -121,6 +120,7 @@ async function loadRepository(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {repository: module.exerciseRepository, db};
     } finally {
         await rm(outfile, {force: true});

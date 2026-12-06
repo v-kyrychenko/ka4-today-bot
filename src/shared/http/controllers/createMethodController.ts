@@ -19,6 +19,7 @@ export function createMethodController(controllerName: string, methods: MethodMa
             return await action(event);
         } catch (error) {
             logError(`Failed to process ${controllerName} request`, error);
+
             return toErrorResponse(error);
         }
     };

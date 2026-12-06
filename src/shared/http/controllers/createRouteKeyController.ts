@@ -20,6 +20,7 @@ export function createRouteKeyController(controllerName: string, routes: RouteKe
             return await action(event);
         } catch (error) {
             logError(`Failed to process ${controllerName} request`, error);
+
             return toErrorResponse(error);
         }
     };
@@ -27,11 +28,13 @@ export function createRouteKeyController(controllerName: string, routes: RouteKe
 
 function buildRouteKey(event: ApiGatewayHttpEvent): string {
     const routeKey = event.requestContext?.routeKey;
+
     if (routeKey) {
         return routeKey;
     }
 
     const method = getHttpMethod(event);
     const path = event.requestContext?.http?.path ?? '';
+
     return `${method} ${path}`;
 }

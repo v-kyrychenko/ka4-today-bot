@@ -64,20 +64,31 @@ export const measurementDraftSchema = z.object({
     type: z.enum(BodyMeasurementType),
     value: z.number().positive().max(MAX_MEASUREMENT_VALUE),
     unit: z.string(),
-}).refine(item => item.unit === getExpectedBodyMeasurementUnit(item.type), {
-    message: 'Measurement unit must match its type', path: ['unit'],
-});
+})
+    .refine((item) => item.unit === getExpectedBodyMeasurementUnit(item.type), {
+        message: 'Measurement unit must match its type',
+        path: ['unit'],
+    });
 
 export const measurementReplySchema = z.object({
     type: z.string().trim().toUpperCase().pipe(z.enum(BodyMeasurementType)),
-    value: z.number().positive().max(MAX_MEASUREMENT_VALUE).transform(value => Math.round(value * 10) / 10),
-    unit: z.unknown().optional().transform(value => typeof value === 'string' ? value.trim().toLowerCase() : undefined),
-}).transform(item => ({...item, unit: item.unit ?? getExpectedBodyMeasurementUnit(item.type)}))
+    value: z.number()
+        .positive()
+        .max(MAX_MEASUREMENT_VALUE)
+        .transform((value) => Math.round(value * 10) / 10),
+    unit: z.unknown()
+        .optional()
+        .transform((value) => (typeof value === 'string' ? value.trim().toLowerCase() : undefined)),
+})
+    .transform((item) => ({
+        ...item,
+        unit: item.unit ?? getExpectedBodyMeasurementUnit(item.type),
+    }))
     .pipe(measurementDraftSchema);
 
 export const measurementsReplySchema = z.union([
     z.array(z.unknown()),
-    z.object({measurements: z.array(z.unknown())}).transform(value => value.measurements),
+    z.object({measurements: z.array(z.unknown())}).transform((value) => value.measurements),
 ]);
 
 export const storedMeasurementsSchema = z.object({measurements: z.array(z.unknown())});
@@ -87,19 +98,25 @@ const measurementRequestSchema = z.strictObject({
     value: measurementDraftSchema.shape.value.refine(hasSingleDecimalPlace, {
         message: 'Measurement value must have at most 1 decimal place',
     }),
-}).refine(item => item.unit === getExpectedBodyMeasurementUnit(item.type), {
-    message: 'Measurement unit must match its type', path: ['unit'],
-});
+})
+    .refine((item) => item.unit === getExpectedBodyMeasurementUnit(item.type), {
+        message: 'Measurement unit must match its type',
+        path: ['unit'],
+    });
 
 export const bodyMeasurementsRequestSchema = z.strictObject({
     initData: z.string().trim().min(1).max(TELEGRAM_MINI_APP_INIT_DATA_MAX_LENGTH),
-    measuredAt: z.string().trim().pipe(z.iso.date()).refine(value => value <= toIsoDate(new Date()), {
-        message: "Field 'measuredAt' must be today or earlier",
-    }),
-    measurements: z.array(measurementRequestSchema).min(1).refine(
-        items => new Set(items.map(item => item.type)).size === items.length,
-        {message: 'Measurement types must be unique'},
-    ),
+    measuredAt: z.string()
+        .trim()
+        .pipe(z.iso.date())
+        .refine((value) => value <= toIsoDate(new Date()), {
+            message: "Field 'measuredAt' must be today or earlier",
+        }),
+    measurements: z.array(measurementRequestSchema)
+        .min(1)
+        .refine((items) => new Set(items.map((item) => item.type)).size === items.length, {
+            message: 'Measurement types must be unique',
+        }),
 });
 
 export type MeasurementDraft = z.infer<typeof measurementDraftSchema>;

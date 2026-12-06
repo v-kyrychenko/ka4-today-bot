@@ -182,6 +182,7 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
             label: TELEGRAM_API_LABEL,
             errorClass: TelegramError,
         });
+
         return;
     }
 

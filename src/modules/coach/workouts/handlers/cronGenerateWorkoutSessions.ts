@@ -9,6 +9,7 @@ export const handler = withAppInitialization(async (): Promise<void> => {
         log('[workout.generation] Finished', await extendWorkoutSessionHorizon());
     } catch (error) {
         logError('[workout.generation] Failed', error);
+
         throw error;
     }
 });

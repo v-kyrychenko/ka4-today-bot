@@ -24,12 +24,15 @@ export function parsePageRequest<TCursor>(
         parseCursor: (value?: string) => TCursor | undefined;
     },
 ): PageRequest<TCursor> {
-    const limit = parseApiInput(event.queryStringParameters?.limit, integerQuerySchema({
-        defaultValue: options.defaultLimit,
-        min: 1,
-        max: options.maxLimit,
-        name: 'limit',
-    }));
+    const limit = parseApiInput(
+        event.queryStringParameters?.limit,
+        integerQuerySchema({
+            defaultValue: options.defaultLimit,
+            min: 1,
+            max: options.maxLimit,
+            name: 'limit',
+        }),
+    );
     const cursor = options.parseCursor(event.queryStringParameters?.cursor);
 
     return {

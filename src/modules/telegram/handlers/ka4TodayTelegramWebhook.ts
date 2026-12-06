@@ -27,12 +27,14 @@ export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaRespons
         return buildSuccessResponse();
     } catch (error) {
         logError('[telegram.webhook] Failed to process webhook', toShortErrorLog(error));
+
         return buildSuccessResponse();
     }
 };
 
 function isAuthorized(headers: Record<string, string | undefined> = {}): boolean {
     const token = headers['x-telegram-bot-api-secret-token'] ?? headers['X-Telegram-Bot-Api-Secret-Token'];
+
     return token === TELEGRAM_SECURITY_TOKEN;
 }
 
@@ -40,5 +42,6 @@ function parseWebhookBody(body?: string | null) {
     if (!body) {
         throw new Error('Missing request body');
     }
+
     return telegramWebhookUpdateSchema.parse(JSON.parse(body));
 }

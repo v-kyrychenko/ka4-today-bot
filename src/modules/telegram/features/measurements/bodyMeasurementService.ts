@@ -12,6 +12,7 @@ export const bodyMeasurementService = {
 
 export async function store(input: BodyMeasurementCreateInput[]): Promise<void> {
     const [firstMeasurement] = input;
+
     if (!firstMeasurement) {
         return;
     }
@@ -20,6 +21,7 @@ export async function store(input: BodyMeasurementCreateInput[]): Promise<void> 
         firstMeasurement.clientId,
         firstMeasurement.createdAt,
     );
+
     if (previous && daysBetween(previous.createdAt, firstMeasurement.createdAt) < MIN_DAYS_BETWEEN_MEASUREMENTS) {
         throw new HttpApiError(
             409,
@@ -32,5 +34,7 @@ export async function store(input: BodyMeasurementCreateInput[]): Promise<void> 
 }
 
 function daysBetween(startDate: string, endDate: string): number {
-    return (parseIsoDate(endDate).getTime() - parseIsoDate(startDate).getTime()) / MS_IN_DAY;
+    return (parseIsoDate(endDate)
+        .getTime() - parseIsoDate(startDate)
+        .getTime()) / MS_IN_DAY;
 }

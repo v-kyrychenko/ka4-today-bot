@@ -37,6 +37,7 @@ export async function restoreDefaultMenu(chatId: number): Promise<void> {
 
 async function getDefaultCommands(lang: string | null | undefined): Promise<TelegramBotCommand[]> {
     const localized = await telegramClient.getMyCommands(DEFAULT_SCOPE, i18nService.normalizeLang(lang));
+
     return localized.length ? localized : telegramClient.getMyCommands(DEFAULT_SCOPE);
 }
 

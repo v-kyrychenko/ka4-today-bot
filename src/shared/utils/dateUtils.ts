@@ -3,11 +3,14 @@ export function parseIsoDate(isoDate: string): Date {
 }
 
 export function toIsoDate(date: Date): string {
-    return date.toISOString().slice(0, 10);
+    return date.toISOString()
+        .slice(0, 10);
 }
 
 export function toIsoDateInTimeZone(date: Date, timeZone: string): string {
-    return toPlainDateTimeInTimeZone(date, timeZone).toPlainDate().toString();
+    return toPlainDateTimeInTimeZone(date, timeZone)
+        .toPlainDate()
+        .toString();
 }
 
 export function minusDays(date: Date, days: number): Date {
@@ -24,7 +27,8 @@ export function toTimestampInTimeZone(date: Date, timeZone: string): string {
 }
 
 export function nowIso(): string {
-    return new Date().toISOString();
+    return new Date()
+        .toISOString();
 }
 
 function toPlainDateTimeInTimeZone(date: Date, timeZone: string): Temporal.PlainDateTime {

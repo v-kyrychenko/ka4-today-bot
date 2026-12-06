@@ -5,6 +5,7 @@ import {parseApiInput} from './validation.js';
 
 export function parseRequestBody<T>(event: ApiGatewayHttpEvent, schema: z.ZodType<T>): T {
     const body = parseJsonBody<unknown>(event);
+
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
         throw new BadRequestError('Request body must be a JSON object');
     }

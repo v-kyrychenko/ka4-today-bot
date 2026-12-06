@@ -9,16 +9,24 @@ const plugin = {
     setup(context) {
         context.onResolve({filter: /appInitializer\.js$/}, () => ({path: 'init', namespace: 'manual-generation'}));
         context.onResolve({filter: /coachRepository\.js$/}, () => ({path: 'coach', namespace: 'manual-generation'}));
-        context.onResolve({filter: /extendWorkoutSessionHorizon\.js$/}, () => ({path: 'generate', namespace: 'manual-generation'}));
+        context.onResolve({filter: /extendWorkoutSessionHorizon\.js$/}, () => ({
+            path: 'generate',
+            namespace: 'manual-generation',
+        }));
         context.onResolve({filter: /saveWorkoutSchedule\.js$/}, () => ({path: 'save', namespace: 'manual-generation'}));
         context.onLoad({filter: /.*/, namespace: 'manual-generation'}, ({path}) => {
-            if (path === 'init') return {contents: 'export const initializeApp = async () => {};', loader: 'js'};
+            if (path === 'init') {
+                return {contents: 'export const initializeApp = async () => {};', loader: 'js'};
+            }
+
             if (path === 'save') {
                 return {
-                    contents: 'export async function saveWorkoutSchedule() { throw new Error("Unexpected schedule save"); }',
+                    contents:
+                        'export async function saveWorkoutSchedule() { throw new Error("Unexpected schedule save"); }',
                     loader: 'js',
                 };
             }
+
             if (path === 'coach') {
                 return {
                     contents: `export const coachRepository = {
@@ -27,6 +35,7 @@ const plugin = {
                     loader: 'js',
                 };
             }
+
             return {
                 contents: `export async function extendWorkoutSessionHorizon(...args) {
                     globalThis.__manualGeneration.calls.push(args);
@@ -73,9 +82,11 @@ test('manual session generation is authenticated and delegates to the shared use
 
         await t.test('rejects missing authentication and unknown coaches before generating', async () => {
             const before = globalThis.__manualGeneration.calls.length;
+
             for (const claims of [{}, {sub: 'linked', token_use: 'id'}]) {
                 assert.equal((await handler(event(claims))).statusCode, 401);
             }
+
             assert.equal((await handler(event({sub: 'unknown', token_use: 'access'}))).statusCode, 403);
             assert.equal(globalThis.__manualGeneration.calls.length, before);
         });
@@ -85,8 +96,12 @@ test('manual session generation is authenticated and delegates to the shared use
             assert.equal((await handler(event())).statusCode, 500);
         });
     } finally {
-        if (previousLocal === undefined) delete process.env.AWS_SAM_LOCAL;
-        else process.env.AWS_SAM_LOCAL = previousLocal;
+        if (previousLocal === undefined) {
+            delete process.env.AWS_SAM_LOCAL;
+        } else {
+            process.env.AWS_SAM_LOCAL = previousLocal;
+        }
+
         delete globalThis.__manualGeneration;
     }
 });

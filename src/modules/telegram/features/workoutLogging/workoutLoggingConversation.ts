@@ -187,6 +187,7 @@ async function handleConfirmationCallback(context: ConversationCallbackContext):
     }
 
     const {action, candidateExerciseId, valid} = resolveConfirmationAction(context.callbackData);
+
     if (!valid) {
         return localizedResponse(context.user.lang, I18N_KEYS.telegram.conversations.unsupportedAction);
     }
@@ -213,6 +214,7 @@ function resolveConfirmationAction(callbackData: string): {
 
     if (callbackData.startsWith(CONFIRM_CANDIDATE_PREFIX)) {
         const candidateExerciseId = Number(callbackData.slice(CONFIRM_CANDIDATE_PREFIX.length));
+
         if (!Number.isNaN(candidateExerciseId)) {
             return {action: 'confirm-candidate', candidateExerciseId, valid: true};
         }
@@ -296,12 +298,11 @@ function buildConfirmationResponse(
             callback_data: `${CONFIRM_CANDIDATE_PREFIX}${candidate.exerciseId}`,
         },
     ]);
-    const media = candidates
-        .map((candidate, index) =>
-            candidate.imageUrl
-                ? {url: candidate.imageUrl, caption: buildCandidateLabel(candidate, index, candidates.length)}
-                : null,
-        )
+    const media = candidates.map((candidate, index) =>
+        candidate.imageUrl
+            ? {url: candidate.imageUrl, caption: buildCandidateLabel(candidate, index, candidates.length)}
+            : null,
+    )
         .filter((entry): entry is {url: string; caption: string} => entry != null);
 
     return {
@@ -331,6 +332,7 @@ function buildCandidateLabel(candidate: WorkoutCandidate, index: number, total: 
 
 function getData(state: TgConversationStateRow): WorkoutLoggingData {
     const result = workoutLoggingDataSchema.safeParse(state.data);
+
     if (result.success) {
         return result.data;
     }

@@ -37,6 +37,7 @@ async function loadRoute() {
         conversationEngine: {
             async start(input) {
                 calls.conversationStart.push(input);
+
                 return {text: 'started'};
             },
         },
@@ -61,6 +62,7 @@ async function loadRoute() {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {route: new module.WorkoutLoggingRoute(), calls};
     } finally {
         delete globalThis.__workoutLoggingRouteMocks;

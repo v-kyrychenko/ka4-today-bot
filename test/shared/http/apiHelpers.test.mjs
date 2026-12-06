@@ -9,8 +9,10 @@ test('pagination preserves defaults, page zero, empty-string defaults, and unrel
     assert.deepEqual(api.parsePagination({}), {page: 0, size: 20});
     assert.deepEqual(api.parsePagination({queryStringParameters: {page: '', size: ''}}), {page: 0, size: 20});
     assert.deepEqual(api.parsePagination({queryStringParameters: {page: '2', size: '100', q: 'ignored'}}), {
-        page: 2, size: 100,
+        page: 2,
+        size: 100,
     });
+
     for (const query of [{page: '-1'}, {page: '0.5'}, {size: '0'}, {size: '101'}, {page: 'abc'}]) {
         assert.throws(() => api.parsePagination({queryStringParameters: query}), {statusCode: 400});
     }
@@ -19,11 +21,14 @@ test('pagination preserves defaults, page zero, empty-string defaults, and unrel
 test('path ID validation preserves missing/invalid errors and converts valid strings', () => {
     assert.equal(api.parseRequiredPositiveIntegerPathParam({pathParameters: {id: '42'}}, 'id'), 42);
     assert.throws(() => api.parseRequiredPositiveIntegerPathParam({}, 'id'), {
-        statusCode: 400, message: "Path param 'id' is required",
+        statusCode: 400,
+        message: "Path param 'id' is required",
     });
+
     for (const id of ['0', '-1', '1.5', 'text', 'Infinity']) {
         assert.throws(() => api.parseRequiredPositiveIntegerPathParam({pathParameters: {id}}, 'id'), {
-            statusCode: 400, message: "Path param 'id' must be a positive integer",
+            statusCode: 400,
+            message: "Path param 'id' must be a positive integer",
         });
     }
 });
@@ -31,8 +36,11 @@ test('path ID validation preserves missing/invalid errors and converts valid str
 test('exercise search retains its independent one-based page/limit contract', () => {
     assert.deepEqual(exerciseSearchQuerySchema.parse({q: ' bench '}), {q: 'bench', page: 1, limit: 20});
     assert.deepEqual(exerciseSearchQuerySchema.parse({q: 'bench', page: '2', limit: '3'}), {
-        q: 'bench', page: 2, limit: 3,
+        q: 'bench',
+        page: 2,
+        limit: 3,
     });
+
     for (const query of [{}, {q: ' '}, {q: 'bench', page: '0'}, {q: 'bench', limit: '101'}]) {
         assert.equal(exerciseSearchQuerySchema.safeParse(query).success, false);
     }

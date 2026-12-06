@@ -32,6 +32,7 @@ export const handler = withAppInitialization(async (): Promise<void> => {
         );
     } catch (error) {
         log('Daily cron failed', error);
+
         throw error;
     }
 
@@ -54,6 +55,7 @@ function createRequest(item: WorkoutSchedule): QueueRequestEnvelope {
 
 function getDailyMessageJobName(payload: QueueRequestEnvelope): string {
     const promptRef = payload.request.message?.promptRef?.trim();
+
     if (!promptRef) {
         return '';
     }

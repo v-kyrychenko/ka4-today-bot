@@ -19,7 +19,11 @@ export const clientsRepository = {
 export async function findAll(input: ClientListRequest) {
     const offset = input.page * input.size;
     const filter = eq(client.coach_id, input.coachId);
-    const [summary] = await getPostgresDb().select({total: count()}).from(client).where(filter);
+    const [summary] = await getPostgresDb()
+        .select({total: count()})
+        .from(client)
+        .where(filter);
+
     const rows = await getPostgresDb()
         .select()
         .from(client)
@@ -38,7 +42,10 @@ export async function findById(coachId: number, clientId: number) {
     const [row] = await getPostgresDb()
         .select()
         .from(client)
-        .where(and(eq(client.coach_id, coachId), eq(client.id, clientId)))
+        .where(and(
+            eq(client.coach_id, coachId),
+            eq(client.id, clientId),
+        ))
         .limit(1);
 
     if (!row) {
@@ -51,7 +58,8 @@ export async function findById(coachId: number, clientId: number) {
 export async function create(coachId: number, input: ClientCreateInput) {
     const [row] = await getPostgresDb()
         .insert(client)
-        .values(clientMapper.toCreateRow(input, coachId, new Date().toISOString()))
+        .values(clientMapper.toCreateRow(input, coachId, new Date()
+            .toISOString()))
         .returning();
 
     return clientMapper.toAppModel(row);
@@ -61,7 +69,10 @@ export async function update(coachId: number, clientId: number, input: ClientUpd
     const [row] = await getPostgresDb()
         .update(client)
         .set(clientMapper.toUpdateRow(input))
-        .where(and(eq(client.coach_id, coachId), eq(client.id, clientId)))
+        .where(and(
+            eq(client.coach_id, coachId),
+            eq(client.id, clientId),
+        ))
         .returning();
 
     if (!row) {

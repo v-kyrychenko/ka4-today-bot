@@ -12,7 +12,7 @@ import {build} from 'esbuild';
 // passed into the parser must be the client's own stored lang, not derived from the message text.
 test(
     'handleExerciseMessage() combines a parsed exercise with catalog candidates into a confirmation ' +
-        'proposal, using the client\'s stored lang, without writing an entry (AC-03/AC-05/AC-14)',
+        "proposal, using the client's stored lang, without writing an entry (AC-03/AC-05/AC-14)",
     async () => {
         const parsedExercise = {name: 'Bench press', reps: 10, sets: 4, weight: 60};
         const candidates = [
@@ -35,10 +35,14 @@ test(
         assert.equal(
             harness.calls.parseExerciseMessage[0].lang,
             'ua',
-            'expected the client\'s stored lang to be passed to the parser untouched (AC-14), ' +
+            "expected the client's stored lang to be passed to the parser untouched (AC-14), " +
                 `got: ${JSON.stringify(harness.calls.parseExerciseMessage[0])}`,
         );
-        assert.equal(harness.calls.addEntry.length, 0, 'expected no workoutLogRepository.addEntry() call before confirmation');
+        assert.equal(
+            harness.calls.addEntry.length,
+            0,
+            'expected no workoutLogRepository.addEntry() call before confirmation',
+        );
     },
 );
 
@@ -64,30 +68,39 @@ test(
         assert.ok(result, `expected a non-null result even with no catalog match, got: ${JSON.stringify(result)}`);
         assert.deepEqual(result.parsedExercise, parsedExercise);
         assert.deepEqual(result.candidates, [], 'expected an empty candidate list when the catalog has no match');
-        assert.equal(harness.calls.addEntry.length, 0, 'expected no workoutLogRepository.addEntry() call before confirmation');
+        assert.equal(
+            harness.calls.addEntry.length,
+            0,
+            'expected no workoutLogRepository.addEntry() call before confirmation',
+        );
     },
 );
 
 // T8/AC-07: an incomplete or multi-exercise message must produce the unclear reply and flag one
 // retry remaining, without ever calling the catalog matcher or writing an entry.
-test(
-    'handleExerciseMessage() flags one retry remaining for an unclear message and writes nothing (AC-07)',
-    async () => {
-        const harness = await loadWorkoutLoggingService({
-            parseResult: null,
-        });
+test('handleExerciseMessage() flags one retry remaining for an unclear message and writes nothing (AC-07)', async () => {
+    const harness = await loadWorkoutLoggingService({
+        parseResult: null,
+    });
 
-        const result = await harness.module.workoutLoggingService.handleExerciseMessage({
-            sessionId: 5,
-            message: 'did some stuff at the gym',
-            lang: 'en',
-        });
+    const result = await harness.module.workoutLoggingService.handleExerciseMessage({
+        sessionId: 5,
+        message: 'did some stuff at the gym',
+        lang: 'en',
+    });
 
-        assert.equal(result, null, `expected null for an unclear message, got: ${JSON.stringify(result)}`);
-        assert.equal(harness.calls.matchCandidates.length, 0, 'expected the catalog matcher never to run for an unclear message');
-        assert.equal(harness.calls.addEntry.length, 0, 'expected no workoutLogRepository.addEntry() call for an unclear message');
-    },
-);
+    assert.equal(result, null, `expected null for an unclear message, got: ${JSON.stringify(result)}`);
+    assert.equal(
+        harness.calls.matchCandidates.length,
+        0,
+        'expected the catalog matcher never to run for an unclear message',
+    );
+    assert.equal(
+        harness.calls.addEntry.length,
+        0,
+        'expected no workoutLogRepository.addEntry() call for an unclear message',
+    );
+});
 
 async function loadWorkoutLoggingService(options) {
     const calls = {parseExerciseMessage: [], matchCandidates: [], addEntry: []};
@@ -108,18 +121,21 @@ async function loadWorkoutLoggingService(options) {
             },
             async addEntry(input) {
                 calls.addEntry.push(input);
+
                 return {id: 1, ...input};
             },
         },
         workoutExerciseParser: {
             async parseExerciseMessage(input) {
                 calls.parseExerciseMessage.push(input);
+
                 return options.parseResult;
             },
         },
         workoutCandidateMatcher: {
             async matchCandidates(input) {
                 calls.matchCandidates.push(input);
+
                 return options.matchResult;
             },
         },
@@ -142,6 +158,7 @@ async function loadWorkoutLoggingService(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {module, calls};
     } finally {
         delete globalThis.__workoutLoggingServiceMocks;

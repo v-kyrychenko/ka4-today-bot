@@ -48,6 +48,7 @@ export function buildScheduledJobFifoMessageMetadata(
 ): SqsFifoMessageMetadata {
     const chatId = extractChatId(payload);
     const result = scheduledJobNameSchema.safeParse(jobName);
+
     if (!result.success) {
         throw new BadRequestError('Scheduled job name is mandatory for FIFO deduplication');
     }

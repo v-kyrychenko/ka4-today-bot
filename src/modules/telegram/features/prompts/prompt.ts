@@ -1,13 +1,16 @@
 import {z} from 'zod';
 import type {OpenAiConfig} from '#app/shared/types/openai.js';
 
-export const promptTranslationsSchema = z.record(z.string(), z.string().optional().catch(undefined)).catch({})
-    .transform(value => Object.fromEntries(
-        Object.entries(value).filter((entry): entry is [string, string] => entry[1] !== undefined),
-    ));
+export const promptTranslationsSchema = z.record(z.string(), z.string().optional().catch(undefined))
+    .catch({})
+    .transform((value) =>
+        Object.fromEntries(Object.entries(value)
+            .filter((entry): entry is [string, string] => entry[1] !== undefined)),
+    );
 
-export const promptVectorStoreIdsSchema = z.array(z.string().optional().catch(undefined)).catch([])
-    .transform(value => value.filter((item): item is string => item !== undefined));
+export const promptVectorStoreIdsSchema = z.array(z.string().optional().catch(undefined))
+    .catch([])
+    .transform((value) => value.filter((item): item is string => item !== undefined));
 
 export const promptTemperatureSchema = z.coerce.number().nullable().catch(null);
 

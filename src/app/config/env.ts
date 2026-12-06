@@ -21,6 +21,5 @@ export const botEnvironmentSchema = z.object({
 
 export type BotEnvironment = z.infer<typeof botEnvironmentSchema>;
 
-export const {
-    TELEGRAM_BOT_TOKEN, TELEGRAM_SECURITY_TOKEN, OPENAI_API_KEY, OPENAI_PROJECT_ID, MAIN_MESSAGE_QUEUE_URL,
-} = parseEnvironment(botEnvironmentSchema);
+export const {TELEGRAM_BOT_TOKEN, TELEGRAM_SECURITY_TOKEN, OPENAI_API_KEY, OPENAI_PROJECT_ID, MAIN_MESSAGE_QUEUE_URL} =
+    parseEnvironment(botEnvironmentSchema);

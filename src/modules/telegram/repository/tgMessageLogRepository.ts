@@ -16,11 +16,13 @@ export async function logSentMessage(input: TelegramSentMessageLogInput): Promis
 
     await getPostgresDb()
         .insert(tgMsg)
-        .values(telegramSentMessageLogMapper.toCreateRow(input, dictPromptId, new Date().toISOString()));
+        .values(telegramSentMessageLogMapper.toCreateRow(input, dictPromptId, new Date()
+            .toISOString()));
 }
 
 async function findDictPromptId(promptRef?: string | null): Promise<number | null> {
     const normalizedPromptRef = promptRef?.trim();
+
     if (!normalizedPromptRef) {
         return null;
     }

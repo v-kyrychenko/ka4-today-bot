@@ -47,9 +47,11 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
                 POSTGRES_DB: 'coach_test',
                 POSTGRES_USER: 'coach_test',
             };
+
             for (const key of botVariables) {
                 delete env[key];
             }
+
             const assertion = `
                 {
                 const assert = require('node:assert/strict');

@@ -8,35 +8,42 @@ import {build} from 'esbuild';
 
 test('showWorkoutActiveMenu replaces log_workout, preserves other commands, and localizes the description', async () => {
     const {service, telegram, errors} = await loadService({
-        commandResults: [[
-            {command: 'progress', description: 'Прогрес'},
-            {command: 'log_workout', description: 'Почати тренування'},
-            {command: 'measurements', description: 'Заміри'},
-        ]],
+        commandResults: [
+            [
+                {command: 'progress', description: 'Прогрес'},
+                {command: 'log_workout', description: 'Почати тренування'},
+                {command: 'measurements', description: 'Заміри'},
+            ],
+        ],
     });
 
     await service.showWorkoutActiveMenu({chatId: 42, lang: 'uk'});
 
     assert.deepEqual(telegram.getCalls, [{scope: {type: 'default'}, languageCode: 'uk'}]);
-    assert.deepEqual(telegram.setCalls, [{
-        commands: [
-            {command: 'progress', description: 'Прогрес'},
-            {command: 'end_workout', description: '✅ Завершити тренування'},
-            {command: 'measurements', description: 'Заміри'},
-        ],
-        scope: {type: 'chat', chat_id: 42},
-        languageCode: undefined,
-    }]);
+    assert.deepEqual(telegram.setCalls, [
+        {
+            commands: [
+                {command: 'progress', description: 'Прогрес'},
+                {command: 'end_workout', description: '✅ Завершити тренування'},
+                {command: 'measurements', description: 'Заміри'},
+            ],
+            scope: {type: 'chat', chat_id: 42},
+            languageCode: undefined,
+        },
+    ]);
     assert.equal(errors.length, 0);
 });
 
 test('showWorkoutActiveMenu falls back to default commands, appends end_workout, and removes duplicates', async () => {
     const {service, telegram} = await loadService({
-        commandResults: [[], [
-            {command: 'progress', description: 'Progress'},
-            {command: 'end_workout', description: 'Old description'},
-            {command: 'log_workout', description: 'Start workout'},
-        ]],
+        commandResults: [
+            [],
+            [
+                {command: 'progress', description: 'Progress'},
+                {command: 'end_workout', description: 'Old description'},
+                {command: 'log_workout', description: 'Start workout'},
+            ],
+        ],
     });
 
     await service.showWorkoutActiveMenu({chatId: 42, lang: 'en'});
@@ -79,6 +86,7 @@ async function loadService(options = {}) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {service: module.workoutCommandMenuService, telegram, errors};
     } finally {
         delete globalThis.__workoutCommandMenuMocks;
@@ -92,14 +100,20 @@ function createTelegramClient(options) {
 
     client.getMyCommands = async (scope, languageCode) => {
         client.getCalls.push({scope, languageCode});
+
         return commandResults.shift() ?? [];
     };
+
     client.setMyCommands = async (commands, scope, languageCode) => {
         client.setCalls.push({commands, scope, languageCode});
     };
+
     client.deleteMyCommands = async (scope, languageCode) => {
         client.deleteCalls.push({scope, languageCode});
-        if (options.failDelete) throw new Error('Telegram unavailable');
+
+        if (options.failDelete) {
+            throw new Error('Telegram unavailable');
+        }
     };
 
     return client;

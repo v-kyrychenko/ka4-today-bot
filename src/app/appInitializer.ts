@@ -7,6 +7,7 @@ export async function initializeApp(): Promise<void> {
     if (appInitializationPromise) {
         log('[app.init] Reusing in-flight app initialization');
         await appInitializationPromise;
+
         return;
     }
 
@@ -18,6 +19,7 @@ export async function initializeApp(): Promise<void> {
         .catch((error) => {
             appInitializationPromise = null;
             logError('[app.init] App initialization failed', error);
+
             throw error;
         });
 

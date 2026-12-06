@@ -35,6 +35,7 @@ export async function getUserScheduledForDay(
 
 export async function getOrCreateUser(chatId: number, message: TelegramMessage) {
     const existing = await findByChatId(chatId);
+
     if (existing) {
         return existing;
     }
@@ -49,6 +50,7 @@ export async function getOrCreateUser(chatId: number, message: TelegramMessage) 
     } catch (error) {
         if (isPostgresUniqueViolation(error)) {
             const user = await findByChatId(chatId);
+
             if (user) {
                 return user;
             }
@@ -61,35 +63,46 @@ export async function getOrCreateUser(chatId: number, message: TelegramMessage) 
 }
 
 export async function markInactive(chatId: number): Promise<boolean> {
-    return getPostgresDb().transaction(async (tx) => {
-        const [user] = await tx
-            .select({
-                chatId: tgUser.chat_id,
-                clientId: tgUser.client_id,
-                isActive: tgUser.is_active,
-            })
-            .from(tgUser)
-            .where(eq(tgUser.chat_id, chatId))
-            .limit(1);
+    return getPostgresDb()
+        .transaction(async (transaction) => {
+            const [user] = await transaction
+                .select({
+                    chatId: tgUser.chat_id,
+                    clientId: tgUser.client_id,
+                    isActive: tgUser.is_active,
+                })
+                .from(tgUser)
+                .where(eq(tgUser.chat_id, chatId))
+                .limit(1);
 
-        if (!user) {
-            return false;
-        }
+            if (!user) {
+                return false;
+            }
 
-        if (user.isActive) {
-            await tx.update(tgUser).set({is_active: false}).where(eq(tgUser.chat_id, chatId));
-        }
+            if (user.isActive) {
+                await transaction
+                    .update(tgUser)
+                    .set({is_active: false})
+                    .where(eq(tgUser.chat_id, chatId));
+            }
 
-        if (user.clientId != null) {
-            await tx.update(client).set({status: CLIENT_STATUS_INACTIVE}).where(eq(client.id, user.clientId));
-        }
+            if (user.clientId != null) {
+                await transaction
+                    .update(client)
+                    .set({status: CLIENT_STATUS_INACTIVE})
+                    .where(eq(client.id, user.clientId));
+            }
 
-        return true;
-    });
+            return true;
+        });
 }
 
 async function findByChatId(chatId: number) {
-    const [row] = await getPostgresDb().select().from(tgUser).where(eq(tgUser.chat_id, chatId)).limit(1);
+    const [row] = await getPostgresDb()
+        .select()
+        .from(tgUser)
+        .where(eq(tgUser.chat_id, chatId))
+        .limit(1);
 
     return row ? tgUserMapper.toAppModel(row) : null;
 }
@@ -98,7 +111,10 @@ async function findActiveByChatId(chatId: number) {
     const [row] = await getPostgresDb()
         .select()
         .from(tgUser)
-        .where(and(eq(tgUser.chat_id, chatId), eq(tgUser.is_active, true)))
+        .where(and(
+            eq(tgUser.chat_id, chatId),
+            eq(tgUser.is_active, true),
+        ))
         .limit(1);
 
     return row ? tgUserMapper.toAppModel(row) : null;

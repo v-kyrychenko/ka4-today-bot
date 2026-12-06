@@ -17,15 +17,16 @@ if (!functionName) {
 try {
     const raw = fs.readFileSync(envFile, 'utf-8');
 
-    const lines = raw
-        .split('\n')
+    const lines = raw.split('\n')
         .map((line) => line.trim())
         .filter((line) => line.length > 0 && !line.startsWith('#'));
 
     const envVars = Object.fromEntries(
         lines.map((line) => {
             const [key, ...val] = line.split('=');
-            return [key.trim(), val.join('=').trim()];
+
+            return [key.trim(), val.join('=')
+                .trim()];
         }),
     );
 

@@ -15,7 +15,10 @@ const candidates = [{exerciseId: 1, name: 'Bench Press', reps: 10, sets: 4, weig
 // processed -- true for confirm-candidate, confirm-own AND reject alike -- with the one named
 // exception being the AC-08 fallback after a second unparseable message in a row.
 test('QG-1: the entry-persist call is never made before a confirmation action, for confirm/keep-own/reject', async () => {
-    const {definition, service} = await loadConversation({parseResult: {outcome: 'parsed', exercise: parsedExercise}, matchResult: candidates});
+    const {definition, service} = await loadConversation({
+        parseResult: {outcome: 'parsed', exercise: parsedExercise},
+        matchResult: candidates,
+    });
     const initial = createState({sessionId: 5, clientId: 777});
 
     const proposal = await definition.steps.WAITING_INPUT.onText({
@@ -31,14 +34,33 @@ test('QG-1: the entry-persist call is never made before a confirmation action, f
         pending: {rawDescription: 'bench press 4x10 60kg', parsedExercise, candidates},
     });
 
-    await definition.steps.WAITING_CONFIRMATION.onCallback({callbackData: 'WORKOUT:REJECT', messageId: 1, user, state: pendingState});
+    await definition.steps.WAITING_CONFIRMATION.onCallback({
+        callbackData: 'WORKOUT:REJECT',
+        messageId: 1,
+        user,
+        state: pendingState,
+    });
     assert.equal(service.calls.addEntry.length, 0, 'expected no persist call on reject');
 
-    await definition.steps.WAITING_CONFIRMATION.onCallback({callbackData: 'WORKOUT:KEEP_OWN', messageId: 1, user, state: pendingState});
+    await definition.steps.WAITING_CONFIRMATION.onCallback({
+        callbackData: 'WORKOUT:KEEP_OWN',
+        messageId: 1,
+        user,
+        state: pendingState,
+    });
     assert.equal(service.calls.addEntry.length, 1, 'expected exactly one persist call after confirm-own is processed');
 
-    await definition.steps.WAITING_CONFIRMATION.onCallback({callbackData: 'WORKOUT:PICK:1', messageId: 1, user, state: pendingState});
-    assert.equal(service.calls.addEntry.length, 2, 'expected exactly one more persist call after confirm-candidate is processed');
+    await definition.steps.WAITING_CONFIRMATION.onCallback({
+        callbackData: 'WORKOUT:PICK:1',
+        messageId: 1,
+        user,
+        state: pendingState,
+    });
+    assert.equal(
+        service.calls.addEntry.length,
+        2,
+        'expected exactly one more persist call after confirm-candidate is processed',
+    );
 
     assert.ok(proposal.text, 'sanity: the proposal step did produce a response');
 });
@@ -51,7 +73,11 @@ test('QG-1 exception: the AC-08 fallback saves without any confirmation action',
 
     await definition.steps.WAITING_INPUT.onText({text: 'still unclear', user, state: retriedState});
 
-    assert.equal(service.calls.addEntry.length, 1, 'expected the AC-08 fallback to persist without a confirmation callback');
+    assert.equal(
+        service.calls.addEntry.length,
+        1,
+        'expected the AC-08 fallback to persist without a confirmation callback',
+    );
 });
 
 // sad.md §10 QG-3: a client never has more than one open logging session -- pre-emption and
@@ -64,7 +90,11 @@ test('QG-3: pre-emption always leaves at most one active conversation for the ch
     assert.equal(activeCount(repository, chatId), 1, 'expected exactly one active conversation after start');
 
     await engine.conversationEngine.preemptActiveConversation(chatId);
-    assert.equal(activeCount(repository, chatId), 0, 'expected zero active conversations after pre-emption -- never two');
+    assert.equal(
+        activeCount(repository, chatId),
+        0,
+        'expected zero active conversations after pre-emption -- never two',
+    );
 });
 
 test('QG-3: lazy expiry always leaves at most one active conversation for the chat', async () => {
@@ -75,7 +105,11 @@ test('QG-3: lazy expiry always leaves at most one active conversation for the ch
     repository.expireActiveState(chatId);
 
     await engine.conversationEngine.handleText({text: 'anything', user});
-    assert.equal(activeCount(repository, chatId), 0, 'expected zero active conversations once the TTL lapsed -- never two');
+    assert.equal(
+        activeCount(repository, chatId),
+        0,
+        'expected zero active conversations once the TTL lapsed -- never two',
+    );
 });
 
 // QG-3's cardinality invariant also holds at the generic engine boundary: startConversation
@@ -88,7 +122,11 @@ test('QG-3: the generic engine never allows two simultaneously active conversati
     await engine.conversationEngine.start({type: 'WORKOUT_LOGGING', user});
     await engine.conversationEngine.start({type: 'WORKOUT_LOGGING', user});
 
-    assert.equal(activeCount(repository, chatId), 1, 'expected the second start to replace, never add to, the active set');
+    assert.equal(
+        activeCount(repository, chatId),
+        1,
+        'expected the second start to replace, never add to, the active set',
+    );
 });
 
 function activeCount(repository, forChatId) {
@@ -113,6 +151,7 @@ async function loadConversation(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {definition: module.workoutLoggingConversation, service};
     } finally {
         delete globalThis.__workoutLoggingConversationMocks;
@@ -156,6 +195,7 @@ async function loadEngine() {
 
     try {
         const engineModule = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}-${Math.random()}`);
+
         return {conversationEngine: engineModule.conversationEngine, repository, hookCalls};
     } finally {
         await rm(outfile, {force: true});
@@ -169,10 +209,13 @@ function createWorkoutLoggingService(options) {
         calls,
         async handleExerciseMessage() {
             const result = options.parseResult ?? {outcome: 'unclear', exercise: null};
+
             if (result.outcome === 'unclear') {
                 return null;
             }
+
             const matchResult = options.matchResult ?? null;
+
             return {
                 parsedExercise: result.exercise,
                 candidates: matchResult ?? [],
@@ -182,12 +225,15 @@ function createWorkoutLoggingService(options) {
             if (input.action === 'reject') {
                 return {outcome: 'retry'};
             }
+
             const dictExerciseId = input.action === 'confirm-candidate' ? (input.candidateExerciseId ?? null) : null;
             calls.addEntry.push({sessionId: input.sessionId, dictExerciseId});
+
             return {outcome: dictExerciseId != null ? 'saved-linked' : 'saved-unlinked'};
         },
         async saveUnconfirmedEntry(input) {
             calls.addEntry.push({sessionId: input.sessionId, dictExerciseId: null});
+
             return {outcome: 'saved-unconfirmed'};
         },
         async endSession() {
@@ -264,8 +310,7 @@ function createFakeConversationStateRepository() {
     return {
         states,
         async startConversation(input) {
-            states
-                .filter((item) => item.chat_id === input.chatId && item.is_active)
+            states.filter((item) => item.chat_id === input.chatId && item.is_active)
                 .forEach((item) => {
                     item.is_active = false;
                     item.current_step = 'REPLACED';
@@ -279,37 +324,54 @@ function createFakeConversationStateRepository() {
                 data: input.data ?? {},
                 last_bot_msg_id: null,
                 is_active: true,
-                expires_at: new Date(Date.now() + (input.ttlMinutes ?? 30) * 60 * 1000).toISOString(),
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
+                expires_at: new Date(Date.now() + (input.ttlMinutes ?? 30) * 60 * 1000)
+                    .toISOString(),
+                created_at: new Date()
+                    .toISOString(),
+                updated_at: new Date()
+                    .toISOString(),
             };
             states.push(state);
+
             return state;
         },
         async findRawActiveByChatId(inputChatId) {
             return states.find((item) => item.chat_id === inputChatId && item.is_active) ?? null;
         },
         isConversationExpired(row) {
-            return new Date(row.expires_at).getTime() <= Date.now();
+            return new Date(row.expires_at)
+                .getTime() <= Date.now();
         },
         async deactivateConversation(input) {
             const state = states.find((item) => item.id === input.id && item.is_active);
-            if (!state) return null;
+
+            if (!state) {
+                return null;
+            }
+
             state.is_active = false;
             state.current_step = input.finalStep;
+
             return state;
         },
         async deactivateActiveByChatId(inputChatId, finalStep = 'CANCELLED') {
             const state = states.find((item) => item.chat_id === inputChatId && item.is_active);
-            if (!state) return null;
+
+            if (!state) {
+                return null;
+            }
+
             state.is_active = false;
             state.current_step = finalStep;
+
             return state;
         },
         expireActiveState(inputChatId) {
             const state = states.find((item) => item.chat_id === inputChatId && item.is_active);
+
             if (state) {
-                state.expires_at = new Date(Date.now() - 1000).toISOString();
+                state.expires_at = new Date(Date.now() - 1000)
+                    .toISOString();
             }
         },
     };
@@ -324,8 +386,11 @@ function createState(data, currentStep = 'WAITING_INPUT') {
         data,
         last_bot_msg_id: null,
         is_active: true,
-        expires_at: new Date(Date.now() + 120 * 60 * 1000).toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 120 * 60 * 1000)
+            .toISOString(),
+        created_at: new Date()
+            .toISOString(),
+        updated_at: new Date()
+            .toISOString(),
     };
 }

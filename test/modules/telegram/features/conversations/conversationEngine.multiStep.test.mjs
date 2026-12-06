@@ -142,8 +142,7 @@ function createConversationRepository() {
         activeState: () => states.find((item) => item.chat_id === chatId && item.is_active) ?? null,
         lastState: () => states[states.length - 1] ?? null,
         async startConversation(input) {
-            states
-                .filter((item) => item.chat_id === input.chatId && item.is_active)
+            states.filter((item) => item.chat_id === input.chatId && item.is_active)
                 .forEach((item) => {
                     item.is_active = false;
                     item.current_step = 'REPLACED';
@@ -157,22 +156,28 @@ function createConversationRepository() {
                 data: input.data ?? {},
                 last_bot_msg_id: input.lastBotMsgId ?? null,
                 is_active: true,
-                expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
+                expires_at: new Date(Date.now() + 30 * 60 * 1000)
+                    .toISOString(),
+                created_at: new Date()
+                    .toISOString(),
+                updated_at: new Date()
+                    .toISOString(),
             };
 
             states.push(state);
+
             return state;
         },
         async findRawActiveByChatId(inputChatId) {
             return states.find((item) => item.chat_id === inputChatId && item.is_active) ?? null;
         },
         isConversationExpired(state) {
-            return new Date(state.expires_at).getTime() <= Date.now();
+            return new Date(state.expires_at)
+                .getTime() <= Date.now();
         },
         async updateConversation(input) {
             const state = states.find((item) => item.id === input.id && item.is_active);
+
             if (!state) {
                 return null;
             }
@@ -180,34 +185,42 @@ function createConversationRepository() {
             state.current_step = input.currentStep ?? state.current_step;
             state.data = input.data ?? state.data;
             state.last_bot_msg_id = input.lastBotMsgId ?? state.last_bot_msg_id;
+
             if (input.ttlMinutes != null) {
-                state.expires_at = new Date(Date.now() + input.ttlMinutes * 60 * 1000).toISOString();
+                state.expires_at = new Date(Date.now() + input.ttlMinutes * 60 * 1000)
+                    .toISOString();
             }
-            state.updated_at = new Date().toISOString();
+
+            state.updated_at = new Date()
+                .toISOString();
 
             return state;
         },
         async deactivateConversation(input) {
             const state = states.find((item) => item.id === input.id && item.is_active);
+
             if (!state) {
                 return null;
             }
 
             state.is_active = false;
             state.current_step = input.finalStep;
-            state.updated_at = new Date().toISOString();
+            state.updated_at = new Date()
+                .toISOString();
 
             return state;
         },
         async deactivateActiveByChatId(inputChatId, finalStep = 'CANCELLED') {
             const state = states.find((item) => item.chat_id === inputChatId && item.is_active);
+
             if (!state) {
                 return null;
             }
 
             state.is_active = false;
             state.current_step = finalStep;
-            state.updated_at = new Date().toISOString();
+            state.updated_at = new Date()
+                .toISOString();
 
             return state;
         },

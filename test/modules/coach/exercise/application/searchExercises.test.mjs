@@ -87,6 +87,7 @@ async function loadSearchExercises(options) {
 
     try {
         const module = await import(`${pathToFileURL(outfile).href}?cache=${Date.now()}`);
+
         return {searchExercises: module.searchExercises};
     } finally {
         delete globalThis.__searchExercisesMocks;

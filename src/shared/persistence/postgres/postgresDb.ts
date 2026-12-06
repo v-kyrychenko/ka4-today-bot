@@ -42,12 +42,14 @@ let postgresDbInitPromise: Promise<void> | null = null;
 export async function initializePostgresDb(): Promise<void> {
     if (postgresDb) {
         log('[postgres.init] PostgreSQL already initialized');
+
         return;
     }
 
     if (postgresDbInitPromise) {
         log('[postgres.init] Waiting for in-flight PostgreSQL initialization');
         await postgresDbInitPromise;
+
         return;
     }
 
@@ -60,6 +62,7 @@ export async function initializePostgresDb(): Promise<void> {
         .catch((error) => {
             postgresDbInitPromise = null;
             logError('[postgres.init] PostgreSQL initialization failed', error);
+
             throw error;
         });
 

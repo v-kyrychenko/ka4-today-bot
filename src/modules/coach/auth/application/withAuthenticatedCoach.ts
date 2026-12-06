@@ -16,6 +16,7 @@ export function withAuthenticatedCoach(action: AuthenticatedCoachAction): ApiAct
     return async (event) => {
         const subject = getAuthenticatedSubject(event);
         const coach = await coachRepository.findBySubject(subject);
+
         if (!coach) {
             throw new HttpApiError(403, 'COACH_NOT_FOUND', 'No coach is linked to this user');
         }

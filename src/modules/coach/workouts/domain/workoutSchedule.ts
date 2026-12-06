@@ -9,10 +9,12 @@ export const workoutScheduleInputSchema = z.strictObject({
 
 export type WorkoutScheduleInput = z.infer<typeof workoutScheduleInputSchema>;
 
-export const workoutSchedulesInputSchema = z.array(workoutScheduleInputSchema).max(7).refine(
-    (schedules) => new Set(schedules.map((schedule) => schedule.dayOfWeek)).size === schedules.length,
-    'Each weekday must appear only once',
-);
+export const workoutSchedulesInputSchema = z.array(workoutScheduleInputSchema)
+    .max(7)
+    .refine(
+        (schedules) => new Set(schedules.map((schedule) => schedule.dayOfWeek)).size === schedules.length,
+        'Each weekday must appear only once',
+    );
 
 export const workoutScheduleSchema = workoutScheduleInputSchema.extend({
     id: z.number().int().positive(),

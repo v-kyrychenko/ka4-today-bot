@@ -29,21 +29,15 @@ interface HandleFetchParams {
     errorTarget: string;
 }
 
-export async function httpRequest<TResponse, TBody = unknown>({
-    method = 'GET',
-    path,
-    endpointUrl = '',
-    logUrl,
-    headers = {},
-    body = null,
-    label = 'HTTP',
-    errorClass = Error,
-    hideResponse = true,
-}: HttpRequestParams<TBody>): Promise<TResponse> {
-    const fullUrl = endpointUrl ? `${endpointUrl}${path}` : path;
-    const safeLogUrl = logUrl ?? fullUrl;
-    const errorTarget = logUrl ?? path;
-    const {requestInit, printableBody} = buildRequest(method, headers, body);
+export async function httpRequest<TResponse, TBody = unknown>(request: HttpRequestParams<TBody>): Promise<TResponse> {
+    const method = request.method === undefined ? 'GET' : request.method;
+    const label = request.label === undefined ? 'HTTP' : request.label;
+    const errorClass = request.errorClass === undefined ? Error : request.errorClass;
+    const hideResponse = request.hideResponse === undefined ? true : request.hideResponse;
+    const fullUrl = request.endpointUrl ? `${request.endpointUrl}${request.path}` : request.path;
+    const safeLogUrl = request.logUrl ?? fullUrl;
+    const errorTarget = request.logUrl ?? request.path;
+    const {requestInit, printableBody} = buildRequest(method, request.headers, request.body);
 
     log(`### ${label}:start: ${method} request to url = ${safeLogUrl}, body = ${printableBody}`);
     const start = Date.now();
@@ -58,7 +52,7 @@ export async function httpRequest<TResponse, TBody = unknown>({
             hideResponse,
             errorClass,
             start,
-            path,
+            path: request.path,
             errorTarget,
         });
     } catch (error) {
@@ -68,41 +62,36 @@ export async function httpRequest<TResponse, TBody = unknown>({
 
         const duration = Date.now() - start;
         const errorMessage = error instanceof Error ? error.message : String(error);
-        const normalized = errorMessage.replace(/\s+/g, ' ').trim();
+        const normalized = errorMessage.replace(/\s+/g, ' ')
+            .trim();
         logError(`### ${label}:stop: low-level error: ${method} response from url = ${safeLogUrl},
          status = n/a, time = ${duration} ms, response = ${normalized}`);
+
         throw new errorClass(`Failed ${label} request to ${errorTarget}: ${normalized}`);
     }
 }
 
-async function handleFetch<TResponse>({
-    fullUrl,
-    logUrl,
-    requestInit,
-    method,
-    label,
-    hideResponse,
-    errorClass,
-    start,
-    errorTarget,
-}: HandleFetchParams): Promise<TResponse> {
-    const response = await fetch(fullUrl, requestInit);
-    const duration = Date.now() - start;
+async function handleFetch<TResponse>(request: HandleFetchParams): Promise<TResponse> {
+    const response = await fetch(request.fullUrl, request.requestInit);
+    const duration = Date.now() - request.start;
 
     const responseBody = (await response.json()) as TResponse;
-    const rawText = JSON.stringify(responseBody).replace(/\s+/g, ' ');
-    const logResponse = hideResponse ? '#hidden' : truncate(rawText);
+    const rawText = JSON.stringify(responseBody)
+        .replace(/\s+/g, ' ');
+    const logResponse = request.hideResponse ? '#hidden' : truncate(rawText);
 
     if (!response.ok) {
-        logError(`### ${label}:stop: api-level error: ${method} response from url = ${logUrl},
+        logError(`### ${request.label}:stop: api-level error: ${request.method} response from url = ${request.logUrl},
         status = ${response.status}, time = ${duration} ms, response = ${rawText}`);
-        const err = new errorClass(`Failed ${label} request to ${errorTarget}: ${rawText}`);
-        err.status = response.status;
-        throw err;
+        const error = new request.errorClass(`Failed ${request.label} request to ${request.errorTarget}: ${rawText}`);
+        error.status = response.status;
+
+        throw error;
     }
 
-    log(`### ${label}:stop: ${method} response from url = ${logUrl},
+    log(`### ${request.label}:stop: ${request.method} response from url = ${request.logUrl},
     status = ${response.status}, time = ${duration} ms, response = ${logResponse}`);
+
     return responseBody;
 }
 

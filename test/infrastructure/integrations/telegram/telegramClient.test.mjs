@@ -16,6 +16,7 @@ test('telegram client routes all methods through httpRequest with masked logUrl'
         calls,
         async httpRequest(params) {
             calls.push(params);
+
             return {ok: true};
         },
     };
@@ -23,10 +24,10 @@ test('telegram client routes all methods through httpRequest with masked logUrl'
     await module.answerCallbackQuery('callback-id');
     await module.editMessageReplyMarkup(7, 1001);
     await module.getMyCommands({type: 'default'}, 'uk');
-    await module.setMyCommands(
-        [{command: 'end_workout', description: '✅ Завершити тренування'}],
-        {type: 'chat', chat_id: 7},
-    );
+    await module.setMyCommands([{command: 'end_workout', description: '✅ Завершити тренування'}], {
+        type: 'chat',
+        chat_id: 7,
+    });
     await module.deleteMyCommands({type: 'chat', chat_id: 7});
     await module.sendMessage(7, 'hello');
     await module.sendPhoto(7, 'https://example.com/photo.jpg', 'caption');
@@ -103,6 +104,7 @@ test('sendMediaGroup gives each item its own caption when provided', async () =>
         calls,
         async httpRequest(params) {
             calls.push(params);
+
             return {ok: true};
         },
     };
@@ -142,6 +144,7 @@ test('telegram client logs and errors never expose the real bot token', async ()
             assert.equal(error.name, 'TelegramError');
             assert.doesNotMatch(error.message, new RegExp(TELEGRAM_BOT_TOKEN, 'g'));
             assert.match(error.message, /https:\/\/api\.telegram\.org\/\*\*\*\*\/sendPhoto/);
+
             return true;
         },
     );

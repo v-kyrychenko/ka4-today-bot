@@ -37,10 +37,9 @@ export const clientCreateSchema = z.strictObject({
     fitnessLevel: z.enum(ClientFitnessLevel).nullable().optional(),
 });
 
-export const clientUpdateSchema = clientCreateSchema.partial().refine(
-    input => Object.keys(input).length > 0,
-    {message: 'Request body must include at least one updatable field'},
-);
+export const clientUpdateSchema = clientCreateSchema.partial().refine((input) => Object.keys(input).length > 0, {
+    message: 'Request body must include at least one updatable field',
+});
 
 export type ClientCreateInput = z.infer<typeof clientCreateSchema>;
 export type ClientUpdateInput = z.infer<typeof clientUpdateSchema>;

@@ -44,10 +44,12 @@ export function toCreateRow(chatId: number, profile?: TelegramUserProfile): TgUs
 
 function normalizeUsername(chatId: number, username?: string): string {
     const normalized = username?.trim();
+
     return normalized || `chat_${chatId}`;
 }
 
 function normalizeLang(lang?: string): string {
     const normalized = lang?.trim();
+
     return normalized || DEFAULT_LANG;
 }

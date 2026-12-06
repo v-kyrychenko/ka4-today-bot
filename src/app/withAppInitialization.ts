@@ -7,6 +7,7 @@ export function withAppInitialization<TArgs extends unknown[], TResult>(
 ): AppHandler<TArgs, TResult> {
     return async (...args: TArgs): Promise<TResult> => {
         await initializeApp();
+
         return handler(...args);
     };
 }
