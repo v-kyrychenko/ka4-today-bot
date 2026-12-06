@@ -6,7 +6,7 @@ export const POLLING = {
     DELAY_MS: 1000,
 } as const;
 
-export const DEFAULT_LANG = 'ua';
+export const DEFAULT_LANG = 'uk';
 export const EMPTY_VIEW_VALUE = '--';
 
 export const APP_TIMEZONE = 'Europe/Kyiv';

@@ -38,6 +38,7 @@ const CONFIRM_CANDIDATE_PREFIX = 'WORKOUT:PICK:';
 const KEEP_OWN_CALLBACK = 'WORKOUT:KEEP_OWN';
 const REJECT_CALLBACK = 'WORKOUT:REJECT';
 
+/** @deprecated Legacy Telegram workout logging; retained for compatibility. New workout work belongs to coach. */
 export const workoutLoggingConversation: ConversationDefinition = {
     type: CONVERSATION_TYPE_WORKOUT_LOGGING,
     initialStep: CONVERSATION_STEP_WAITING_INPUT,

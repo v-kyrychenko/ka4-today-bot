@@ -23,10 +23,11 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
             message: "Path param 'id' must be a positive integer",
         },
         {
-            name: 'plural exercise route reaches query validation',
+            name: 'exercise route requires authentication before query validation',
             entry: 'src/modules/coach/exercise/api/index.ts',
-            event: {requestContext: {routeKey: 'GET /exercises'}},
-            message: "Query param 'q' is required",
+            event: {requestContext: {routeKey: 'GET /v1/exercises'}},
+            status: 401,
+            message: 'An access token is required',
         },
     ];
 
@@ -51,12 +52,14 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
             for (const key of botVariables) {
                 delete env[key];
             }
+            delete env.AWS_SAM_LOCAL;
+            delete env.LOCAL_AUTH_SUB;
 
             const assertion = `
                 {
                 const assert = require('node:assert/strict');
                 module.exports.handler(${JSON.stringify(scenario.event)}).then((response) => {
-                    assert.equal(response.statusCode, 400);
+                    assert.equal(response.statusCode, ${scenario.status ?? 400});
                     assert.equal(JSON.parse(response.body).message, ${JSON.stringify(scenario.message)});
                 }).catch((error) => { console.error(error); process.exitCode = 1; });
                 }

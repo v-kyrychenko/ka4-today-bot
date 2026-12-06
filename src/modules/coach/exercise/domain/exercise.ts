@@ -2,8 +2,27 @@ import {z} from 'zod';
 import {PAGINATION_DEFAULT_LIMIT, PAGINATION_DEFAULT_PAGE, PAGINATION_MAX_LIMIT} from '#app/app/config/constants.js';
 import {integerQuerySchema} from '#app/shared/http/apiModels.js';
 
+export const localizedExerciseNameSchema = z.object({
+    en: z.string().trim().min(1),
+    uk: z.string().trim().min(1).optional(),
+});
+
+const instructionStepsSchema = z.union([
+    z.array(z.string()),
+    z.string().transform((text) => text.split(/\r?\n/).map((step) => step.trim()).filter(Boolean)),
+]);
+
+export const localizedExerciseInstructionsSchema = z.object({
+    en: instructionStepsSchema,
+    uk: instructionStepsSchema.optional(),
+});
+
+export type LocalizedExerciseName = z.infer<typeof localizedExerciseNameSchema>;
+export type LocalizedExerciseInstructions = z.infer<typeof localizedExerciseInstructionsSchema>;
+
 export const exerciseSearchQuerySchema = z.object({
     q: z.string({error: "Query param 'q' is required"}).trim().min(1, {error: "Query param 'q' is required"}),
+    lang: z.enum(['en', 'uk', 'ua']).optional(),
     page: integerQuerySchema({
         defaultValue: PAGINATION_DEFAULT_PAGE,
         min: 1,

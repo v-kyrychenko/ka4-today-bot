@@ -6,7 +6,7 @@ export async function searchExercises(input: ExerciseSearchRequest): Promise<Exe
     const result = await exerciseRepository.search(input);
 
     return {
-        items: result.items.map(exerciseMapper.toAppModel),
+        items: result.items.map((row) => exerciseMapper.toAppModel(row, input.lang)),
         total: result.total,
     };
 }
