@@ -12,7 +12,19 @@ newlines at the persistence boundary; translated instruction arrays are also acc
 Search combines `simple` bilingual full-text tokens, English stemming, substring matches, and trigram similarity.
 Exact-name and prefix ranking compares each translation separately. Query normalization preserves Ukrainian letters
 and normalizes case, whitespace, and apostrophe variants. Ukrainian stemming, transliteration, and synonym aliases
-are outside this change. Match quality depends on the stored translations; existing placeholder translations are retained.
+are outside this change. Match quality depends on the stored translations. Migration 02 replaces placeholder names with
+researched Ukrainian exercise terminology; existing instruction translations are retained.
+
+## Ukrainian exercise names
+
+After migration 01, apply `migrations/02_uk_exercise_names.up.sql` to localize the catalog's Ukrainian names.
+It reviews all 873 exercises and changes 849 names, preserving English names and all other exercise content.
+See [terminology and research](terminology.md) for examples, sources, variant distinctions, and rollback instructions.
+
+```sh
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f docs/features/exercise-localization/migrations/02_uk_exercise_names.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f docs/features/exercise-localization/migrations/02_uk_exercise_names.verify.sql
+```
 
 ## Applying the SQL
 
