@@ -1,12 +1,15 @@
 # Coach exercise localization
 
+The [coach-owned catalog migration](../coach-exercises/README.md) switches the coach endpoint to `coach_exercise`
+while reusing this bilingual search behavior. Dictionary search remains available to Telegram.
+
 Authenticated coach `GET /v1/exercises` matches English and Ukrainian names regardless of display language. The endpoint accepts
-`q`, one-based `page`, `limit`, and optional `lang=en|uk|ua`. The `ua` request alias selects Ukrainian; stored content uses `uk`.
+`q`, zero-based `page`, `size`, and optional `lang=en|uk|ua`. The `ua` request alias selects Ukrainian; stored content uses `uk`.
 Omitting `lang` uses the shared `DEFAULT_LANG = 'uk'`. Missing Ukrainian content falls back to English.
 
-Example query: `?q=bench%20press&lang=uk&page=1&limit=3`. Responses retain the existing
-`{items, pagination: {page, limit, total}}` contract, with string names and instruction arrays in the selected language.
-`total` is the full match count, including when the requested page is empty. Localized instruction strings are split on
+Example query: `?q=bench%20press&lang=uk&page=0&size=3`. Responses return a raw JSON array,
+with string names and instruction arrays in the selected language. `X-Total-Count` is the full match count,
+including when the requested page is empty. Localized instruction strings are split on
 newlines at the persistence boundary; translated instruction arrays are also accepted.
 
 Search combines `simple` bilingual full-text tokens, English stemming, substring matches, and trigram similarity.

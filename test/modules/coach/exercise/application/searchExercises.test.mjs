@@ -14,7 +14,7 @@ test('searchExercises maps repository rows to ExerciseItem and normalizes the js
         },
     });
 
-    const result = await searchExercises({q: 'bench press', page: 1, limit: 3});
+    const result = await searchExercises({coachId: 42, q: 'bench press', page: 0, size: 3});
 
     assert.equal(result.items[0].id, 1);
     assert.equal(result.items[0].name, 'Bench Press');
@@ -26,7 +26,7 @@ test('searchExercises falls back to English when Ukrainian content is missing', 
         searchResult: {items: [rankedRow(1, 'Bench Press', {instructions: {en: ['Push']}})], total: 1},
     });
 
-    const result = await searchExercises({q: 'bench press', lang: 'uk', page: 1, limit: 3});
+    const result = await searchExercises({coachId: 42, q: 'bench press', lang: 'uk', page: 0, size: 3});
 
     assert.equal(result.items[0].name, 'Bench Press');
     assert.deepEqual(result.items[0].instructions, ['Push']);
@@ -44,17 +44,17 @@ test('searchExercises displays Ukrainian for either Ukrainian locale code regard
     });
 
     for (const lang of ['uk', 'ua']) {
-        const result = await searchExercises({q: 'bench press', lang, page: 1, limit: 3});
+        const result = await searchExercises({coachId: 42, q: 'bench press', lang, page: 0, size: 3});
 
         assert.equal(result.items[0].name, 'Жим лежачи');
         assert.deepEqual(result.items[0].instructions, ['Виконайте жим']);
     }
 
-    const defaultLanguage = await searchExercises({q: 'bench press', page: 1, limit: 3});
+    const defaultLanguage = await searchExercises({coachId: 42, q: 'bench press', page: 0, size: 3});
     assert.equal(defaultLanguage.items[0].name, 'Жим лежачи');
     assert.deepEqual(defaultLanguage.items[0].instructions, ['Виконайте жим']);
 
-    const english = await searchExercises({q: 'жим', lang: 'en', page: 1, limit: 3});
+    const english = await searchExercises({coachId: 42, q: 'жим', lang: 'en', page: 0, size: 3});
 
     assert.equal(english.items[0].name, 'Bench Press');
     assert.deepEqual(english.items[0].instructions, ['Push']);
@@ -65,18 +65,40 @@ test('searchExercises does not leak the ranking columns onto the returned items'
         searchResult: {items: [rankedRow(1, 'Bench Press', {score: 412, coreInName: 1, nameInQuery: 1})], total: 1},
     });
 
-    const result = await searchExercises({q: 'bench press', page: 1, limit: 3});
+    const result = await searchExercises({coachId: 42, q: 'bench press', page: 0, size: 3});
 
     assert.equal('score' in result.items[0], false);
     assert.equal('coreInName' in result.items[0], false);
     assert.equal('nameInQuery' in result.items[0], false);
+    assert.equal('key' in result.items[0], false);
+    assert.equal('coach_id' in result.items[0], false);
+});
+
+test('searchExercises maps custom exercise references and nullable media', async () => {
+    const {searchExercises} = await loadSearchExercises({
+        searchResult: {items: [rankedRow(7, 'Custom Press', {
+            images: null,
+            secondary_muscles: null,
+            equipment: null,
+        })], total: 1},
+    });
+
+    const result = await searchExercises({coachId: 42, q: 'press', page: 0, size: 3});
+
+    assert.equal(result.items[0].systemExerciseId, null);
+    assert.equal(result.items[0].videoUrl, null);
+    assert.equal(result.items[0].equipment, null);
+    assert.deepEqual(result.items[0].images, []);
+    assert.deepEqual(result.items[0].secondaryMuscles, []);
 });
 
 function rankedRow(id, name, overrides = {}) {
     return {
         id,
         name: {en: name},
-        key: `key-${id}`,
+        system_exercise_id: null,
+        coach_id: 42,
+        video_url: null,
         level: 'beginner',
         category: 'strength',
         force: 'push',
@@ -96,7 +118,8 @@ function rankedRow(id, name, overrides = {}) {
 async function loadSearchExercises(options) {
     globalThis.__searchExercisesMocks = {
         exerciseRepository: {
-            async search() {
+            async searchForCoach(input) {
+                assert.equal(input.coachId, 42);
                 return options.searchResult;
             },
         },

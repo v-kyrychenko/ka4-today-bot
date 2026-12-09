@@ -28,6 +28,7 @@ export const dictExercise = pgTable('dict_exercise', {
         .notNull(),
     images: jsonb('images')
         .notNull(),
+    videoUrl: text('video_url'),
     searchText: text('search_text')
         .notNull(),
     searchVector: tsvector('search_vector')

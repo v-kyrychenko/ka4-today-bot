@@ -33,15 +33,19 @@ test('path ID validation preserves missing/invalid errors and converts valid str
     }
 });
 
-test('exercise search retains its independent one-based page/limit contract', () => {
-    assert.deepEqual(exerciseSearchQuerySchema.parse({q: ' bench '}), {q: 'bench', page: 1, limit: 20});
-    assert.deepEqual(exerciseSearchQuerySchema.parse({q: 'bench', page: '2', limit: '3'}), {
+test('exercise search uses shared zero-based page/size pagination', () => {
+    assert.deepEqual(exerciseSearchQuerySchema.parse({q: ' bench '}), {q: 'bench', page: 0, size: 20});
+    assert.deepEqual(exerciseSearchQuerySchema.parse({q: 'bench', page: '2', size: '3'}), {
         q: 'bench',
         page: 2,
-        limit: 3,
+        size: 3,
+    });
+    assert.deepEqual(exerciseSearchQuerySchema.parse({q: 'bench', page: '0', size: '100'}), {
+        q: 'bench', page: 0, size: 100,
     });
 
-    for (const query of [{}, {q: ' '}, {q: 'bench', page: '0'}, {q: 'bench', limit: '101'}]) {
+    for (const query of [{}, {q: ' '}, {q: 'bench', page: '-1'}, {q: 'bench', size: '101'},
+        {q: 'bench', size: '0'}, {q: 'bench', page: '0.5'}]) {
         assert.equal(exerciseSearchQuerySchema.safeParse(query).success, false);
     }
 });

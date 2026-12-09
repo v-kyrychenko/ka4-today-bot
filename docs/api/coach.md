@@ -11,21 +11,21 @@ The disabled Telegram Mini App is not included.
 
 ## GET /v1/exercises
 
-`GET /v1/exercises` searches the shared exercise catalog and requires a Cognito access token linked to a coach,
+`GET /v1/exercises` searches the authenticated coach's exercise catalog and requires a Cognito access token linked to a coach,
 using the same Gateway authorizer and `withAuthenticatedCoach` guard as the workout routes. It returns `401`
 for missing/invalid authentication and `403` when the authenticated subject has no linked coach.
-The catalog is shared across coaches; caller-supplied coach IDs do not grant access.
+Results are restricted to that coach's `coach_exercise` rows; caller-supplied coach IDs cannot override ownership.
 
-Query parameters are `q` (required, nonblank), one-based `page` (default `1`), `limit` (default `20`, max `100`),
+Query parameters are `q` (required, nonblank), zero-based `page` (default `0`), `size` (default `20`, max `100`),
 and optional `lang=en|uk|ua`. Search matches both English and Ukrainian names independently of display language.
-Responses default to Ukrainian through `DEFAULT_LANG`, with English fallback, and retain
-`{items, pagination: {page, limit, total}}`. See [exercise localization](../features/exercise-localization/README.md)
-for the required SQL migration.
+Responses default to Ukrainian through `DEFAULT_LANG`, with English fallback. The body is a raw exercise array;
+`X-Total-Count` contains the full matching count, including for empty pages. Results include `systemExerciseId`
+and `videoUrl`. See [coach exercise catalogs](../features/coach-exercises/README.md) for the SQL migration.
 
 For SAM local, run the coach API with `LOCAL_AUTH_SUB` linked to a coach in `.env`, then request:
 
 ```bash
-curl -i --get --data-urlencode 'q=жим' 'http://127.0.0.1:3000/v1/exercises'
+curl -i --get --data-urlencode 'q=жим' 'http://127.0.0.1:3000/v1/exercises?page=0&size=20'
 ```
 
 Restart `npm run local-api -- HttpApiClients` after adding the route or changing `.env` so SAM rebuilds the template

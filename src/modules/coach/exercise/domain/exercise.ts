@@ -1,6 +1,5 @@
 import {z} from 'zod';
-import {PAGINATION_DEFAULT_LIMIT, PAGINATION_DEFAULT_PAGE, PAGINATION_MAX_LIMIT} from '#app/app/config/constants.js';
-import {integerQuerySchema} from '#app/shared/http/apiModels.js';
+import {paginationQuerySchema} from '#app/shared/pagination/pageRequest.js';
 
 export const localizedExerciseNameSchema = z.object({
     en: z.string().trim().min(1),
@@ -20,21 +19,9 @@ export const localizedExerciseInstructionsSchema = z.object({
 export type LocalizedExerciseName = z.infer<typeof localizedExerciseNameSchema>;
 export type LocalizedExerciseInstructions = z.infer<typeof localizedExerciseInstructionsSchema>;
 
-export const exerciseSearchQuerySchema = z.object({
+export const exerciseSearchQuerySchema = paginationQuerySchema.extend({
     q: z.string({error: "Query param 'q' is required"}).trim().min(1, {error: "Query param 'q' is required"}),
     lang: z.enum(['en', 'uk', 'ua']).optional(),
-    page: integerQuerySchema({
-        defaultValue: PAGINATION_DEFAULT_PAGE,
-        min: 1,
-        max: Number.MAX_SAFE_INTEGER,
-        name: 'page',
-    }),
-    limit: integerQuerySchema({
-        defaultValue: PAGINATION_DEFAULT_LIMIT,
-        min: 1,
-        max: PAGINATION_MAX_LIMIT,
-        name: 'limit',
-    }),
 });
 
 export class ExerciseItem {
@@ -62,7 +49,21 @@ export class ExerciseItem {
 
 export type ExerciseSearchRequest = z.infer<typeof exerciseSearchQuerySchema>;
 
+export interface DictionaryExerciseSearchRequest extends Pick<ExerciseSearchRequest, 'q' | 'lang'> {
+    readonly page: number;
+    readonly limit: number;
+}
+
+export interface CoachExerciseSearchRequest extends ExerciseSearchRequest {
+    readonly coachId: number;
+}
+
+export interface CoachExerciseItem extends Omit<ExerciseItem, 'key'> {
+    readonly systemExerciseId: number | null;
+    readonly videoUrl: string | null;
+}
+
 export interface ExerciseSearchResult {
-    items: ExerciseItem[];
-    total: number | null;
+    items: CoachExerciseItem[];
+    total: number;
 }
