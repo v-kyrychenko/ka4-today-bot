@@ -92,6 +92,41 @@ test('search() retrieves the total for an empty page beyond the last result', as
     assert.deepEqual(dialect.sqlToQuery(db.calls[1]).params, ['bench']);
 });
 
+test('coach search passes ownership on every query and coerces all numeric columns', async () => {
+    const {repository, db} = await loadRepository({rows: [], countRows: [{
+        ...row('7', 'Bench Press'),
+        coach_id: '42',
+        system_exercise_id: '3',
+        score: '412.5',
+        total_count: '12',
+        images: null,
+        video_url: null,
+    }]});
+
+    const result = await repository.searchForCoach({coachId: 42, q: 'bench', page: 8, size: 3});
+
+    assert.deepEqual(result, {items: [], total: 12});
+    assert.match(dialect.sqlToQuery(db.calls[0]).sql, /search_coach_exercises/);
+    assert.deepEqual(dialect.sqlToQuery(db.calls[0]).params, [42, 'bench', 8, 3]);
+    assert.deepEqual(dialect.sqlToQuery(db.calls[1]).params, [42, 'bench', 0, 1]);
+
+    const firstPage = await repository.searchForCoach({coachId: 42, q: 'bench', page: 0, size: 3});
+    assert.equal(firstPage.items[0].id, 7);
+    assert.equal(firstPage.items[0].coach_id, 42);
+    assert.equal(firstPage.items[0].system_exercise_id, 3);
+    assert.equal(firstPage.items[0].score, 412.5);
+});
+
+test('an empty coach catalog returns zero without a second search on page zero', async () => {
+    const {repository, db} = await loadRepository({rows: []});
+
+    assert.deepEqual(await repository.searchForCoach({coachId: 99, q: 'bench', page: 0, size: 3}), {
+        items: [],
+        total: 0,
+    });
+    assert.equal(db.calls.length, 1);
+});
+
 function row(id, name) {
     return {
         id,
