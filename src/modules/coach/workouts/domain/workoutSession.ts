@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
 import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
+import type {PlannedExerciseInput} from './workoutPlan.js';
 
 export enum WorkoutSessionStatus {
     New = 'NEW',
@@ -56,6 +57,10 @@ export interface WorkoutSession {
 
 export interface WorkoutSessionListItem extends WorkoutSession {
     readonly client: ClientSummary;
+}
+
+export interface WorkoutSessionDetails extends WorkoutSessionListItem {
+    readonly exercises: readonly PlannedExerciseInput[];
 }
 
 export interface WorkoutSessionListResult {

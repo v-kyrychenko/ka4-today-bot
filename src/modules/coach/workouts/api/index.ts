@@ -3,11 +3,15 @@ import {createRouteKeyController} from '#app/shared/http/controllers/createRoute
 import {withAuthenticatedCoach} from '#app/modules/coach/auth/application/withAuthenticatedCoach.js';
 import {handleWorkoutSchedulePut} from '#app/modules/coach/workouts/handlers/workoutSchedule.js';
 import {handleWorkoutSessionGenerationPost} from '#app/modules/coach/workouts/handlers/workoutSessionGeneration.js';
-import {handleWorkoutSessionsGet} from '#app/modules/coach/workouts/handlers/workoutSessions.js';
+import {
+    handleWorkoutGetById,
+    handleWorkoutSessionsGet,
+} from '#app/modules/coach/workouts/handlers/workoutSessions.js';
 import {handleWorkoutPlanPut} from '#app/modules/coach/workouts/handlers/workoutPlan.js';
 
 const routeHandler = createRouteKeyController('workouts', {
     'GET /v1/workouts': withAuthenticatedCoach(handleWorkoutSessionsGet),
+    'GET /v1/workouts/{workoutId}': withAuthenticatedCoach(handleWorkoutGetById),
 
     'PUT /v1/workouts/{workoutId}/plan': withAuthenticatedCoach(handleWorkoutPlanPut),
 
