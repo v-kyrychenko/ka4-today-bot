@@ -2419,7 +2419,7 @@
             <mxRectangle height="17" width="34" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="VuvcO6UoZ9zq8TR54Klc-52" parent="VuvcO6UoZ9zq8TR54Klc-50" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="dict_exercise_id" vertex="1">
+        <mxCell id="VuvcO6UoZ9zq8TR54Klc-52" parent="VuvcO6UoZ9zq8TR54Klc-50" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="coach_exercise_id" vertex="1">
           <mxGeometry height="17" width="111.10344827586209" x="34" as="geometry">
             <mxRectangle height="17" width="111.10344827586209" as="alternateBounds" />
           </mxGeometry>
@@ -2576,7 +2576,7 @@
             <mxRectangle height="20" width="34" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="VuvcO6UoZ9zq8TR54Klc-134" parent="VuvcO6UoZ9zq8TR54Klc-132" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="dict_exercise_id" vertex="1">
+        <mxCell id="VuvcO6UoZ9zq8TR54Klc-134" parent="VuvcO6UoZ9zq8TR54Klc-132" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="coach_exercise_id" vertex="1">
           <mxGeometry height="20" width="112.13793103448302" x="34" as="geometry">
             <mxRectangle height="20" width="112.13793103448302" as="alternateBounds" />
           </mxGeometry>
@@ -2656,6 +2656,14 @@
         <mxCell id="VuvcO6UoZ9zq8TR54Klc-125" parent="VuvcO6UoZ9zq8TR54Klc-122" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=nowrap;html=1;spacingLeft=4;spacingRight=4;fontSize=11;fontColor=#000000;align=left;" value="text" vertex="1">
           <mxGeometry height="18" width="76" x="146.13793103448302" as="geometry">
             <mxRectangle height="18" width="76" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WA07f7Jo0r5M9eoahOWc-1" edge="1" parent="1" source="YUyjo4rKhU7aUjpeVcEC-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=ERone;startFill=0;endArrow=ERoneToMany;endFill=0;" target="VuvcO6UoZ9zq8TR54Klc-50">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1603.5" y="936" />
+              <mxPoint x="1603.5" y="647.5" />
+            </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="YUyjo4rKhU7aUjpeVcEC-1" parent="1" style="shape=table;startSize=24;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;verticalAlign=middle;resizeLast=1;html=1;whiteSpace=wrap;fontSize=11;fontColor=#000000;fillColor=#F5B67A;swimlaneFillColor=#F5B67A;strokeColor=#000000;fontFamily=Helvetica;" value="&lt;code&gt;coach_exercise&lt;/code&gt;" vertex="1">
@@ -2933,6 +2941,14 @@
         </mxCell>
         <mxCell id="YUyjo4rKhU7aUjpeVcEC-54" edge="1" parent="1" source="tbl-dict-exercise-key" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=ERone;startFill=0;endArrow=ERoneToMany;endFill=0;" target="YUyjo4rKhU7aUjpeVcEC-10">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WA07f7Jo0r5M9eoahOWc-2" edge="1" parent="1" source="YUyjo4rKhU7aUjpeVcEC-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;startArrow=ERone;startFill=0;endArrow=ERoneToMany;endFill=0;" target="VuvcO6UoZ9zq8TR54Klc-132">
+          <mxGeometry relative="1" x="-0.0188" as="geometry">
+            <Array as="points">
+              <mxPoint x="1615.2" y="912" />
+              <mxPoint x="1615.2" y="456.5" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

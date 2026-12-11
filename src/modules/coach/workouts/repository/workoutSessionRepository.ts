@@ -7,10 +7,11 @@ import {client} from '#app/infrastructure/persistence/postgres/schema/client.js'
 import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
-import type {
-    GeneratedWorkoutSession,
-    WorkoutSessionListFilter,
-    WorkoutSessionListResult,
+import {
+    WorkoutSessionStatus,
+    type GeneratedWorkoutSession,
+    type WorkoutSessionListFilter,
+    type WorkoutSessionListResult,
 } from '#app/modules/coach/workouts/domain/workoutSession.js';
 
 type SessionDatabase = Pick<NodePgDatabase, 'select' | 'insert' | 'delete'>;
@@ -95,7 +96,7 @@ async function removeFutureNew(database: SessionDatabase, scheduleIds: number[],
         .delete(workoutSession)
         .where(and(
             inArray(workoutSession.workout_schedule_id, scheduleIds),
-            eq(workoutSession.status, 'NEW'),
+            eq(workoutSession.status, WorkoutSessionStatus.New),
             gt(workoutSession.scheduled_at, now),
         ));
 }
