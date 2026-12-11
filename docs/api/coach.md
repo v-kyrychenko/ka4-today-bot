@@ -53,6 +53,49 @@ Sessions are ordered by scheduled time, then ID, ascending. Each item contains `
 Authentication follows the existing workout routes (`401` for missing/invalid authentication,
 `403` for a subject without a linked coach).
 
+## PUT /v1/workouts/{workoutId}/plan
+
+Replaces the complete plan for a workout owned by the authenticated coach. Only `NEW` and `PLANNED`
+workouts are editable. Saving exercises, workout notes, and status `PLANNED` happens in one transaction.
+The workout's client and all referenced exercises must also belong to that coach.
+
+```json
+{
+  "coachNotes": "do your best",
+  "exercises": [
+    {"id": 1, "position": 1, "sets": 3, "reps": 10, "weight": 90, "coachNotes": "do your best"},
+    {"id": 10, "position": 2, "sets": 4, "reps": 12, "weight": 45.5}
+  ]
+}
+```
+
+Exercise `id` is a **coach exercise ID** returned by `GET /v1/exercises`, not a dictionary ID or a
+planned-exercise row ID. The exercises array must be nonempty. Positions, sets, and reps are positive
+32-bit integers; positions must be unique, but need not be contiguous. The same exercise may appear
+at different positions. IDs must be positive safe integers. Weight is an optional nullable nonnegative
+number; zero and decimal weights are accepted. Workout/exercise notes are optional nullable strings.
+Omitted notes and weights become `null`, clearing previous values. Unknown fields, including `rest`,
+are rejected. Exercises omitted from the replacement are removed.
+
+Returns `200` with the saved plan, ordered by position:
+
+```json
+{
+  "workoutId": 9,
+  "status": "PLANNED",
+  "coachNotes": "do your best",
+  "exercises": [
+    {"id": 1, "position": 1, "sets": 3, "reps": 10, "weight": 90, "coachNotes": "do your best"},
+    {"id": 10, "position": 2, "sets": 4, "reps": 12, "weight": 45.5, "coachNotes": null}
+  ]
+}
+```
+
+Authentication uses the existing coach guard (`401`/`403`). Missing or other-coach workouts/clients
+return `404`. Invalid input or missing/other-coach exercises return `400`. Other workout statuses
+return `409` with code `WORKOUT_PLAN_NOT_EDITABLE`. Failed saves roll back the complete replacement.
+Concurrent saves serialize on the workout row; the last successful save replaces the preceding plan.
+
 ## PUT /v1/clients/{clientId}/schedule
 
 The schedule PUT accepts the complete week. Omitted weekdays are removed; `[]` clears the week.

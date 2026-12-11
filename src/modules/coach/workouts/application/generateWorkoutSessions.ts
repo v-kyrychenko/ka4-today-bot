@@ -2,7 +2,7 @@ import {APP_TIMEZONE} from '#app/app/config/constants.js';
 import {toTimestampInTimeZone} from '#app/shared/utils/dateUtils.js';
 import {DAYS_SHORT} from '#app/shared/utils/dayOfWeek.js';
 import type {WorkoutSchedule} from '#app/modules/coach/workouts/domain/workoutSchedule.js';
-import type {GeneratedWorkoutSession} from '#app/modules/coach/workouts/domain/workoutSession.js';
+import {WorkoutSessionStatus, type GeneratedWorkoutSession} from '#app/modules/coach/workouts/domain/workoutSession.js';
 
 export interface GenerationWindow {
     readonly now: string;
@@ -41,7 +41,7 @@ export function generateWorkoutSessions(request: GenerateWorkoutSessionsRequest)
                 clientId: request.schedule.clientId,
                 coachId: request.coachId,
                 scheduledAt,
-                status: 'NEW',
+                status: WorkoutSessionStatus.New,
                 tags: [...request.schedule.tags],
             });
         }

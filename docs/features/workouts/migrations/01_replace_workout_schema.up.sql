@@ -2,6 +2,7 @@
 -- Run once. Legacy workout data is intentionally discarded, including schedules.
 -- Existing application workout queries must be updated before using this schema.
 -- No CASCADE: unexpected dependencies must stop the transaction.
+-- Prerequisite: public.coach_exercise from the coach-exercise catalog SQL must already exist.
 begin;
 
 drop table public.workout_log_entry;
@@ -43,7 +44,7 @@ create index idx_workout_session_tags
 create table public.planned_exercise (
     id bigserial primary key,
     workout_session_id bigint not null references public.workout_session(id),
-    dict_exercise_id bigint not null references public.dict_exercise(id),
+    coach_exercise_id bigint not null references public.coach_exercise(id),
     position integer not null,
     target_sets integer not null,
     target_reps integer not null,
@@ -54,8 +55,8 @@ create table public.planned_exercise (
 create index idx_planned_exercise_workout_session_id_position
     on public.planned_exercise (workout_session_id, position);
 
-create index idx_planned_exercise_dict_exercise_id
-    on public.planned_exercise (dict_exercise_id);
+create index idx_planned_exercise_coach_exercise_id
+    on public.planned_exercise (coach_exercise_id);
 
 create table public.performed_exercise (
     id bigserial primary key,

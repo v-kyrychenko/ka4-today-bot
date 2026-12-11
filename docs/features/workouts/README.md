@@ -22,7 +22,7 @@ IDs use sequences (`bigserial`). Schedule foreign keys reference `client`, `work
 | --- | --- |
 | `workout_schedule` | `id`, `client_id`, `day_of_week varchar(5)`, `start_time time`, `tags text[]` |
 | `workout_session` | `id`, `coach_id`, `client_id`, `scheduled_at timestamp`, `status varchar(20)`, nullable `coach_notes text`, `tags text[]` |
-| `planned_exercise` | `id`, `workout_session_id`, `dict_exercise_id`, `position integer`, `target_sets integer`, `target_reps integer`, nullable `target_weight decimal`, nullable `coach_notes text` |
+| `planned_exercise` | `id`, `workout_session_id`, `coach_exercise_id`, `position integer`, `target_sets integer`, `target_reps integer`, nullable `target_weight decimal`, nullable `coach_notes text` |
 | `performed_exercise` | `id`, `workout_session_id`, `dict_exercise_id`, `sets integer`, `reps integer`, nullable `weight decimal`, nullable `coach_notes text` |
 
 `performed_exercise` uses the corrected English spelling; the inspected diagram label was `performed_exersise`. No diagram edit is included.
@@ -52,6 +52,11 @@ These operators are supported by PostgreSQL's built-in [GIN array operator class
 1. [preflight.sql](preflight.sql) reads columns, dependencies, and legacy row counts. It expects the inspected legacy tables to exist.
 2. [01_replace_workout_schema.up.sql](migrations/01_replace_workout_schema.up.sql) drops `workout_log_entry`, `workout_log_session`, the old `workout_schedule`, and `workout`, in dependency order. It creates the four diagram tables with their required fields and foreign keys. Legacy data is not needed and is deliberately discarded, including existing schedule rows. The new tables start empty; no synthetic start times, status mappings, or catalog matches are generated.
 3. [01_replace_workout_schema.down.sql](migrations/01_replace_workout_schema.down.sql) provides a schema-only rollback: it drops the four target tables and recreates empty legacy workout tables and indexes. It cannot recover discarded rows or original sequence positions.
+
+For a fresh setup, create the [coach exercise catalog](../coach-exercises/README.md) before running the
+workout replacement: planned exercises reference `coach_exercise`, while performed exercises retain
+their dictionary reference. The original SQL is updated for greenfield use; no incremental migration
+or existing-plan data conversion is supplied.
 
 Run preflight before applying the up file once, only when separately choosing to change the database. The replacement is a single transaction, so a failure rolls back both drops and creates. The scripts use no CASCADE: unexpected dependencies stop the operation. They deliberately fail on missing source tables or existing target objects rather than silently accepting a different schema. This is a destructive schema replacement, not a data-preserving migration.
 
@@ -90,9 +95,22 @@ not distinguish the two instances of a repeated clock time or convert nonexisten
 
 **Legacy Telegram boundary:** workout logging and progress still depend on legacy workout/log tables.
 The scheduled-workout lookup is already disabled. Mark these workflows as legacy until a separate
-cutover is completed; the coach generator does not migrate their data or conversation state. No
-plan-saving operation exists yet: adding one must atomically save its plan and change `NEW` to `PLANNED`.
+cutover is completed; the coach generator does not migrate their data or conversation state.
+The coach-only `PUT /v1/workouts/{workoutId}/plan`
+atomically replaces planned exercises and workout notes and changes `NEW` to `PLANNED`. It also
+allows replacing an existing `PLANNED` plan; other statuses are protected. Exercise IDs reference the
+authenticated coach's catalog. Weight maps to `target_weight`; there is no rest field.
 
 ## Validation
 
-Live column types, nullability, sequences, foreign keys, indexes, and row counts were inspected through Tabularis using read-only operations. SQL was reviewed against those results and the diagram. No DDL, rollback, or data migration has been run against PostgreSQL; this is not runtime SQL validation.
+Initial verification of the replacement schema used read-only Tabularis inspection of column types,
+nullability, sequences, foreign keys, indexes, and row counts. The original replacement and rollback
+files were reviewed against those results and the diagram, but were not executed as part of that work.
+
+For the plan endpoint, the **ka4-today local / ka4-today** development database was updated directly
+on 2026-12-11. The change locked and verified the empty `planned_exercise` table before renaming its
+exercise column, replacing the dictionary foreign key with the coach-exercise foreign key, and renaming
+the supporting index in one transaction. Schema inspection confirmed the new column, foreign key, and
+index afterward. No rows were converted and the original replacement SQL was not rerun. Endpoint
+tests use a simulated PostgreSQL driver, including rollback and concurrent-save scenarios; this is
+separate from live HTTP or PostgreSQL concurrency verification.

@@ -2,21 +2,21 @@ import {z} from 'zod';
 import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
 import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
 
-export const workoutSessionStatusSchema = z.enum([
-    'NEW',
-    'PLANNED',
-    'IN_PROGRESS',
-    'PENDING',
-    'COMPLETED',
-    'CANCELLED',
-]);
+export enum WorkoutSessionStatus {
+    New = 'NEW',
+    Planned = 'PLANNED',
+    InProgress = 'IN_PROGRESS',
+    Pending = 'PENDING',
+    Completed = 'COMPLETED',
+    Cancelled = 'CANCELLED',
+}
 
-export type WorkoutSessionStatus = z.infer<typeof workoutSessionStatusSchema>;
+export const workoutSessionStatusSchema = z.enum(WorkoutSessionStatus);
 
 export const workoutSessionListQuerySchema = z.object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
-    status: z.string().default('PLANNED')
+    status: z.string().default(WorkoutSessionStatus.Planned)
         .transform((status) => status.split(',').map((entry) => entry.trim()))
         .pipe(z.array(workoutSessionStatusSchema).min(1))
         .transform((statuses) => [...new Set(statuses)]),
@@ -68,7 +68,7 @@ export const generatedWorkoutSessionSchema = z.object({
     clientId: z.number().int().positive(),
     coachId: z.number().int().positive(),
     scheduledAt: z.string(),
-    status: z.literal('NEW'),
+    status: z.literal(WorkoutSessionStatus.New),
     tags: z.array(z.string()),
 });
 
