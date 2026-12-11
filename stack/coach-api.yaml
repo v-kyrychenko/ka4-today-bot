@@ -106,6 +106,14 @@ Resources:
             Method: GET
             Auth:
               Authorizer: CognitoAuthorizer
+        GetWorkoutById:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /v1/workouts/{workoutId}
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
         PutWorkoutPlan:
           Type: HttpApi
           Properties:
