@@ -93,7 +93,7 @@ No frontend/UI code exists in this repository. This is a backend-only project: a
 
 ## Where things live / closest precedents
 
-- A new **Telegram bot command/route** → `src/modules/telegram/routes/`, modelled on `src/modules/telegram/routes/ProgressRoute.ts` or `DailyWorkoutRoute.ts`, registered in `src/modules/telegram/routes/registry.ts` and dispatched by `src/modules/telegram/routes/routesProcessor.ts:15-24`.
+- A new **Telegram bot command/route** → `src/modules/telegram/routes/`, modelled on `src/modules/telegram/routes/ProgressRoute.ts`, registered in `src/modules/telegram/routes/registry.ts` and dispatched by `src/modules/telegram/routes/routesProcessor.ts:15-24`. Manual workout generation is deprecated; `DailyWorkoutRoute.ts` reserves `/daily_workout` for future features.
 - A new **multi-step conversation** → `src/modules/telegram/features/conversations/`, modelled on `engine.ts` + `registry.ts`, with state persisted via `src/modules/telegram/repository/tgConversationStateRepository.ts`; conversations take priority over routes (`routesProcessor.ts:24`).
 - A new **Telegram feature service** (like measurements) → `src/modules/telegram/features/<name>/`, modelled end-to-end on `src/modules/telegram/features/measurements/bodyMeasurementService.ts` (handler → service → repository → domain), tested per `test/modules/telegram/features/measurements/bodyMeasurementsConversation.test.mjs`.
 - A new **coach REST resource** → `src/modules/coach/<resource>/{handlers,application,domain,repository,api}/`, modelled end-to-end on `src/modules/coach/clients/` (handler `handlers/clients.ts` → one-file-per-operation in `application/` → `domain/client.ts` → `repository/clientsRepository.ts` → `src/infrastructure/persistence/postgres/mappers/clientMapper.ts`).

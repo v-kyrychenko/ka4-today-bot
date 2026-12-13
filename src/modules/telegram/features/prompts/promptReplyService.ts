@@ -213,14 +213,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// FIXME: Migrate prompt language keys in the database from ua to uk.
 function normalizeLang(lang: string | null | undefined): string {
-    const normalized = (lang || DEFAULT_LANG).trim()
+    return (lang || DEFAULT_LANG).trim()
         .toLowerCase();
-
-    if (normalized === 'uk') {
-        return 'ua';
-    }
-
-    return normalized;
 }

@@ -30,6 +30,7 @@ interface OpenAiResponseCreatePayload {
     model: string;
     store: boolean;
     background: boolean;
+    max_output_tokens?: number;
     temperature?: number;
     input: Array<{role: 'system' | 'user'; content: string}>;
     text: OpenAiTextFormat | null;
@@ -40,6 +41,7 @@ interface OpenAiResponseCreatePayload {
 export async function createResponse(request: OpenAiCreateResponseInput): Promise<OpenAiResponseDetails> {
     const background = request.background ?? false;
     const store = background; // Background responses must be stored so they can be polled.
+    const vectorStoreIds = request.vectorStoreIds ?? [];
 
     const body: OpenAiResponseCreatePayload = {
         model: request.model ?? DEFAULT_MODEL,
@@ -50,21 +52,13 @@ export async function createResponse(request: OpenAiCreateResponseInput): Promis
             {role: 'user', content: request.userPrompt},
         ],
         text: request.config?.textFormat ?? null,
+        temperature: request.temperature ?? undefined,
+        max_output_tokens: request.config?.maxOutputTokens,
+        reasoning: request.config?.reasoning ?? undefined,
+        tools: vectorStoreIds.length > 0
+            ? [{type: 'file_search', vector_store_ids: vectorStoreIds}]
+            : undefined,
     };
-
-    const vectorStoreIds = request.vectorStoreIds ?? [];
-
-    if (vectorStoreIds.length > 0) {
-        body.tools = [{type: 'file_search', vector_store_ids: vectorStoreIds}];
-    }
-
-    if (request.temperature) {
-        body.temperature = request.temperature;
-    }
-
-    if (request.config?.reasoning) {
-        body.reasoning = request.config.reasoning;
-    }
 
     const response = await httpRequest<OpenAiResponseDetails, OpenAiResponseCreatePayload>({
         method: 'POST',
