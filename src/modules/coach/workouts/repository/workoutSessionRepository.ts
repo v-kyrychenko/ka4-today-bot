@@ -1,22 +1,26 @@
 import {and, asc, count, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
+import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
 import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
+import {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
 import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
+import {NotFoundError} from '#app/shared/errors/index.js';
 import {
     WorkoutSessionStatus,
     type GeneratedWorkoutSession,
+    type WorkoutSessionDetails,
     type WorkoutSessionListFilter,
     type WorkoutSessionListResult,
 } from '#app/modules/coach/workouts/domain/workoutSession.js';
 
 type SessionDatabase = Pick<NodePgDatabase, 'select' | 'insert' | 'delete'>;
 
-export const workoutSessionRepository = {findAll, findGenerationCandidates, insert, removeFutureNew};
+export const workoutSessionRepository = {findAll, findById, findGenerationCandidates, insert, removeFutureNew};
 
 async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionListResult> {
     const filter = and(
@@ -51,6 +55,36 @@ async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionL
             client: clientMapper.toSummary(row.client),
         })),
         total: summary.total,
+    };
+}
+
+async function findById(coachId: number, workoutId: number): Promise<WorkoutSessionDetails> {
+    const rows = await getPostgresDb()
+        .select({
+            session: workoutSession,
+            client,
+            exercise: plannedExercise,
+        })
+        .from(workoutSession)
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .leftJoin(plannedExercise, eq(plannedExercise.workout_session_id, workoutSession.id))
+        .where(and(
+            eq(workoutSession.id, workoutId),
+            eq(workoutSession.coach_id, coachId),
+            eq(client.coach_id, coachId),
+        ))
+        .orderBy(asc(plannedExercise.position));
+
+    const [workout] = rows;
+
+    if (!workout) {
+        throw new NotFoundError('Workout not found');
+    }
+
+    return {
+        ...workoutSessionMapper.toAppModel(workout.session),
+        client: clientMapper.toSummary(workout.client),
+        exercises: rows.flatMap(({exercise}) => exercise ? [plannedExerciseMapper.toAppModel(exercise)] : []),
     };
 }
 

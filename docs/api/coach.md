@@ -53,6 +53,35 @@ Sessions are ordered by scheduled time, then ID, ascending. Each item contains `
 Authentication follows the existing workout routes (`401` for missing/invalid authentication,
 `403` for a subject without a linked coach).
 
+## GET /v1/workouts/{workoutId}
+
+Returns one workout owned by the authenticated coach, for any status or scheduled date. The body is a
+workout list item with an additional `exercises` array, without pagination or `X-Total-Count`. The array
+contains planned exercises in ascending `position`, in the same format returned by `PUT /plan`. It is empty
+when no plan is stored. Completed results are not included. A workout can still be read after its schedule
+is removed, with `workoutScheduleId` set to `null`.
+
+For example, `GET /v1/workouts/9` returns `200` with:
+
+```json
+{
+  "id": 9,
+  "workoutScheduleId": null,
+  "coachId": 42,
+  "clientId": 7,
+  "scheduledAt": "2026-11-28T08:30:00+02:00",
+  "status": "PLANNED",
+  "coachNotes": null,
+  "tags": ["chest"],
+  "client": {"id": 7, "coachId": 42, "firstName": "Test", "lastName": "Client", "status": "ACTIVE"},
+  "exercises": [{"id": 10, "position": 1, "sets": 3, "reps": 8, "weight": 45.5, "coachNotes": null}]
+}
+```
+
+`workoutId` must be a positive safe integer (`400` otherwise). Missing or invalid authentication returns
+`401`; an authenticated subject without a linked coach returns `403`. A missing workout, a workout owned by
+another coach, or a workout whose client belongs to another coach all return the same `404`.
+
 ## PUT /v1/workouts/{workoutId}/plan
 
 Replaces the complete plan for a workout owned by the authenticated coach. Only `NEW` and `PLANNED`
