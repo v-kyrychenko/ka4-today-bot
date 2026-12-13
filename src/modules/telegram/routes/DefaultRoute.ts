@@ -11,9 +11,6 @@ export class DefaultRoute extends BaseRoute {
 
     async execute(context: ProcessorContext): Promise<void> {
         const promptRef = '42_default';
-        context.message.promptRef = promptRef;
-        // TODO remove promptRef from input params of fetchOpenAiReply., and put it to ProcessorContext
-
         const reply = await promptReplyService.fetchOpenAiReply({lang: context.user.lang, promptRef});
         await telegramMessagingService.sendMessage(context, reply);
     }

@@ -5,6 +5,7 @@ export class ProcessorContext {
     text: string | null = null;
     user = new TelegramUserAccount();
     message = new TelegramMessage();
+    routeInput: Readonly<Record<string, unknown>> = {};
 
     constructor(init?: Partial<ProcessorContext>) {
         Object.assign(this, init);

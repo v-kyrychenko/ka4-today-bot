@@ -17,7 +17,7 @@ const plugin = {
                     globalThis.__dailyReply.prompts.push(request); return 'Workout reply';
                 }};`,
                 messaging: `export const telegramMessagingService = {async sendMessage(context, reply) {
-                    globalThis.__dailyReply.messages.push({promptRef: context.message.promptRef, reply});
+                    globalThis.__dailyReply.messages.push({chatId: context.chatId, reply});
                 }};`,
             }[path],
             loader: 'js',
@@ -28,37 +28,19 @@ const plugin = {
 test('cron consumer sends current workout greetings and manual generation stays deprecated', async (t) => {
     const {DailyGreetingRoute} = await loadSourceModule('src/modules/telegram/routes/DailyGreetingRoute.ts', [plugin]);
     const {DailyWorkoutRoute} = await loadSourceModule('src/modules/telegram/routes/DailyWorkoutRoute.ts', [plugin]);
-    const {extractBody} = await loadSourceModule('src/modules/telegram/handlers/asyncTelegramProcessor.ts', [{
-        name: 'processor-dependencies',
-        setup(context) {
-            context.onResolve({filter: /withAppInitialization\.js$|routesProcessor\.js$/}, () => ({
-                path: 'processor', namespace: 'processor',
-            }));
-            context.onLoad({filter: /.*/, namespace: 'processor'}, () => ({
-                contents: 'export const withAppInitialization = (fn) => fn; export const routesProcessor = {};',
-                loader: 'js',
-            }));
-        },
-    }]);
-    const {queueRequestEnvelopeSchema} = await loadSourceModule(
-        'src/modules/telegram/features/sqs/sqsFifoMessageMetadata.ts',
-    );
-    const context = () => ({chatId: 303, user: {lang: 'uk'}, message: {workoutSessionIds: [7, 8]}});
+    const context = (routeInput = {workoutSessionIds: [7, 8]}) => ({chatId: 303, user: {lang: 'uk'}, routeInput});
     const reset = (sessions) => {
         globalThis.__dailyReply = {sessions, lookups: [], prompts: [], messages: []};
         return globalThis.__dailyReply;
     };
 
     try {
-        await t.test('queued IDs survive validation and consumer parsing; invalid IDs are rejected', () => {
-            const request = {message: {chat: {id: 303}, text: '/daily_greeting', workoutSessionIds: [7, 8]}};
-            const envelope = queueRequestEnvelopeSchema.parse({request});
-            assert.deepEqual(extractBody(JSON.stringify(envelope.request)).message.workoutSessionIds, [7, 8]);
-            for (const workoutSessionIds of [[], [0], [-1], ['7'], [1.5], [Number.MAX_SAFE_INTEGER + 1]]) {
-                assert.equal(queueRequestEnvelopeSchema.safeParse({request: {
-                    message: {...request.message, workoutSessionIds},
-                }}).success, false);
+        await t.test('daily greeting validates its own route input', async () => {
+            const state = reset([]);
+            for (const workoutSessionIds of [undefined, [], [0], [-1], ['7'], [1.5], [Number.MAX_SAFE_INTEGER + 1]]) {
+                await assert.rejects(new DailyGreetingRoute().execute(context({workoutSessionIds})), /workoutSessionIds/);
             }
+            assert.deepEqual(state.lookups, []);
         });
         await t.test('greeting fetches by chat and IDs and combines current distinct tags', async () => {
             const state = reset([{id: 7, tags: ['updated', 'strength']}, {id: 8, tags: ['strength', 'legs']}]);
@@ -67,14 +49,13 @@ test('cron consumer sends current workout greetings and manual generation stays 
             assert.deepEqual(state.prompts, [{
                 lang: 'uk', promptRef: 'daily_workout', variables: {tags: ['updated', 'strength', 'legs']},
             }]);
-            assert.deepEqual(state.messages, [{promptRef: 'daily_workout', reply: 'Workout reply'}]);
+            assert.deepEqual(state.messages, [{chatId: 303, reply: 'Workout reply'}]);
         });
         await t.test('stale or foreign IDs return no sessions and skip the greeting', async () => {
             const state = reset([]);
             await new DailyGreetingRoute().execute(context());
             assert.deepEqual(state.prompts, []);
             assert.deepEqual(state.messages, []);
-            await assert.rejects(new DailyGreetingRoute().execute({...context(), message: {}}), /workoutSessionIds/);
         });
         await t.test('greeting accepts empty tags', async () => {
             const state = reset([{id: 9, tags: []}]);

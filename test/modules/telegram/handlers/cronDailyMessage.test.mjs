@@ -25,7 +25,8 @@ test('daily cron queues daily greeting with scheduled job FIFO metadata', async 
     assert.match(message.metadata.MessageDeduplicationId, /^daily-message-303-\d{4}-\d{2}-\d{2}$/);
 
     assert.equal(message.payload.request.message.text, '/daily_greeting');
-    assert.deepEqual(message.payload.request.message.workoutSessionIds, [7, 8]);
+    assert.deepEqual(message.payload.context, {workoutSessionIds: [7, 8]});
+    assert.equal(message.payload.request.message.workoutSessionIds, undefined);
     assert.equal(message.payload.request.message.tags, undefined);
     assert.equal(message.payload.request.message.promptRef, undefined);
     assert.equal(message.payload.request.message.chat.id, 303);

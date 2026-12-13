@@ -118,6 +118,29 @@ test('measurement callback reaches the conversation handler', async () => {
     ]);
 });
 
+test('routes processor passes queued workout IDs to the daily route', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({
+        calls,
+        route: {
+            canHandle: (text) => text === '/daily_greeting',
+            shouldSendProcessingNotice: () => false,
+            async execute(context) {
+                calls.push(['dailyGreeting', context.chatId, context.routeInput]);
+                assert.equal(Object.hasOwn(context.message, 'workoutSessionIds'), false);
+                assert.equal(Object.hasOwn(context.message, 'promptRef'), false);
+            },
+        },
+    });
+
+    const request = messageRequest('/daily_greeting');
+    request.message.promptRef = 'inbound';
+    const routeInput = {workoutSessionIds: [7, 8]};
+    await processor.routesProcessor.execute(request, routeInput);
+
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['dailyGreeting', chatId, routeInput]]);
+});
+
 test('terminal measurement callback removes old inline buttons', async () => {
     const calls = [];
     const processor = await loadRoutesProcessor({

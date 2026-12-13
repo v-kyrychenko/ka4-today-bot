@@ -8,6 +8,7 @@ test('sendWithMedia preserves media selection, captions, and error handling', as
     const sendFailure = new Error('Telegram unavailable');
 
     globalThis.__messagingStyleMocks = {
+        messageLogRepository: {},
         telegramClient: {
             sendPhoto: (...args) => {
                 calls.push(['photo', ...args]);
@@ -64,13 +65,41 @@ test('sendWithMedia preserves media selection, captions, and error handling', as
     assert.equal(calls.length, 7);
 });
 
+test('sendMessage forwards reply markup and logs the sent text', async (context) => {
+    const sent = [];
+    const logged = [];
+    globalThis.__messagingStyleMocks = {
+        telegramClient: {sendMessage: async (...args) => sent.push(args)},
+        messageLogRepository: {logSentMessage: async (entry) => logged.push(entry)},
+    };
+    context.after(() => {
+        delete globalThis.__messagingStyleMocks;
+    });
+
+    const {sendMessage} = await loadSourceModule(
+        'src/modules/telegram/features/messaging/telegramMessagingService.ts',
+        [messagingMocks],
+    );
+    const request = {chatId: 42};
+    const markup = {remove_keyboard: true};
+    await sendMessage(request, 'Generated reply', markup);
+    await sendMessage(request, 'Plain reply');
+
+    assert.deepEqual(sent, [[42, 'Generated reply', markup], [42, 'Plain reply', undefined]]);
+    assert.deepEqual(logged, [
+        {chatId: 42, messageText: 'Generated reply'},
+        {chatId: 42, messageText: 'Plain reply'},
+    ]);
+});
+
 const messagingMocks = {
     name: 'messaging-style-mocks',
     setup(buildContext) {
         const modules = {
             '#app/infrastructure/integrations/telegram/telegramClient.js':
                 'export const telegramClient = globalThis.__messagingStyleMocks.telegramClient;',
-            '#app/modules/telegram/repository/tgMessageLogRepository.js': 'export const tgMessageLogRepository = {};',
+            '#app/modules/telegram/repository/tgMessageLogRepository.js':
+                'export const tgMessageLogRepository = globalThis.__messagingStyleMocks.messageLogRepository;',
             '#app/modules/telegram/repository/tgUserRepository.js': 'export const tgUserRepository = {};',
             '#app/shared/logging/index.js':
                 'export const log = () => {}; export const logError = globalThis.__messagingStyleMocks.logError;',

@@ -4,7 +4,9 @@ import {loadSourceModule} from '../../../helpers/loadSourceModule.mjs';
 
 test('SQS processor validates object and string envelopes before dispatching Telegram routes', async () => {
     const calls = [];
-    globalThis.__telegramBoundaryProcessor = {execute: async (update) => calls.push(update)};
+    globalThis.__telegramBoundaryProcessor = {
+        execute: async (...args) => calls.push(args),
+    };
 
     try {
         const {handler, extractBody} = await loadSourceModule(
@@ -32,16 +34,19 @@ test('SQS processor validates object and string envelopes before dispatching Tel
                 },
             ],
         );
-        const update = {update_id: 123, message: {chat: {id: -100123}, text: 'hello'}, future_field: true};
+        const update = {
+            update_id: 123,
+            message: {chat: {id: -100123}, text: 'hello', extra_field: 'preserved'},
+            future_field: true,
+        };
 
-        for (const request of [update, JSON.stringify(update)]) {
-            const response = await handler({Records: [{body: JSON.stringify({request})}]});
+        const context = {jobData: {values: [1, 2]}};
+        for (const envelope of [{request: update}, {request: JSON.stringify(update), context}]) {
+            const response = await handler({Records: [{body: JSON.stringify(envelope)}]});
             assert.equal(response.statusCode, 200);
         }
 
-        assert.equal(calls.length, 2);
-        assert.equal(calls[0].message.chat.id, -100123);
-        assert.equal(calls[0].future_field, true);
+        assert.deepEqual(calls, [[update, undefined], [update, context]]);
 
         for (const request of [[], null, {message: {chat: {id: '42'}}}]) {
             const response = await handler({Records: [{body: JSON.stringify({request})}]});

@@ -1,3 +1,4 @@
+import {z} from 'zod';
 import {BaseRoute} from './BaseRoute.js';
 import {DAILY_GREETING_ROUTE} from './constants.js';
 import {BadRequestError} from '#app/shared/errors/index.js';
@@ -8,6 +9,7 @@ import {telegramMessagingService} from '#app/modules/telegram/features/messaging
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 
 const DAILY_WORKOUT_PROMPT_REF = 'daily_workout';
+const workoutSessionIdsSchema = z.array(z.number().int().positive()).min(1);
 
 export class DailyGreetingRoute extends BaseRoute {
     canHandle(text: string | null): boolean {
@@ -19,16 +21,17 @@ export class DailyGreetingRoute extends BaseRoute {
     }
 
     async execute(context: ProcessorContext): Promise<void> {
-        const sessionIds = context.message.workoutSessionIds;
+        const parsedIds = workoutSessionIdsSchema.safeParse(context.routeInput.workoutSessionIds);
 
-        if (!sessionIds?.length) {
-            throw new BadRequestError('workoutSessionIds missing in context.message');
+        if (!parsedIds.success) {
+            throw new BadRequestError('Expected nonempty workoutSessionIds with positive safe integers in route input');
         }
 
         if (context.chatId == null) {
             throw new BadRequestError('chatId is mandatory');
         }
 
+        const sessionIds = parsedIds.data;
         const sessions = await dailyWorkoutRepository.findForChat(context.chatId, sessionIds);
 
         if (sessions.length === 0) {
@@ -42,7 +45,6 @@ export class DailyGreetingRoute extends BaseRoute {
     }
 
     private async sendGreeting(context: ProcessorContext, tags: string[]): Promise<void> {
-        context.message.promptRef = DAILY_WORKOUT_PROMPT_REF;
         const reply = await promptReplyService.fetchOpenAiReply({
             lang: context.user.lang,
             promptRef: DAILY_WORKOUT_PROMPT_REF,
