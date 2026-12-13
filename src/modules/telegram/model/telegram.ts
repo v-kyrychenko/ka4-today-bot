@@ -19,8 +19,6 @@ export const telegramUserProfileSchema = z.looseObject({
 export const telegramMessageSchema = z.looseObject({
     message_id: z.number().int().optional(),
     text: z.string().optional(),
-    promptRef: z.string().optional(),
-    workoutSessionIds: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1).optional(),
     chat: telegramChatSchema,
     from: telegramUserProfileSchema.optional(),
 });
@@ -63,14 +61,12 @@ export class TelegramMessage {
     message_id?: number;
     text?: string;
 
-    //FIXME should be reviewd and removed
-    promptRef?: string;
-    workoutSessionIds?: number[];
     chat = new TelegramChat();
     from?: TelegramUserProfile;
 
     constructor(init?: Partial<TelegramMessage>) {
-        Object.assign(this, init);
+        this.message_id = init?.message_id;
+        this.text = init?.text;
         this.chat = new TelegramChat(init?.chat);
         this.from = init?.from ? new TelegramUserProfile(init.from) : undefined;
     }

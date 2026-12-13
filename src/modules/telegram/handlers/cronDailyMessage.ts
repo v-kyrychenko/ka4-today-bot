@@ -43,12 +43,12 @@ function createRequest(item: DailyWorkoutRecipient): QueueRequestEnvelope {
     return new QueueRequestEnvelope({
         request: {
             message: {
-                workoutSessionIds: item.workoutSessionIds,
                 text: DAILY_GREETING_ROUTE,
                 chat: {
                     id: item.chatId,
                 },
             },
         },
+        context: {workoutSessionIds: item.workoutSessionIds},
     });
 }

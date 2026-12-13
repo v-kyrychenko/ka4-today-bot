@@ -11,7 +11,7 @@ import {
     buildWebhookFifoMessageMetadata,
     QueueRequestEnvelope,
 } from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
-import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
+import {telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
 import {sendTelegramQueueRequest} from '#app/modules/telegram/features/sqs/telegramQueueSender.js';
 
 export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaResponse> => {
@@ -20,7 +20,7 @@ export const handler = async (event: ApiGatewayHttpEvent): Promise<LambdaRespons
     }
 
     try {
-        const request = new TelegramWebhookUpdate(parseWebhookBody(event.body));
+        const request = parseWebhookBody(event.body);
         const payload = new QueueRequestEnvelope({request});
         await sendTelegramQueueRequest(payload, buildWebhookFifoMessageMetadata(payload));
 

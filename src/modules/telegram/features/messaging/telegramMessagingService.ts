@@ -8,7 +8,7 @@ import type {
     TelegramSentMessageLogInput,
 } from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
 
-type TelegramContext = Pick<ProcessorContext, 'chatId' | 'message'>;
+type TelegramContext = Pick<ProcessorContext, 'chatId'>;
 
 export const telegramMessagingService = {
     answerCallbackQuery,
@@ -68,7 +68,6 @@ export async function sendMessage(context: TelegramContext, message: string, rep
     } finally {
         await logSentMessage({
             chatId,
-            promptRef: context.message?.promptRef ?? null,
             messageText: message,
         });
     }

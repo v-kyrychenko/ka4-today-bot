@@ -15,11 +15,14 @@ import {ActiveConversationPolicy, type BaseRoute} from './BaseRoute.js';
 import {CANCEL_COMMANDS, routeRegistry} from './registry.js';
 
 export const routesProcessor = {
-    execute: async (inputRequest: TelegramWebhookUpdate): Promise<void> => {
+    execute: async (
+        inputRequest: TelegramWebhookUpdate,
+        routeInput: ProcessorContext['routeInput'] = {},
+    ): Promise<void> => {
         const request = parseRequest(inputRequest);
 
         try {
-            const context = await buildContext(request);
+            const context = await buildContext(request, routeInput);
 
             if (await handleCallback(request, context)) {
                 return;
@@ -79,7 +82,10 @@ function parseRequest(inputRequest: TelegramWebhookUpdate): ParsedTelegramReques
     };
 }
 
-async function buildContext(request: ParsedTelegramRequest): Promise<ProcessorContext> {
+async function buildContext(
+    request: ParsedTelegramRequest,
+    routeInput: ProcessorContext['routeInput'],
+): Promise<ProcessorContext> {
     const user = await tgUserRepository.getOrCreateUser(request.chatId, request.message);
 
     return new ProcessorContext({
@@ -87,6 +93,7 @@ async function buildContext(request: ParsedTelegramRequest): Promise<ProcessorCo
         text: request.text,
         user,
         message: request.message,
+        routeInput,
     });
 }
 

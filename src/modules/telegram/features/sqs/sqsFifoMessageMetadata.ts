@@ -2,13 +2,16 @@ import {z} from 'zod';
 import {BadRequestError} from '#app/shared/errors/index.js';
 import {toIsoDate} from '#app/shared/utils/dateUtils.js';
 import {
-    TelegramWebhookUpdate,
     telegramIdentifierSchema,
     telegramWebhookUpdateSchema,
 } from '#app/modules/telegram/model/telegram.js';
 
+const queueContextSchema = z.record(z.string(), z.unknown());
+type QueueContext = Readonly<z.infer<typeof queueContextSchema>>;
+
 export const queueRequestEnvelopeSchema = z.object({
     request: z.union([telegramWebhookUpdateSchema, z.string()]),
+    context: queueContextSchema.optional(),
 });
 
 const scheduledJobNameSchema = z.string().trim().min(1);
@@ -19,11 +22,12 @@ export interface SqsFifoMessageMetadata {
 }
 
 export class QueueRequestEnvelope {
-    request = new TelegramWebhookUpdate();
+    readonly request: z.input<typeof telegramWebhookUpdateSchema>;
+    readonly context?: QueueContext;
 
     constructor(init?: Partial<QueueRequestEnvelope>) {
-        Object.assign(this, init);
-        this.request = new TelegramWebhookUpdate(init?.request);
+        this.request = init?.request ?? {};
+        this.context = init?.context;
     }
 }
 
