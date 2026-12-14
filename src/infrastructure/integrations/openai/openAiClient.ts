@@ -68,6 +68,7 @@ export async function createResponse(request: OpenAiCreateResponseInput): Promis
         body,
         label: `${OPEN_AI_API_LABEL}:responses`,
         errorClass: OpenAIError,
+        hidePayload: true,
     });
 
     return new OpenAiResponseDetails(response);
@@ -102,6 +103,7 @@ export async function getResponse(responseId: string): Promise<OpenAiResponseDet
         headers: OPEN_AI_API_HEADERS,
         label: OPEN_AI_API_LABEL,
         errorClass: OpenAIError,
+        hidePayload: true,
     });
 
     return new OpenAiResponseDetails(response);

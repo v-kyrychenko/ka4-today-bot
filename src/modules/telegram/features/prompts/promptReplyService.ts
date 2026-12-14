@@ -46,8 +46,8 @@ function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplat
         throw new BadRequestError(`Prompt '${prompt.key}' has no systemPromptRef configuration`);
     }
 
-    const systemPrompt = systemPromptDict.prompts[lang];
-    const userPrompt = prompt.prompts[lang];
+    const systemPrompt = getLocalizedPrompt(systemPromptDict.prompts, lang);
+    const userPrompt = getLocalizedPrompt(prompt.prompts, lang);
 
     if (systemPrompt == null) {
         throw new BadRequestError(`Prompt '${systemPromptDict.key}' has no translation for language '${lang}'.`);
@@ -58,6 +58,14 @@ function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplat
     }
 
     return {systemPrompt, userPrompt};
+}
+
+function getLocalizedPrompt(prompts: PromptDict['prompts'], lang: string) {
+    if (lang === 'uk' || lang === 'ua') {
+        return prompts.uk ?? prompts.ua;
+    }
+
+    return prompts[lang];
 }
 
 async function runOpenAiReply(
@@ -214,6 +222,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeLang(lang: string | null | undefined): string {
-    return (lang || DEFAULT_LANG).trim()
+    const normalized = (lang || DEFAULT_LANG).trim()
         .toLowerCase();
+
+    return normalized === 'uk' ? 'ua' : normalized;
 }

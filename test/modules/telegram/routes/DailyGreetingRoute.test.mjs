@@ -16,8 +16,8 @@ const plugin = {
                 prompt: `export const promptReplyService = {async fetchOpenAiReply(request) {
                     globalThis.__dailyReply.prompts.push(request); return 'Workout reply';
                 }};`,
-                messaging: `export const telegramMessagingService = {async sendMessage(context, reply) {
-                    globalThis.__dailyReply.messages.push({chatId: context.chatId, reply});
+                messaging: `export const telegramMessagingService = {async sendMessage(context, reply, keyboard) {
+                    globalThis.__dailyReply.messages.push({chatId: context.chatId, reply, keyboard});
                 }};`,
             }[path],
             loader: 'js',
@@ -25,10 +25,11 @@ const plugin = {
     },
 };
 
-test('cron consumer sends current workout greetings and manual generation stays deprecated', async (t) => {
+test('cron consumer sends current workout greetings with a button for the next session', async (t) => {
     const {DailyGreetingRoute} = await loadSourceModule('src/modules/telegram/routes/DailyGreetingRoute.ts', [plugin]);
-    const {DailyWorkoutRoute} = await loadSourceModule('src/modules/telegram/routes/DailyWorkoutRoute.ts', [plugin]);
-    const context = (routeInput = {workoutSessionIds: [7, 8]}) => ({chatId: 303, user: {lang: 'uk'}, routeInput});
+    const now = new Date('2026-12-14T07:00:00Z');
+    t.mock.timers.enable({apis: ['Date'], now});
+    const context = (routeInput = {workoutSessionIds: [7, 8, 9]}) => ({chatId: 303, user: {lang: 'uk'}, routeInput});
     const reset = (sessions) => {
         globalThis.__dailyReply = {sessions, lookups: [], prompts: [], messages: []};
         return globalThis.__dailyReply;
@@ -43,13 +44,20 @@ test('cron consumer sends current workout greetings and manual generation stays 
             assert.deepEqual(state.lookups, []);
         });
         await t.test('greeting fetches by chat and IDs and combines current distinct tags', async () => {
-            const state = reset([{id: 7, tags: ['updated', 'strength']}, {id: 8, tags: ['strength', 'legs']}]);
+            const state = reset([
+                {id: 7, tags: ['updated'], scheduledAt: '2026-12-14 08:00:00', status: 'PLANNED'},
+                {id: 8, tags: ['strength'], scheduledAt: '2026-12-14 10:00:00', status: 'NEW'},
+                {id: 9, tags: ['strength', 'legs'], scheduledAt: '2026-12-14 12:00:00', status: 'PLANNED'},
+            ]);
             await new DailyGreetingRoute().execute(context());
-            assert.deepEqual(state.lookups, [[303, [7, 8]]]);
+            assert.deepEqual(state.lookups, [[303, [7, 8, 9], now]]);
             assert.deepEqual(state.prompts, [{
                 lang: 'uk', promptRef: 'daily_workout', variables: {tags: ['updated', 'strength', 'legs']},
             }]);
-            assert.deepEqual(state.messages, [{chatId: 303, reply: 'Workout reply'}]);
+            assert.deepEqual(state.messages, [{
+                chatId: 303, reply: 'Workout reply',
+                keyboard: {inline_keyboard: [[{text: 'Відкрити тренування', callback_data: 'daily_workout:8'}]]},
+            }]);
         });
         await t.test('stale or foreign IDs return no sessions and skip the greeting', async () => {
             const state = reset([]);
@@ -57,25 +65,14 @@ test('cron consumer sends current workout greetings and manual generation stays 
             assert.deepEqual(state.prompts, []);
             assert.deepEqual(state.messages, []);
         });
-        await t.test('greeting accepts empty tags', async () => {
-            const state = reset([{id: 9, tags: []}]);
+        await t.test('greeting accepts empty tags and has no button when all sessions are past', async () => {
+            const state = reset([{id: 9, tags: [], scheduledAt: '2026-12-14 08:00:00'}]);
             await new DailyGreetingRoute().execute(context());
-            assert.deepEqual(state.lookups, [[303, [7, 8]]]);
+            assert.deepEqual(state.lookups, [[303, [7, 8, 9], now]]);
             assert.deepEqual(state.prompts[0], {
                 lang: 'uk', promptRef: 'daily_workout', variables: {tags: []},
             });
-            assert.equal(state.messages.length, 1);
-        });
-        await t.test('manual route reserves /daily_workout without generating or sending messages', async () => {
-            const state = reset([]);
-            const route = new DailyWorkoutRoute();
-            assert.equal(route.canHandle('/daily_workout'), true);
-            assert.equal(route.canHandle('/generate_daily_workout'), false);
-            assert.equal(route.shouldSendProcessingNotice(), false);
-            await new DailyWorkoutRoute().execute(context());
-            assert.deepEqual(state.lookups, []);
-            assert.deepEqual(state.prompts, []);
-            assert.deepEqual(state.messages, []);
+            assert.deepEqual(state.messages, [{chatId: 303, reply: 'Workout reply', keyboard: undefined}]);
         });
     } finally {
         delete globalThis.__dailyReply;

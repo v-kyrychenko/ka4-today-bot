@@ -12,6 +12,8 @@ import {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import type {TelegramMessage} from '#app/modules/telegram/model/telegram.js';
 import {TelegramWebhookUpdate} from '#app/modules/telegram/model/telegram.js';
 import {ActiveConversationPolicy, type BaseRoute} from './BaseRoute.js';
+import {DAILY_WORKOUT_CALLBACK_PREFIX} from './constants.js';
+import {DailyWorkoutRoute} from './DailyWorkoutRoute.js';
 import {CANCEL_COMMANDS, routeRegistry} from './registry.js';
 
 export const routesProcessor = {
@@ -60,6 +62,7 @@ interface ParsedTelegramRequest {
     callbackData?: string;
     callbackQueryId?: string;
     callbackMessageId?: number;
+    callbackSenderId?: number;
 }
 
 function parseRequest(inputRequest: TelegramWebhookUpdate): ParsedTelegramRequest {
@@ -79,6 +82,7 @@ function parseRequest(inputRequest: TelegramWebhookUpdate): ParsedTelegramReques
         callbackData: callback?.data,
         callbackQueryId: callback?.id,
         callbackMessageId: callback?.message?.message_id,
+        callbackSenderId: callback?.from?.id,
     };
 }
 
@@ -114,6 +118,12 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
         await telegramMessagingService.answerCallbackQuery(request.callbackQueryId);
     }
 
+    if (request.callbackData.startsWith(DAILY_WORKOUT_CALLBACK_PREFIX)) {
+        await handleDailyWorkoutCallback(request, context);
+
+        return true;
+    }
+
     const response = await conversationEngine.handleCallback({
         callbackData: request.callbackData,
         messageId: request.callbackMessageId ?? 0,
@@ -126,6 +136,19 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
     }
 
     return true;
+}
+
+async function handleDailyWorkoutCallback(request: ParsedTelegramRequest, context: ProcessorContext): Promise<void> {
+    if (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private') {
+        return;
+    }
+
+    const value = request.callbackData?.slice(DAILY_WORKOUT_CALLBACK_PREFIX.length);
+    const sessionId = value && /^\d+$/.test(value) ? Number(value) : 0;
+
+    if (Number.isSafeInteger(sessionId) && sessionId > 0) {
+        await new DailyWorkoutRoute().execute(context, sessionId);
+    }
 }
 
 async function handleCancelCommand(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {

@@ -32,6 +32,18 @@ interface TelegramPhotoInput {
     filename: string;
 }
 
+interface TelegramTextOptions {
+    readonly previewUrl?: string;
+    readonly hidePayload?: boolean;
+}
+
+interface TelegramTextBody {
+    chat_id: number;
+    text: string;
+    reply_markup?: unknown;
+    link_preview_options?: {url: string; prefer_large_media: boolean};
+}
+
 interface TelegramApiResponse<TResult = unknown> {
     ok: boolean;
     result?: TResult;
@@ -141,15 +153,23 @@ export async function deleteMyCommands(scope: TelegramBotCommandScope, languageC
     });
 }
 
-export async function sendMessage(chatId: number, message: string, replyMarkup?: unknown): Promise<void> {
+export async function sendMessage(
+    chatId: number,
+    message: string,
+    replyMarkup?: unknown,
+    options?: TelegramTextOptions,
+): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendMessage');
-    const body: {chat_id: number; text: string; reply_markup?: unknown} = {
+    const body: TelegramTextBody = {
         chat_id: chatId,
         text: message,
     };
 
     if (replyMarkup !== undefined) {
         body.reply_markup = replyMarkup;
+    }
+    if (options?.previewUrl) {
+        body.link_preview_options = {url: options.previewUrl, prefer_large_media: true};
     }
 
     await httpRequest<TelegramApiResponse, typeof body>({
@@ -161,10 +181,16 @@ export async function sendMessage(chatId: number, message: string, replyMarkup?:
         body,
         label: TELEGRAM_API_LABEL,
         errorClass: TelegramError,
+        hidePayload: options?.hidePayload,
     });
 }
 
-export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInput, caption = ''): Promise<void> {
+export async function sendPhoto(
+    chatId: number,
+    photo: string | TelegramPhotoInput,
+    caption = '',
+    hidePayload = false,
+): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendPhoto');
 
     if (typeof photo === 'string') {
@@ -181,6 +207,7 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
             },
             label: TELEGRAM_API_LABEL,
             errorClass: TelegramError,
+            hidePayload,
         });
 
         return;
@@ -199,6 +226,7 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
         body: formData,
         label: TELEGRAM_API_LABEL,
         errorClass: TelegramError,
+        hidePayload,
     });
 }
 

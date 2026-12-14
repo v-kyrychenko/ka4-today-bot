@@ -81,6 +81,32 @@ test('buildRequest passes FormData through and uses a safe printable marker', as
     assert.equal(printableBody, '#form-data');
 });
 
+test('hidePayload keeps both request and provider errors out of logs and thrown messages', async (context) => {
+    const module = await loadHttpClient();
+    const logs = [];
+    const errors = [];
+    const workoutNote = 'private workout note';
+    globalThis.__httpClientTestLogs = {logs, errors};
+    context.mock.method(globalThis, 'fetch', async (_url, options) => {
+        assert.match(options.body, /private workout note/);
+        return new Response(JSON.stringify({description: workoutNote}), {status: 400});
+    });
+
+    await assert.rejects(module.httpRequest({
+        method: 'POST',
+        path: 'https://example.com/telegram',
+        body: {text: workoutNote},
+        hidePayload: true,
+    }), (error) => {
+        assert.equal(error.status, 400);
+        assert.doesNotMatch(error.message, /private workout note/);
+        return true;
+    });
+    assert.match(logs.join('\n'), /body = #hidden/);
+    assert.match(errors.join('\n'), /status = 400.*response = #hidden/);
+    assert.doesNotMatch([...logs, ...errors].join('\n'), /private workout note/);
+});
+
 test('httpRequest preserves omitted defaults and explicit response visibility', async (context) => {
     const module = await loadHttpClient();
     const logs = [];

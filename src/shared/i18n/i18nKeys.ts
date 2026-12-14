@@ -25,6 +25,16 @@ export const I18N_KEYS = {
             processing: 'telegram.routes.processing',
             unknownCommand: 'telegram.routes.unknownCommand',
         },
+        dailyWorkout: {
+            open: 'telegram.dailyWorkout.open',
+            title: 'telegram.dailyWorkout.title',
+            details: 'telegram.dailyWorkout.details',
+            workoutNotes: 'telegram.dailyWorkout.workoutNotes',
+            instructions: 'telegram.dailyWorkout.instructions',
+            exerciseNotes: 'telegram.dailyWorkout.exerciseNotes',
+            targets: 'telegram.dailyWorkout.targets',
+            weight: 'telegram.dailyWorkout.weight',
+        },
         conversations: {
             bodyMeasurements: {
                 buttonCancel: 'telegram.conversations.bodyMeasurements.buttonCancel',

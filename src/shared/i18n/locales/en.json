@@ -9,6 +9,16 @@
             "processing": "⏳ Got your message, I’ll be back with an answer.",
             "unknownCommand": "This command isn’t available yet. Try the menu or /start."
         },
+        "dailyWorkout": {
+            "open": "Open workout",
+            "title": "🏋️ Today’s workout",
+            "details": "{time} · Exercises: {count}",
+            "workoutNotes": "Coach’s note for the workout",
+            "instructions": "How to do it",
+            "exerciseNotes": "Coach’s note",
+            "targets": "{sets} sets × {reps} reps",
+            "weight": "{weight} kg"
+        },
         "conversations": {
             "bodyMeasurements": {
                 "initialMessage": "📏 Send your body measurements.\n\nYou can write everything in one message in any format — I’ll figure it out.\n\nFor example:\nweight 78.4, waist 84, chest 101, hips 97, thigh 56",
