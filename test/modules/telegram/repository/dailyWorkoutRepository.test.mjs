@@ -66,12 +66,12 @@ test('daily workouts query current sessions with recipient ownership and local c
             '101', '7', '42', 1, 3, 8, '45.5', 'Slow down',
             {uk: 'Жим', en: 'Press'}, {en: ['Lower slowly']}, ['press.jpg'], null,
         ]];
-        const plan = await repository.findPlanForChat(303, 7, now);
+        const plan = await repository.findPlanForChat(303, 'uk', 7, now);
         assert.deepEqual(plan, {
             scheduledAt: '2026-03-29 09:00:00', status: 'PLANNED', coachNotes: 'Warm up before starting',
             exercises: [{
                 id: 42, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: 'Slow down',
-                name: {uk: 'Жим', en: 'Press'}, instructions: {en: ['Lower slowly']},
+                name: 'Жим', instructions: ['Lower slowly'],
                 images: ['press.jpg'], videoUrl: null,
             }],
         });
@@ -82,7 +82,7 @@ test('daily workouts query current sessions with recipient ownership and local c
         assert.match(selected.sql, /"coach_exercise"\."coach_id" = "daily_workout"\."coach_id"/);
         assert.match(selected.sql, /order by "planned_exercise"\."position" asc/);
         rows = [];
-        assert.equal(await repository.findPlanForChat(404, undefined, now), undefined);
+        assert.equal(await repository.findPlanForChat(404, 'uk', undefined, now), undefined);
         assert.ok(queries.at(-1).params.includes('2026-03-29 00:30:00.000'));
     } finally {
         delete globalThis.__dailyWorkoutDb;

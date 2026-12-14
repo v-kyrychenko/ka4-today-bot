@@ -1,8 +1,11 @@
 import {and, asc, eq, gte, inArray, lt} from 'drizzle-orm';
+import type {SQL} from 'drizzle-orm';
+import type {PgSelect} from 'drizzle-orm/pg-core';
 import {APP_TIMEZONE} from '#app/app/config/constants.js';
 import {CLIENT_STATUS_ACTIVE, CLIENT_STATUS_ONLINE} from '#app/modules/coach/clients/domain/client.js';
 import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/modules/coach/workouts/domain/workoutSession.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
+import {coachExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/coachExerciseMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
 import {coachExercise} from '#app/infrastructure/persistence/postgres/schema/coachExercise.js';
@@ -16,19 +19,20 @@ export interface DailyWorkoutRecipient {
     readonly workoutSessionIds: number[];
 }
 
+interface EligibleSessionFilter {
+    readonly now: Date;
+    readonly chatId?: number;
+    readonly selection?: SQL;
+}
+
 export const dailyWorkoutRepository = {findRecipients, findForChat, findPlanForChat};
 
 async function findRecipients(now = new Date()): Promise<DailyWorkoutRecipient[]> {
-    const rows = await getPostgresDb()
-        .select({
-            chatId: tgUser.chat_id,
-            sessionId: workoutSession.id,
-        })
+    const query = getPostgresDb()
+        .select({chatId: tgUser.chat_id, sessionId: workoutSession.id})
         .from(workoutSession)
-        .innerJoin(client, eq(client.id, workoutSession.client_id))
-        .innerJoin(tgUser, eq(tgUser.client_id, client.id))
-        .where(eligibleToday(now))
-        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id));
+        .$dynamic();
+    const rows = await selectEligibleSessions(query, {now});
 
     const recipients = new Map<number, DailyWorkoutRecipient>();
 
@@ -46,26 +50,21 @@ async function findForChat(chatId: number, sessionIds?: readonly number[], now =
         return [];
     }
 
-    return getPostgresDb()
-        .select({
-            id: workoutSession.id,
-            tags: workoutSession.tags,
-            scheduledAt: workoutSession.scheduled_at,
-        })
+    const query = getPostgresDb()
+        .select({id: workoutSession.id, tags: workoutSession.tags, scheduledAt: workoutSession.scheduled_at})
         .from(workoutSession)
-        .innerJoin(client, eq(client.id, workoutSession.client_id))
-        .innerJoin(tgUser, eq(tgUser.client_id, client.id))
-        .where(and(
-            eligibleToday(now),
-            eq(tgUser.chat_id, chatId),
-            sessionIds === undefined ? undefined : inArray(workoutSession.id, [...sessionIds]),
-        ))
-        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id));
+        .$dynamic();
+
+    return selectEligibleSessions(query, {
+        now,
+        chatId,
+        selection: sessionIds === undefined ? undefined : inArray(workoutSession.id, [...sessionIds]),
+    });
 }
 
 export type DailyWorkoutPlan = NonNullable<Awaited<ReturnType<typeof findPlanForChat>>>;
 
-async function findPlanForChat(chatId: number, sessionId?: number, now = new Date()) {
+async function findPlanForChat(chatId: number, lang: string, sessionId?: number, now = new Date()) {
     const rows = await selectPlanRows(chatId, sessionId, now);
     const [workout] = rows;
 
@@ -74,7 +73,10 @@ async function findPlanForChat(chatId: number, sessionId?: number, now = new Dat
         status: workoutSessionStatusSchema.parse(workout.status),
         coachNotes: workout.coachNotes,
         exercises: rows.flatMap(({exercise, catalog}) => exercise && catalog
-            ? [{...plannedExerciseMapper.toAppModel(exercise), ...catalog}]
+            ? [{
+                ...plannedExerciseMapper.toAppModel(exercise),
+                ...coachExerciseMapper.toContent(catalog, lang),
+            }]
             : []),
     };
 }
@@ -93,7 +95,7 @@ function selectPlanRows(chatId: number, sessionId: number | undefined, now: Date
                 name: coachExercise.name,
                 instructions: coachExercise.instructions,
                 images: coachExercise.images,
-                videoUrl: coachExercise.video_url,
+                video_url: coachExercise.video_url,
             },
         })
         .from(session)
@@ -113,7 +115,7 @@ function selectSession(chatId: number, sessionId: number | undefined, now: Date)
         ? gte(workoutSession.scheduled_at, toTimestampInTimeZone(now, APP_TIMEZONE))
         : eq(workoutSession.id, sessionId);
 
-    return getPostgresDb()
+    const query = getPostgresDb()
         .select({
             id: workoutSession.id,
             coachId: workoutSession.coach_id,
@@ -122,12 +124,21 @@ function selectSession(chatId: number, sessionId: number | undefined, now: Date)
             coachNotes: workoutSession.coach_notes,
         })
         .from(workoutSession)
-        .innerJoin(client, eq(client.id, workoutSession.client_id))
-        .innerJoin(tgUser, eq(tgUser.client_id, client.id))
-        .where(and(eligibleToday(now), eq(tgUser.chat_id, chatId), selection))
-        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id))
+        .$dynamic();
+
+    return selectEligibleSessions(query, {now, chatId, selection})
         .limit(1)
         .as('daily_workout');
+}
+
+function selectEligibleSessions<T extends PgSelect>(query: T, filter: EligibleSessionFilter) {
+    const chat = filter.chatId === undefined ? undefined : eq(tgUser.chat_id, filter.chatId);
+
+    return query
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .innerJoin(tgUser, eq(tgUser.client_id, client.id))
+        .where(and(eligibleToday(filter.now), chat, filter.selection))
+        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id));
 }
 
 function eligibleToday(now: Date) {

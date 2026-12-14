@@ -38,17 +38,18 @@ test('daily workout reads the selected session again and chooses the matching pr
     assert.equal(route.shouldSendProcessingNotice(), false);
     await route.execute(context, 9);
     assert.deepEqual(calls.splice(0), [
-        ['read', 303, 9], ['prompt', {lang: 'uk', promptRef: 'no_plan_for_training'}], ['text', 303, 'prompt reply'],
+        ['read', 303, 'uk', 9], ['prompt', {lang: 'uk', promptRef: 'no_plan_for_training'}],
+        ['text', 303, 'prompt reply'],
     ]);
 
     state.plan = {status: 'PLANNED', exercises: [{id: 1}]};
     await route.execute(context, 9);
-    assert.deepEqual(calls.splice(0), [['read', 303, 9], ['plan', 303, 'uk', state.plan]]);
+    assert.deepEqual(calls.splice(0), [['read', 303, 'uk', 9], ['plan', 303, 'uk', state.plan]]);
 
     state.plan = undefined;
     await route.execute(context);
     assert.deepEqual(calls.splice(0), [
-        ['read', 303, undefined], ['prompt', {lang: 'uk', promptRef: 'no_training_for_today'}],
+        ['read', 303, 'uk', undefined], ['prompt', {lang: 'uk', promptRef: 'no_training_for_today'}],
         ['text', 303, 'prompt reply'],
     ]);
 

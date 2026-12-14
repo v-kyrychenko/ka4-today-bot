@@ -20,7 +20,7 @@ export class DailyWorkoutRoute extends BaseRoute {
             return;
         }
 
-        const plan = await dailyWorkoutRepository.findPlanForChat(context.chatId, sessionId);
+        const plan = await dailyWorkoutRepository.findPlanForChat(context.chatId, context.user.lang, sessionId);
 
         if (plan?.status === WorkoutSessionStatus.Planned && plan.exercises.length) {
             await dailyWorkoutDelivery.sendPlan(context.chatId, context.user.lang, plan);

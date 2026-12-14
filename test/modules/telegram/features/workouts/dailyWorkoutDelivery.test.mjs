@@ -38,7 +38,7 @@ test('workout delivery renders notes, localized steps and media without exposing
         'src/modules/telegram/features/workouts/dailyWorkoutDelivery.ts', [plugin],
     );
     const exercise = {
-        name: {uk: 'Жим', en: 'Press'}, instructions: {en: ['Lower slowly'], uk: ['Опускай повільно']},
+        name: 'Жим', instructions: ['Опускай повільно'],
         sets: 3, reps: 10, weight: 0, coachNotes: 'Залиш 2 повторення', images: [], videoUrl: null,
     };
     const youtube = 'https://www.youtube.com/watch?v=example';

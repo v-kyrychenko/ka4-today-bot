@@ -1,7 +1,4 @@
-import {DEFAULT_LANG} from '#app/app/config/constants.js';
 import {telegramClient} from '#app/infrastructure/integrations/telegram/telegramClient.js';
-import {exerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseMapper.js';
-import {localizedExerciseInstructionsSchema} from '#app/modules/coach/exercise/domain/exercise.js';
 import type {DailyWorkoutPlan} from '#app/modules/telegram/repository/dailyWorkoutRepository.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
@@ -37,21 +34,16 @@ function formatHeader(plan: DailyWorkoutPlan, lang: string): string {
 }
 
 function formatExercise(exercise: Exercise, lang: string, position: string): string {
-    const name = exerciseMapper.toLocalizedName(exercise.name, lang);
     const targets = i18nService.tr(lang, labels.targets, {sets: exercise.sets, reps: exercise.reps});
     const weight = exercise.weight === null ? '' : i18nService.tr(lang, labels.weight, {weight: exercise.weight});
     const notes = notesBlock(exercise.coachNotes, i18nService.tr(lang, labels.exerciseNotes));
-    const instructions = formatInstructions(exercise, lang);
+    const instructions = formatInstructions(exercise.instructions, lang);
 
-    return [`${position} · ${name}\n${[targets, weight].filter(Boolean).join(' · ')}`, instructions, notes]
+    return [`${position} · ${exercise.name}\n${[targets, weight].filter(Boolean).join(' · ')}`, instructions, notes]
         .filter(Boolean).join('\n\n');
 }
 
-function formatInstructions(exercise: Exercise, lang: string): string {
-    const result = localizedExerciseInstructionsSchema.safeParse(exercise.instructions);
-    const steps = result.success
-        ? i18nService.normalizeLang(lang) === DEFAULT_LANG ? result.data.uk ?? result.data.en : result.data.en
-        : [];
+function formatInstructions(steps: readonly string[], lang: string): string {
     const numbered = steps.map((step) => step.trim()).filter(Boolean).map((step, index) => `${index + 1}. ${step}`);
 
     return numbered.length ? [i18nService.tr(lang, labels.instructions), ...numbered].join('\n') : '';
