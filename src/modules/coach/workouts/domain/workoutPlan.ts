@@ -1,21 +1,11 @@
 import {z} from 'zod';
+import {plannedExerciseSchema, positiveIdSchema} from '#app/shared/domain/plannedExercise.js';
 import {WorkoutSessionStatus} from './workoutSession.js';
 
-const positiveIdSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-const positiveIntegerSchema = z.number().int().positive().max(2_147_483_647);
-const coachNotesSchema = z.string().nullable().default(null);
-
-export const plannedExerciseInputSchema = z.strictObject({
-    id: positiveIdSchema,
-    position: positiveIntegerSchema,
-    sets: positiveIntegerSchema,
-    reps: positiveIntegerSchema,
-    weight: z.number().nonnegative().nullable().default(null),
-    coachNotes: coachNotesSchema,
-});
+export const plannedExerciseInputSchema = plannedExerciseSchema;
 
 export const workoutPlanInputSchema = z.strictObject({
-    coachNotes: coachNotesSchema,
+    coachNotes: plannedExerciseSchema.shape.coachNotes,
     exercises: z.array(plannedExerciseInputSchema).min(1)
         .refine((exercises) => new Set(exercises.map((exercise) => exercise.position)).size === exercises.length, {
             message: 'Exercise positions must be unique',

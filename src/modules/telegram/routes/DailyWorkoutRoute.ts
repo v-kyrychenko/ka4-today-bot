@@ -1,6 +1,6 @@
 import {DAILY_WORKOUT_ROUTE} from './constants.js';
 import {BaseRoute} from './BaseRoute.js';
-import {WorkoutSessionStatus} from '#app/modules/coach/workouts/domain/workoutSession.js';
+import {WorkoutSessionStatus} from '#app/shared/domain/workoutSessionStatus.js';
 import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
 import {dailyWorkoutDelivery} from '#app/modules/telegram/features/workouts/dailyWorkoutDelivery.js';
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';

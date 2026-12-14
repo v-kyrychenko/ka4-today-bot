@@ -2,10 +2,10 @@ import {and, asc, eq, gte, inArray, lt} from 'drizzle-orm';
 import type {SQL} from 'drizzle-orm';
 import type {PgSelect} from 'drizzle-orm/pg-core';
 import {APP_TIMEZONE} from '#app/app/config/constants.js';
-import {CLIENT_STATUS_ACTIVE, CLIENT_STATUS_ONLINE} from '#app/modules/coach/clients/domain/client.js';
-import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/modules/coach/workouts/domain/workoutSession.js';
+import {ClientStatus} from '#app/shared/domain/clientStatus.js';
+import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
-import {coachExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/coachExerciseMapper.js';
+import {exerciseContentMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseContentMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
 import {coachExercise} from '#app/infrastructure/persistence/postgres/schema/coachExercise.js';
@@ -75,7 +75,7 @@ async function findPlanForChat(chatId: number, lang: string, sessionId?: number,
         exercises: rows.flatMap(({exercise, catalog}) => exercise && catalog
             ? [{
                 ...plannedExerciseMapper.toAppModel(exercise),
-                ...coachExerciseMapper.toContent(catalog, lang),
+                ...exerciseContentMapper.toContent(catalog, lang),
             }]
             : []),
     };
@@ -148,7 +148,7 @@ function eligibleToday(now: Date) {
         gte(workoutSession.scheduled_at, today.toString()),
         lt(workoutSession.scheduled_at, today.add({days: 1}).toString()),
         inArray(workoutSession.status, [WorkoutSessionStatus.New, WorkoutSessionStatus.Planned]),
-        inArray(client.status, [CLIENT_STATUS_ACTIVE, CLIENT_STATUS_ONLINE]),
+        inArray(client.status, [ClientStatus.Active, ClientStatus.Online]),
         eq(tgUser.is_active, true),
         eq(workoutSession.coach_id, client.coach_id),
     );
