@@ -19,7 +19,7 @@ async function sendPlan(chatId: number, lang: string, plan: DailyWorkoutPlan): P
 
     for (const [index, exercise] of plan.exercises.entries()) {
         const text = formatExercise(exercise, lang, `${index + 1}/${plan.exercises.length}`);
-        await sendExercise(chatId, exercise, text);
+        await sendExercise(chatId, exercise, text, lang);
     }
 
     log('[telegram.dailyWorkout] Plan delivered', {exerciseCount: plan.exercises.length});
@@ -62,22 +62,37 @@ function notesBlock(notes: string | null, label: string): string {
     return notes?.trim() ? `${label}\n${notes.trim()}` : '';
 }
 
-async function sendExercise(chatId: number, exercise: Exercise, text: string): Promise<void> {
+async function sendExercise(chatId: number, exercise: Exercise, text: string, lang: string): Promise<void> {
     const video = getYouTubeUrl(exercise.videoUrl);
+    const thumbnail = video && getYouTubeThumbnail(video);
+    const image = exercise.images.find((value) => value.trim());
+    const caption = text.length <= PHOTO_CAPTION_LIMIT ? text : '';
+    const button = video ? {
+        inline_keyboard: [[{
+            text: i18nService.tr(lang, labels.watchVideo),
+            url: video,
+        }]],
+    } : undefined;
 
-    if (video) {
-        await sendText(chatId, text, video);
-
-        return;
-    }
-
-    const image = exercise.images?.find((value) => value.trim());
-
-    if (!image || text.length > PHOTO_CAPTION_LIMIT || !await trySendPhoto(chatId, image, text)) {
+    if (!caption) {
         await sendText(chatId, text);
     }
-    if (image && text.length > PHOTO_CAPTION_LIMIT) {
-        await trySendPhoto(chatId, image, '');
+
+    const sent = (thumbnail && await trySendPhoto(chatId, thumbnail, caption, button))
+        || (image && await trySendPhoto(chatId, image, caption, button));
+    if (!sent && (caption || video)) {
+        await sendText(chatId, caption, video);
+    }
+}
+
+function getYouTubeThumbnail(video: string): string | undefined {
+    const url = new URL(video);
+    const [, path, id] = url.pathname.split('/');
+    const videoId = url.hostname === 'youtu.be' ? path
+        : ['shorts', 'embed', 'live'].includes(path) ? id : url.searchParams.get('v');
+
+    if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
     }
 }
 
@@ -92,7 +107,7 @@ function getYouTubeUrl(value: string | null): string | undefined {
         : undefined;
 }
 
-async function trySendPhoto(chatId: number, image: string, caption: string): Promise<boolean> {
+async function trySendPhoto(chatId: number, image: string, caption: string, button?: unknown): Promise<boolean> {
     try {
         const url = URL.canParse(image) ? new URL(image) : null;
         const photo = url ? (url.protocol === 'https:' ? url.href : null)
@@ -102,7 +117,7 @@ async function trySendPhoto(chatId: number, image: string, caption: string): Pro
             return false;
         }
 
-        await telegramClient.sendPhoto(chatId, photo, caption, true);
+        await telegramClient.sendPhoto(chatId, photo, caption, true, button);
         return true;
     } catch {
         logError('[telegram.dailyWorkout] Photo delivery failed; keeping exercise text');

@@ -22,6 +22,7 @@ export const I18N_KEYS = {
         },
         dailyWorkout: {
             open: 'telegram.dailyWorkout.open',
+            watchVideo: 'telegram.dailyWorkout.watchVideo',
             title: 'telegram.dailyWorkout.title',
             details: 'telegram.dailyWorkout.details',
             workoutNotes: 'telegram.dailyWorkout.workoutNotes',

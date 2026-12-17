@@ -41,7 +41,7 @@ test('workout delivery renders notes, localized steps and media without exposing
         name: 'Жим', instructions: ['Опускай повільно'],
         sets: 3, reps: 10, weight: 0, coachNotes: 'Залиш 2 повторення', images: [], videoUrl: null,
     };
-    const youtube = 'https://www.youtube.com/watch?v=example';
+    const youtube = 'https://www.youtube.com/watch?v=wpMyPMjGHvI';
     await dailyWorkoutDelivery.sendPlan(303, 'uk', {
         scheduledAt: '2026-12-14 18:30:00', coachNotes: 'Тренуйся спокійно',
         exercises: [
@@ -55,15 +55,37 @@ test('workout delivery renders notes, localized steps and media without exposing
     const [header, video, photo, broken, fallback] = calls;
     assert.match(header[2], /18:30.*Вправ: 3/);
     assert.match(header[2], /Нотатка тренера до тренування\nТренуйся спокійно/);
-    assert.match(video[2], /1\/3 · Жим\n3 підх\. × 10 повт\. · 0 кг/);
-    assert.match(video[2], /Як виконувати\n1\. Опускай повільно/);
-    assert.match(video[2], /Нотатка тренера\nЗалиш 2 повторення/);
-    assert.deepEqual(video[4], {previewUrl: youtube, hidePayload: true});
+    assert.match(video[3], /1\/3 · Жим\n3 підх\. × 10 повт\. · 0 кг/);
+    assert.match(video[3], /Як виконувати\n1\. Опускай повільно/);
+    assert.match(video[3], /Нотатка тренера\nЗалиш 2 повторення/);
+    assert.equal(video[0], 'photo');
+    assert.equal(video[2], 'https://i.ytimg.com/vi/wpMyPMjGHvI/hqdefault.jpg');
+    assert.equal(video[4], true);
+    assert.deepEqual(video[5], {
+        inline_keyboard: [[{text: '▶️ Дивитися на YouTube', url: youtube}]],
+    });
     assert.equal(photo[2], 'https://assets.example/press.jpg');
     assert.doesNotMatch(photo[3], /Нотатка|кг/);
     assert.equal(photo[4], true);
     assert.equal(broken[0], 'photo');
     assert.equal(fallback[0], 'text');
     assert.match(fallback[2], /3\/3 · Жим/);
-    assert.doesNotMatch(JSON.stringify(logs), /press\.jpg|broken\.jpg|youtube|Тренуйся|Жим|повторення/);
+
+    const brokenVideo = 'https://youtu.be/broken12345';
+    await dailyWorkoutDelivery.sendPlan(303, 'uk', {
+        scheduledAt: '2026-12-14 18:30:00',
+        exercises: [
+            {...exercise, videoUrl: brokenVideo, images: ['press.jpg'], coachNotes: 'a'.repeat(1100)},
+            {...exercise, videoUrl: brokenVideo},
+        ],
+    });
+    const [, longText, failedThumbnail, backup, , link] = calls.slice(5);
+    assert.match(longText[2], /a{1100}/);
+    assert.equal(failedThumbnail[2], 'https://i.ytimg.com/vi/broken12345/hqdefault.jpg');
+    assert.equal(backup[2], 'https://assets.example/press.jpg');
+    assert.equal(backup[3], '');
+    assert.equal(backup[5].inline_keyboard[0][0].url, brokenVideo);
+    assert.ok(link[2].includes(brokenVideo));
+    assert.deepEqual(link[4], {previewUrl: brokenVideo, hidePayload: true});
+    assert.doesNotMatch(JSON.stringify(logs), /press\.jpg|broken\.jpg|youtube|ytimg|Тренуйся|Жим|повторення/);
 });

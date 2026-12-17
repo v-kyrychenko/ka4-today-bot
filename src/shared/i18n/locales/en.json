@@ -6,6 +6,7 @@
         },
         "dailyWorkout": {
             "open": "Open workout",
+            "watchVideo": "▶️ Watch on YouTube",
             "title": "🏋️ Today’s workout",
             "details": "{time} · Exercises: {count}",
             "workoutNotes": "Coach’s note for the workout",

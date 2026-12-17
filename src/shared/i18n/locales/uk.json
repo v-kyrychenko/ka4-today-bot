@@ -6,6 +6,7 @@
         },
         "dailyWorkout": {
             "open": "Відкрити тренування",
+            "watchVideo": "▶️ Дивитися на YouTube",
             "title": "🏋️ Тренування на сьогодні",
             "details": "{time} · Вправ: {count}",
             "workoutNotes": "Нотатка тренера до тренування",

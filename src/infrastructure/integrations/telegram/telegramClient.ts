@@ -41,7 +41,11 @@ interface TelegramTextBody {
     chat_id: number;
     text: string;
     reply_markup?: unknown;
-    link_preview_options?: {url: string; prefer_large_media: boolean};
+    link_preview_options?: {
+        url: string;
+        prefer_large_media: boolean;
+        show_above_text: boolean;
+    };
 }
 
 interface TelegramApiResponse<TResult = unknown> {
@@ -169,7 +173,11 @@ export async function sendMessage(
         body.reply_markup = replyMarkup;
     }
     if (options?.previewUrl) {
-        body.link_preview_options = {url: options.previewUrl, prefer_large_media: true};
+        body.link_preview_options = {
+            url: options.previewUrl,
+            prefer_large_media: true,
+            show_above_text: true,
+        };
     }
 
     await httpRequest<TelegramApiResponse, typeof body>({
@@ -190,11 +198,12 @@ export async function sendPhoto(
     photo: string | TelegramPhotoInput,
     caption = '',
     hidePayload = false,
+    replyMarkup?: unknown,
 ): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendPhoto');
 
     if (typeof photo === 'string') {
-        await httpRequest<TelegramApiResponse, {chat_id: number; photo: string; caption: string}>({
+        await httpRequest<TelegramApiResponse>({
             method: 'POST',
             path: telegramRequest.path,
             endpointUrl: TELEGRAM_BASE_URL,
@@ -204,6 +213,7 @@ export async function sendPhoto(
                 chat_id: chatId,
                 photo,
                 caption,
+                reply_markup: replyMarkup,
             },
             label: TELEGRAM_API_LABEL,
             errorClass: TelegramError,
@@ -216,6 +226,9 @@ export async function sendPhoto(
     const formData = new FormData();
     formData.set('chat_id', String(chatId));
     formData.set('caption', caption);
+    if (replyMarkup !== undefined) {
+        formData.set('reply_markup', JSON.stringify(replyMarkup));
+    }
     formData.set('photo', new Blob([new Uint8Array(photo.data)]), photo.filename);
 
     await httpRequest<TelegramApiResponse, FormData>({
