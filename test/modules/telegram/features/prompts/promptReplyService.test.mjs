@@ -11,14 +11,14 @@ test('fetchOpenAiReply renders translated prompts and returns the latest assista
         key: 'coach.reply',
         prompts: {
             en: 'Question from ${user}: ${question}',
-            ua: 'Pytannia vid ${user}: ${question}',
+            uk: 'Pytannia vid ${user}: ${question}',
         },
         vectorStoreIds: ['vs_1', 'vs_2'],
         systemPrompt: {
             key: 'coach.system',
             prompts: {
                 en: 'You coach ${user}. Tags: ${tags}. Profile: ${profile}. Optional: ${missing}.',
-                ua: 'Ty trener dlia ${user}. Tegi: ${tags}. Profil: ${profile}. Optional: ${missing}.',
+                uk: 'Ty trener dlia ${user}. Tegi: ${tags}. Profil: ${profile}. Optional: ${missing}.',
             },
             model: 'gpt-4o-mini',
             temperature: 0.4,
@@ -103,10 +103,10 @@ test('fetchOpenAiReply polls background responses when explicitly requested', as
 test('fetchOpenAiReply falls back to DEFAULT_LANG when lang is missing', async () => {
     const harness = await loadPromptReplyService({
         prompt: createPrompt({
-            prompts: {ua: 'Povidomlennia ${name}'},
+            prompts: {uk: 'Povidomlennia ${name}'},
             systemPrompt: {
                 key: 'system.default',
-                prompts: {ua: 'Systema ${name}'},
+                prompts: {uk: 'Systema ${name}'},
             },
         }),
     });
@@ -142,10 +142,10 @@ test('fetchOpenAiReply throws when prompt has no system prompt configuration', a
 test('fetchOpenAiReply throws when system prompt translation is missing for the resolved lang', async () => {
     const harness = await loadPromptReplyService({
         prompt: createPrompt({
-            prompts: {ua: 'Korystuvach ${name}'},
+            prompts: {uk: 'Korystuvach ${name}'},
             systemPrompt: {
-                key: 'system.missing.ua',
-                prompts: {en: 'System ${name}'},
+                key: 'system.missing.uk',
+                prompts: {ua: 'System ${name}'},
             },
         }),
     });
@@ -154,7 +154,7 @@ test('fetchOpenAiReply throws when system prompt translation is missing for the 
         () => harness.module.fetchOpenAiReply({lang: 'uk', promptRef: 'coach.reply'}),
         (error) => {
             assert.equal(error.name, 'BadRequestError');
-            assert.equal(error.message, "Prompt 'system.missing.ua' has no translation for language 'ua'.");
+            assert.equal(error.message, "Prompt 'system.missing.uk' has no translation for language 'uk'.");
 
             return true;
         },
@@ -164,10 +164,10 @@ test('fetchOpenAiReply throws when system prompt translation is missing for the 
 test('fetchOpenAiReply throws when user prompt translation is missing for the resolved lang', async () => {
     const harness = await loadPromptReplyService({
         prompt: createPrompt({
-            prompts: {en: 'User ${name}'},
+            prompts: {ua: 'User ${name}'},
             systemPrompt: {
-                key: 'system.present.ua',
-                prompts: {ua: 'System ${name}'},
+                key: 'system.present.uk',
+                prompts: {uk: 'System ${name}'},
             },
         }),
     });
@@ -176,7 +176,7 @@ test('fetchOpenAiReply throws when user prompt translation is missing for the re
         () => harness.module.fetchOpenAiReply({lang: ' uk ', promptRef: 'coach.reply'}),
         (error) => {
             assert.equal(error.name, 'BadRequestError');
-            assert.equal(error.message, "Prompt 'coach.reply' has no translation for language 'ua'.");
+            assert.equal(error.message, "Prompt 'coach.reply' has no translation for language 'uk'.");
 
             return true;
         },
@@ -191,7 +191,7 @@ test('fetchOpenAiReply prefers prompt-level OpenAI settings over system prompt s
             config: {textFormat: {format: {type: 'json_schema', name: 'promptLevel'}}, reasoning: null},
             systemPrompt: {
                 key: 'system.settings',
-                prompts: {ua: 'System'},
+                prompts: {uk: 'System'},
                 model: 'gpt-4o-mini',
                 temperature: 0.7,
                 config: {textFormat: {format: {type: 'text'}}, reasoning: null},
@@ -223,7 +223,7 @@ test('fetchOpenAiReply falls back to system prompt OpenAI settings when prompt-l
             config: null,
             systemPrompt: {
                 key: 'system.settings',
-                prompts: {ua: 'System'},
+                prompts: {uk: 'System'},
                 model: 'gpt-4.1-mini',
                 temperature: 0.3,
                 config: {textFormat: {format: {type: 'json_schema', name: 'systemLevel'}}, reasoning: null},
@@ -255,7 +255,7 @@ test('fetchOpenAiReply sends null OpenAI settings when both prompt and system pr
             config: null,
             systemPrompt: {
                 key: 'system.settings',
-                prompts: {ua: 'System'},
+                prompts: {uk: 'System'},
                 model: null,
                 temperature: null,
                 config: null,
@@ -380,11 +380,11 @@ test('fetchOpenAiReply throws when the newest assistant message has no valid out
 test('fetchOpenAiReply keeps empty templates empty while replacing nullish and structured variables', async () => {
     const harness = await loadPromptReplyService({
         prompt: createPrompt({
-            prompts: {ua: ''},
+            prompts: {uk: ''},
             systemPrompt: {
                 key: 'system.template',
                 prompts: {
-                    ua: 'A:${nullValue}|B:${undefinedValue}|C:${items}|D:${profile}|E:${unused}',
+                    uk: 'A:${nullValue}|B:${undefinedValue}|C:${items}|D:${profile}|E:${unused}',
                 },
             },
         }),
@@ -502,12 +502,12 @@ function createPrompt(overrides = {}) {
     const basePrompt = {
         id: 1,
         key: 'coach.reply',
-        prompts: {ua: 'Zapyt ${name}'},
+        prompts: {uk: 'Zapyt ${name}'},
         vectorStoreIds: [],
         systemPrompt: {
             id: 2,
             key: 'coach.system',
-            prompts: {ua: 'System ${name}'},
+            prompts: {uk: 'System ${name}'},
             model: null,
             temperature: null,
             config: null,
@@ -537,7 +537,7 @@ function normalizeSystemPrompt(systemPrompt) {
     const baseSystemPrompt = {
         id: 2,
         key: 'coach.system',
-        prompts: {ua: 'System ${name}'},
+        prompts: {uk: 'System ${name}'},
         model: null,
         temperature: null,
         config: null,

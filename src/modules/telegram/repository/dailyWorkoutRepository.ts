@@ -29,9 +29,13 @@ export const dailyWorkoutRepository = {findRecipients, findForChat, findPlanForC
 
 async function findRecipients(now = new Date()): Promise<DailyWorkoutRecipient[]> {
     const query = getPostgresDb()
-        .select({chatId: tgUser.chat_id, sessionId: workoutSession.id})
+        .select({
+            chatId: tgUser.chat_id,
+            sessionId: workoutSession.id,
+        })
         .from(workoutSession)
         .$dynamic();
+
     const rows = await selectEligibleSessions(query, {now});
 
     const recipients = new Map<number, DailyWorkoutRecipient>();
@@ -51,7 +55,11 @@ async function findForChat(chatId: number, sessionIds?: readonly number[], now =
     }
 
     const query = getPostgresDb()
-        .select({id: workoutSession.id, tags: workoutSession.tags, scheduledAt: workoutSession.scheduled_at})
+        .select({
+            id: workoutSession.id,
+            tags: workoutSession.tags,
+            scheduledAt: workoutSession.scheduled_at,
+        })
         .from(workoutSession)
         .$dynamic();
 
@@ -137,7 +145,11 @@ function selectEligibleSessions<T extends PgSelect>(query: T, filter: EligibleSe
     return query
         .innerJoin(client, eq(client.id, workoutSession.client_id))
         .innerJoin(tgUser, eq(tgUser.client_id, client.id))
-        .where(and(eligibleToday(filter.now), chat, filter.selection))
+        .where(and(
+            eligibleToday(filter.now),
+            chat,
+            filter.selection,
+        ))
         .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id));
 }
 

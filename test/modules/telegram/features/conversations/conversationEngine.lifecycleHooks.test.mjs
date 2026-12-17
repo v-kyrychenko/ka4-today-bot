@@ -70,8 +70,8 @@ async function setup({expired = false, noActiveState = false} = {}) {
     const hookCalls = {onCancel: [], onPreempt: [], onExpire: []};
     const repository = createConversationRepository({expired, noActiveState});
     const definitions = {
-        WORKOUT_LOGGING: {
-            type: 'WORKOUT_LOGGING',
+        TEST_CONVERSATION: {
+            type: 'TEST_CONVERSATION',
             initialStep: 'WAITING_INPUT',
             steps: {},
             onStart: async () => ({outcome: 'started', response: {text: 'start'}}),
@@ -155,7 +155,7 @@ function createConversationRepository({expired, noActiveState}) {
         : {
             id: 1,
             chat_id: chatId,
-            type: 'WORKOUT_LOGGING',
+            type: 'TEST_CONVERSATION',
             current_step: 'WAITING_INPUT',
             data: {},
             last_bot_msg_id: null,

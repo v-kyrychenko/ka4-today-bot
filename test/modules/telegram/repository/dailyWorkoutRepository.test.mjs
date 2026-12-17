@@ -81,6 +81,16 @@ test('daily workouts query current sessions with recipient ownership and local c
         assert.match(selected.sql, /"workout_session"\."coach_id" = "client"\."coach_id"/);
         assert.match(selected.sql, /"coach_exercise"\."coach_id" = "daily_workout"\."coach_id"/);
         assert.match(selected.sql, /order by "planned_exercise"\."position" asc/);
+        const [planRow] = rows;
+        const sessionAndExercise = planRow.slice(0, -4);
+        rows = [[...sessionAndExercise, {en: 'Press', uk: 'Жим'}, {en: ['Lower slowly']}, [42], null]];
+        const withoutImages = await repository.findPlanForChat(303, 'uk', 7, now);
+        assert.deepEqual(withoutImages.exercises[0].images, []);
+        assert.equal(withoutImages.exercises[0].name, 'Жим');
+
+        rows = [[...sessionAndExercise, {en: 42}, {en: ['Lower slowly']}, [], null]];
+        await assert.rejects(repository.findPlanForChat(303, 'uk', 7, now), {name: 'ZodError'});
+
         rows = [];
         assert.equal(await repository.findPlanForChat(404, 'uk', undefined, now), undefined);
         assert.ok(queries.at(-1).params.includes('2026-03-29 00:30:00.000'));

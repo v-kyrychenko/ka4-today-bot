@@ -27,7 +27,7 @@ interface PromptTemplates {
 }
 
 export async function fetchOpenAiReply(request: FetchOpenAiReplyRequest): Promise<string> {
-    const promptLang = normalizeLang(request.lang ?? DEFAULT_LANG);
+    const promptLang = normalizeLang(request.lang);
     const prompt = await dictPromptRepository.getPromptByKey(request.promptRef);
     const templates = resolvePromptTemplates(prompt, promptLang);
 
@@ -46,8 +46,8 @@ function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplat
         throw new BadRequestError(`Prompt '${prompt.key}' has no systemPromptRef configuration`);
     }
 
-    const systemPrompt = getLocalizedPrompt(systemPromptDict.prompts, lang);
-    const userPrompt = getLocalizedPrompt(prompt.prompts, lang);
+    const systemPrompt = systemPromptDict.prompts[lang];
+    const userPrompt = prompt.prompts[lang];
 
     if (systemPrompt == null) {
         throw new BadRequestError(`Prompt '${systemPromptDict.key}' has no translation for language '${lang}'.`);
@@ -58,14 +58,6 @@ function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplat
     }
 
     return {systemPrompt, userPrompt};
-}
-
-function getLocalizedPrompt(prompts: PromptDict['prompts'], lang: string) {
-    if (lang === 'uk' || lang === 'ua') {
-        return prompts.uk ?? prompts.ua;
-    }
-
-    return prompts[lang];
 }
 
 async function runOpenAiReply(
@@ -222,8 +214,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeLang(lang: string | null | undefined): string {
-    const normalized = (lang || DEFAULT_LANG).trim()
+    return (lang || DEFAULT_LANG).trim()
         .toLowerCase();
-
-    return normalized === 'uk' ? 'ua' : normalized;
 }

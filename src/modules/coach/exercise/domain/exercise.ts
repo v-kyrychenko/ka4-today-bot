@@ -4,7 +4,7 @@ import type {ExerciseContent} from '#app/shared/domain/exerciseContent.js';
 
 export const exerciseSearchQuerySchema = paginationQuerySchema.extend({
     q: z.string({error: "Query param 'q' is required"}).trim().min(1, {error: "Query param 'q' is required"}),
-    lang: z.enum(['en', 'uk', 'ua']).optional(),
+    lang: z.enum(['en', 'uk']).optional(),
 });
 
 export class ExerciseItem {

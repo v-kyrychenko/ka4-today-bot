@@ -26,11 +26,14 @@ async function sendPlan(chatId: number, lang: string, plan: DailyWorkoutPlan): P
 }
 
 function formatHeader(plan: DailyWorkoutPlan, lang: string): string {
-    const time = Temporal.PlainDateTime.from(plan.scheduledAt).toPlainTime().toString({smallestUnit: 'minute'});
+    const time = Temporal.PlainDateTime.from(plan.scheduledAt)
+        .toPlainTime()
+        .toString({smallestUnit: 'minute'});
     const details = i18nService.tr(lang, labels.details, {time, count: plan.exercises.length});
     const notes = notesBlock(plan.coachNotes, i18nService.tr(lang, labels.workoutNotes));
 
-    return [i18nService.tr(lang, labels.title), details, notes].filter(Boolean).join('\n\n');
+    return [i18nService.tr(lang, labels.title), details, notes].filter(Boolean)
+        .join('\n\n');
 }
 
 function formatExercise(exercise: Exercise, lang: string, position: string): string {
@@ -39,12 +42,18 @@ function formatExercise(exercise: Exercise, lang: string, position: string): str
     const notes = notesBlock(exercise.coachNotes, i18nService.tr(lang, labels.exerciseNotes));
     const instructions = formatInstructions(exercise.instructions, lang);
 
-    return [`${position} · ${exercise.name}\n${[targets, weight].filter(Boolean).join(' · ')}`, instructions, notes]
-        .filter(Boolean).join('\n\n');
+    const prescription = [targets, weight].filter(Boolean)
+        .join(' · ');
+    const heading = `${position} · ${exercise.name}\n${prescription}`;
+
+    return [heading, instructions, notes].filter(Boolean)
+        .join('\n\n');
 }
 
 function formatInstructions(steps: readonly string[], lang: string): string {
-    const numbered = steps.map((step) => step.trim()).filter(Boolean).map((step, index) => `${index + 1}. ${step}`);
+    const numbered = steps.map((step) => step.trim())
+        .filter(Boolean)
+        .map((step, index) => `${index + 1}. ${step}`);
 
     return numbered.length ? [i18nService.tr(lang, labels.instructions), ...numbered].join('\n') : '';
 }
@@ -124,7 +133,8 @@ function splitText(text: string): string[] {
             }
         }
         parts.push(text.slice(0, end));
-        text = text.slice(end).trimStart();
+        text = text.slice(end)
+            .trimStart();
     }
     return [...parts, text];
 }

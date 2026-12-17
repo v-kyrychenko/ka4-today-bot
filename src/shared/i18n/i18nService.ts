@@ -25,10 +25,6 @@ export function normalizeLang(lang: string | null | undefined): string {
     const normalized = (lang || DEFAULT_LANG).trim()
         .toLowerCase();
 
-    if (normalized === 'ua') {
-        return 'uk';
-    }
-
     return dictionaries[normalized] ? normalized : 'en';
 }
 

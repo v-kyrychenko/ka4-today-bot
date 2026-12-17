@@ -14,7 +14,7 @@ export class DailyWorkoutRoute extends BaseRoute {
     }
 
     async execute(context: ProcessorContext, sessionId?: number): Promise<void> {
-        if (context.chatId == null || context.message.chat.type !== 'private') {
+        if (context.chatId == null) {
             return;
         }
 

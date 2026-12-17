@@ -10,5 +10,4 @@
   planned-exercise fields, and localized exercise content. It has no dependency on either product module.
   Keep Coach REST validation and Telegram-specific rules with their respective modules.
 - Daily Workout reads the linked client's session and plan through its Telegram repository, reusing the
-  shared exercise mappings. The legacy `/log_workout` and `/end_workout` commands are silent no-ops;
-  the legacy workout-logging conversation is not registered.
+  shared exercise mappings.

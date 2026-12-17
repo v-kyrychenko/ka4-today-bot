@@ -32,7 +32,7 @@ test('searchExercises falls back to English when Ukrainian content is missing', 
     assert.deepEqual(result.items[0].instructions, ['Push']);
 });
 
-test('searchExercises displays Ukrainian for either Ukrainian locale code regardless of query language', async () => {
+test('searchExercises displays Ukrainian for uk regardless of query language', async () => {
     const {searchExercises} = await loadSearchExercises({
         searchResult: {
             items: [rankedRow(1, 'Bench Press', {
@@ -43,12 +43,10 @@ test('searchExercises displays Ukrainian for either Ukrainian locale code regard
         },
     });
 
-    for (const lang of ['uk', 'ua']) {
-        const result = await searchExercises({coachId: 42, q: 'bench press', lang, page: 0, size: 3});
+    const result = await searchExercises({coachId: 42, q: 'bench press', lang: 'uk', page: 0, size: 3});
 
-        assert.equal(result.items[0].name, 'Жим лежачи');
-        assert.deepEqual(result.items[0].instructions, ['Виконайте жим']);
-    }
+    assert.equal(result.items[0].name, 'Жим лежачи');
+    assert.deepEqual(result.items[0].instructions, ['Виконайте жим']);
 
     const defaultLanguage = await searchExercises({coachId: 42, q: 'bench press', page: 0, size: 3});
     assert.equal(defaultLanguage.items[0].name, 'Жим лежачи');
