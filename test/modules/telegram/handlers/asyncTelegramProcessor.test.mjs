@@ -2,8 +2,10 @@ import {strict as assert} from 'node:assert';
 import {test} from 'node:test';
 import {loadSourceModule} from '../../../helpers/loadSourceModule.mjs';
 
-test('SQS processor validates object and string envelopes before dispatching Telegram routes', async () => {
+test('SQS processor validates object and string envelopes before dispatching Telegram routes', async (t) => {
     const calls = [];
+    const errors = [];
+    t.mock.method(console, 'error', (line) => errors.push(line));
     globalThis.__telegramBoundaryProcessor = {
         execute: async (...args) => calls.push(args),
     };
@@ -49,11 +51,21 @@ test('SQS processor validates object and string envelopes before dispatching Tel
         assert.deepEqual(calls, [[update, undefined], [update, context]]);
 
         for (const request of [[], null, {message: {chat: {id: '42'}}}]) {
-            const response = await handler({Records: [{body: JSON.stringify({request})}]});
+            const response = await handler({Records: [{messageId: 'record-1', body: JSON.stringify({request})}]});
             assert.equal(response.statusCode, 500);
         }
 
         assert.equal(calls.length, 2);
+        assert.match(errors[0], /"messageId":"record-1","phase":"parse-envelope","status":500/);
+
+        globalThis.__telegramBoundaryProcessor.execute = async () => {
+            throw new Error('Route failed');
+        };
+        const failed = await handler({Records: [{messageId: 'record-2', body: JSON.stringify({request: update})}]});
+        assert.equal(failed.statusCode, 500);
+        assert.match(errors.at(-1), /"messageId":"record-2","phase":"dispatch","status":500/);
+        assert.match(errors.at(-1), /"message":"Route failed"/);
+
         assert.throws(() => extractBody('{'), /Invalid JSON in body string/);
         assert.throws(() => extractBody(null), /Missing request body/);
         assert.throws(() => extractBody([]), /Unsupported body format/);

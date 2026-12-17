@@ -8,11 +8,9 @@ import {ActiveConversationPolicy, BaseRoute} from './BaseRoute.js';
 import {WORKOUT_LOGGING_START_ROUTE} from './constants.js';
 
 export class WorkoutLoggingRoute extends BaseRoute {
-    activeConversationPolicy = ActiveConversationPolicy.Preempt;
+    readonly routeId = WORKOUT_LOGGING_START_ROUTE;
 
-    canHandle(text: string | null): boolean {
-        return text === WORKOUT_LOGGING_START_ROUTE;
-    }
+    activeConversationPolicy = ActiveConversationPolicy.Preempt;
 
     shouldSendProcessingNotice(): boolean {
         return false;

@@ -141,6 +141,29 @@ test('routes processor passes queued workout IDs to the daily route', async () =
     assert.deepEqual(calls, [['getOrCreateUser', chatId], ['dailyGreeting', chatId, routeInput]]);
 });
 
+test('routes processor logs the failure with a stable route ID before sending the generic reply', async (t) => {
+    const calls = [];
+    t.mock.method(console, 'error', (line) => calls.push(['logError', line]));
+    const routeFailure = new Error('Missing workout IDs');
+    const processor = await loadRoutesProcessor({
+        calls,
+        route: {
+            routeId: '/daily_greeting',
+            canHandle: (text) => text === '/daily_greeting',
+            shouldSendProcessingNotice: () => false,
+            async execute() {
+                throw routeFailure;
+            },
+        },
+    });
+
+    await assert.rejects(processor.routesProcessor.execute(messageRequest('/daily_greeting')), routeFailure);
+
+    assert.deepEqual(calls.map(([name]) => name), ['getOrCreateUser', 'logError', 'error']);
+    assert.match(calls[1][1], /"routeId":"\/daily_greeting"/);
+    assert.match(calls[1][1], /"message":"Missing workout IDs"/);
+});
+
 test('terminal measurement callback removes old inline buttons', async () => {
     const calls = [];
     const processor = await loadRoutesProcessor({

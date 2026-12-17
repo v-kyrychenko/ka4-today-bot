@@ -10,7 +10,11 @@ export enum ActiveConversationPolicy {
 export abstract class BaseRoute {
     activeConversationPolicy = ActiveConversationPolicy.Preserve;
 
-    abstract canHandle(text: string | null, context: ProcessorContext): boolean;
+    abstract readonly routeId: string;
+
+    canHandle(text: string | null): boolean {
+        return text === this.routeId;
+    }
 
     shouldSendProcessingNotice(): boolean {
         return true;

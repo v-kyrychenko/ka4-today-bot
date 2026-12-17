@@ -12,9 +12,7 @@ const DAILY_WORKOUT_PROMPT_REF = 'daily_workout';
 const workoutSessionIdsSchema = z.array(z.number().int().positive()).min(1);
 
 export class DailyGreetingRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === DAILY_GREETING_ROUTE;
-    }
+    readonly routeId = DAILY_GREETING_ROUTE;
 
     shouldSendProcessingNotice(): boolean {
         return false;

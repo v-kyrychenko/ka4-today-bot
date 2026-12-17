@@ -24,9 +24,7 @@ const BODY_MEASUREMENT_SUMMARY_VARIABLE = 'BODY_MEASUREMENT_SUMMARY';
 const PROGRESS_IMAGE_FILENAME = 'progress-poc.png';
 
 export class ProgressRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === PROGRESS_ROUTE;
-    }
+    readonly routeId = PROGRESS_ROUTE;
 
     async execute(context: ProcessorContext): Promise<void> {
         const progress = await buildProgressResult(context);

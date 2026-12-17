@@ -5,9 +5,7 @@ import {telegramMessagingService} from '#app/modules/telegram/features/messaging
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 
 export class DefaultRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === DEFAULT_ROUTE;
-    }
+    readonly routeId = DEFAULT_ROUTE;
 
     async execute(context: ProcessorContext): Promise<void> {
         const promptRef = '42_default';
