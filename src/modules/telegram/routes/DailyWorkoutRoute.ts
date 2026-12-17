@@ -7,9 +7,7 @@ import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import {dailyWorkoutRepository} from '#app/modules/telegram/repository/dailyWorkoutRepository.js';
 
 export class DailyWorkoutRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === DAILY_WORKOUT_ROUTE;
-    }
+    readonly routeId = DAILY_WORKOUT_ROUTE;
 
     shouldSendProcessingNotice(): boolean {
         return false;

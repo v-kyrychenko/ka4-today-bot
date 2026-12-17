@@ -39,6 +39,7 @@ export interface ApiGatewayHttpEvent {
 
 export interface SqsRecord {
     body: string;
+    messageId?: string;
 }
 
 export interface SqsEvent {

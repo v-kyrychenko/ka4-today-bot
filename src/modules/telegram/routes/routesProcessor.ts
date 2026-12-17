@@ -3,7 +3,7 @@ import {isPostgresUnavailableError} from '#app/infrastructure/persistence/postgr
 import {BadRequestError} from '#app/shared/errors/index.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
-import {log} from '#app/shared/logging/index.js';
+import {log, logError} from '#app/shared/logging/index.js';
 import {conversationEngine} from '#app/modules/telegram/features/conversations/engine.js';
 import type {ConversationResponse} from '#app/modules/telegram/features/conversations/model.js';
 import {telegramMessagingService} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
@@ -22,6 +22,7 @@ export const routesProcessor = {
         routeInput: ProcessorContext['routeInput'] = {},
     ): Promise<void> => {
         const request = parseRequest(inputRequest);
+        let matchedRoute: BaseRoute | null = null;
 
         try {
             const context = await buildContext(request, routeInput);
@@ -34,7 +35,7 @@ export const routesProcessor = {
                 return;
             }
 
-            const matchedRoute = findRoute(context);
+            matchedRoute = findRoute(context);
 
             if (matchedRoute) {
                 await executeMatchedRoute(context, matchedRoute, request.chatId);
@@ -48,6 +49,10 @@ export const routesProcessor = {
 
             await executeRoute(context, null);
         } catch (error) {
+            logError('[telegram.routes] Request failed', {
+                chatId: request.chatId,
+                routeId: matchedRoute?.routeId,
+            }, error);
             await sendRouteError(request.chatId, error);
 
             throw error;
@@ -106,7 +111,7 @@ function findRoute(context: ProcessorContext): BaseRoute | null {
         return null;
     }
 
-    return routeRegistry.find((route) => route.canHandle(context.text, context)) ?? null;
+    return routeRegistry.find((route) => route.canHandle(context.text)) ?? null;
 }
 
 async function handleCallback(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
@@ -192,8 +197,7 @@ async function executeRoute(context: ProcessorContext, route: BaseRoute | null):
         return;
     }
 
-    const routeName = route.constructor?.name ?? 'AnonymousRoute';
-    log('[telegram.routes] Executing route', {chatId: context.chatId, routeName});
+    log('[telegram.routes] Executing route', {chatId: context.chatId, routeId: route.routeId});
 
     if (route.shouldSendProcessingNotice()) {
         await telegramMessagingService.sendMessage(
