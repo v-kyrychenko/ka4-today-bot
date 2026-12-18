@@ -32,7 +32,14 @@ interface TelegramPhotoInput {
     filename: string;
 }
 
+export interface TelegramMessageEntity {
+    readonly type: 'expandable_blockquote';
+    readonly offset: number;
+    readonly length: number;
+}
+
 interface TelegramTextOptions {
+    readonly entities?: readonly TelegramMessageEntity[];
     readonly previewUrl?: string;
     readonly hidePayload?: boolean;
 }
@@ -40,6 +47,7 @@ interface TelegramTextOptions {
 interface TelegramTextBody {
     chat_id: number;
     text: string;
+    entities?: readonly TelegramMessageEntity[];
     reply_markup?: unknown;
     link_preview_options?: {
         url: string;
@@ -167,6 +175,7 @@ export async function sendMessage(
     const body: TelegramTextBody = {
         chat_id: chatId,
         text: message,
+        entities: options?.entities,
     };
 
     if (replyMarkup !== undefined) {
@@ -199,6 +208,7 @@ export async function sendPhoto(
     caption = '',
     hidePayload = false,
     replyMarkup?: unknown,
+    captionEntities?: readonly TelegramMessageEntity[],
 ): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendPhoto');
 
@@ -213,6 +223,7 @@ export async function sendPhoto(
                 chat_id: chatId,
                 photo,
                 caption,
+                caption_entities: captionEntities,
                 reply_markup: replyMarkup,
             },
             label: TELEGRAM_API_LABEL,
@@ -226,6 +237,9 @@ export async function sendPhoto(
     const formData = new FormData();
     formData.set('chat_id', String(chatId));
     formData.set('caption', caption);
+    if (captionEntities?.length) {
+        formData.set('caption_entities', JSON.stringify(captionEntities));
+    }
     if (replyMarkup !== undefined) {
         formData.set('reply_markup', JSON.stringify(replyMarkup));
     }

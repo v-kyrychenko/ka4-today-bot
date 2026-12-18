@@ -45,7 +45,7 @@ test('workout delivery renders notes, localized steps and media without exposing
     await dailyWorkoutDelivery.sendPlan(303, 'uk', {
         scheduledAt: '2026-12-14 18:30:00', coachNotes: 'Тренуйся спокійно',
         exercises: [
-            {...exercise, videoUrl: youtube},
+            {...exercise, videoUrl: youtube, name: 'Жим 🏋️'},
             {...exercise, coachNotes: null, weight: null, images: ['press.jpg']},
             {...exercise, images: ['broken.jpg']},
         ],
@@ -55,12 +55,21 @@ test('workout delivery renders notes, localized steps and media without exposing
     const [header, video, photo, broken, fallback] = calls;
     assert.match(header[2], /18:30.*Вправ: 3/);
     assert.match(header[2], /Нотатка тренера до тренування\nТренуйся спокійно/);
-    assert.match(video[3], /1\/3 · Жим\n3 підх\. × 10 повт\. · 0 кг/);
+    assert.match(video[3], /1\/3 · Жим 🏋️\n3 підх\. × 10 повт\. · 0 кг/);
     assert.match(video[3], /Як виконувати\n1\. Опускай повільно/);
     assert.match(video[3], /Нотатка тренера\nЗалиш 2 повторення/);
     assert.equal(video[0], 'photo');
     assert.equal(video[2], 'https://i.ytimg.com/vi/wpMyPMjGHvI/hqdefault.jpg');
     assert.equal(video[4], true);
+    const instructions = 'Як виконувати\n1. Опускай повільно';
+    assert.ok(video[3].endsWith(instructions));
+    assert.deepEqual(video[6], [{
+        type: 'expandable_blockquote',
+        offset: video[3].indexOf(instructions),
+        length: instructions.length,
+    }]);
+    assert.equal(photo[6][0].offset, photo[3].indexOf(instructions));
+    assert.equal(fallback[4].entities[0].offset, fallback[2].indexOf(instructions));
     assert.deepEqual(video[5], {
         inline_keyboard: [[{text: '▶️ Дивитися на YouTube', url: youtube}]],
     });
@@ -86,6 +95,32 @@ test('workout delivery renders notes, localized steps and media without exposing
     assert.equal(backup[3], '');
     assert.equal(backup[5].inline_keyboard[0][0].url, brokenVideo);
     assert.ok(link[2].includes(brokenVideo));
-    assert.deepEqual(link[4], {previewUrl: brokenVideo, hidePayload: true});
+    assert.equal(link[4].previewUrl, brokenVideo);
+    assert.equal(link[4].hidePayload, true);
+    const [quote] = link[4].entities;
+    assert.equal(link[2].slice(quote.offset, quote.offset + quote.length), instructions);
+    assert.equal(backup[6], undefined);
+    assert.equal(longText[4].entities[0].offset, longText[2].indexOf(instructions));
+
+    calls.length = 0;
+    await dailyWorkoutDelivery.sendPlan(303, 'uk', {
+        scheduledAt: '2026-12-14 18:30:00',
+        exercises: [
+            {...exercise, instructions: [' ']},
+            {...exercise, instructions: ['🏋'.repeat(4000)]},
+        ],
+    });
+    assert.equal(calls[1][4].entities, undefined);
+    const parts = calls.slice(2);
+    assert.ok(parts.length > 1);
+    for (const [, , text, , options] of parts) {
+        assert.ok(text.isWellFormed());
+        const offset = Math.max(0, text.indexOf('Як виконувати'));
+        assert.deepEqual(options.entities, [{
+            type: 'expandable_blockquote',
+            offset,
+            length: text.length - offset,
+        }]);
+    }
     assert.doesNotMatch(JSON.stringify(logs), /press\.jpg|broken\.jpg|youtube|ytimg|Тренуйся|Жим|повторення/);
 });
