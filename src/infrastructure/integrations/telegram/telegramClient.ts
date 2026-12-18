@@ -32,6 +32,30 @@ interface TelegramPhotoInput {
     filename: string;
 }
 
+export interface TelegramMessageEntity {
+    readonly type: 'expandable_blockquote';
+    readonly offset: number;
+    readonly length: number;
+}
+
+interface TelegramTextOptions {
+    readonly entities?: readonly TelegramMessageEntity[];
+    readonly previewUrl?: string;
+    readonly hidePayload?: boolean;
+}
+
+interface TelegramTextBody {
+    chat_id: number;
+    text: string;
+    entities?: readonly TelegramMessageEntity[];
+    reply_markup?: unknown;
+    link_preview_options?: {
+        url: string;
+        prefer_large_media: boolean;
+        show_above_text: boolean;
+    };
+}
+
 interface TelegramApiResponse<TResult = unknown> {
     ok: boolean;
     result?: TResult;
@@ -141,15 +165,28 @@ export async function deleteMyCommands(scope: TelegramBotCommandScope, languageC
     });
 }
 
-export async function sendMessage(chatId: number, message: string, replyMarkup?: unknown): Promise<void> {
+export async function sendMessage(
+    chatId: number,
+    message: string,
+    replyMarkup?: unknown,
+    options?: TelegramTextOptions,
+): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendMessage');
-    const body: {chat_id: number; text: string; reply_markup?: unknown} = {
+    const body: TelegramTextBody = {
         chat_id: chatId,
         text: message,
+        entities: options?.entities,
     };
 
     if (replyMarkup !== undefined) {
         body.reply_markup = replyMarkup;
+    }
+    if (options?.previewUrl) {
+        body.link_preview_options = {
+            url: options.previewUrl,
+            prefer_large_media: true,
+            show_above_text: true,
+        };
     }
 
     await httpRequest<TelegramApiResponse, typeof body>({
@@ -161,14 +198,22 @@ export async function sendMessage(chatId: number, message: string, replyMarkup?:
         body,
         label: TELEGRAM_API_LABEL,
         errorClass: TelegramError,
+        hidePayload: options?.hidePayload,
     });
 }
 
-export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInput, caption = ''): Promise<void> {
+export async function sendPhoto(
+    chatId: number,
+    photo: string | TelegramPhotoInput,
+    caption = '',
+    hidePayload = false,
+    replyMarkup?: unknown,
+    captionEntities?: readonly TelegramMessageEntity[],
+): Promise<void> {
     const telegramRequest = buildTelegramRequest('sendPhoto');
 
     if (typeof photo === 'string') {
-        await httpRequest<TelegramApiResponse, {chat_id: number; photo: string; caption: string}>({
+        await httpRequest<TelegramApiResponse>({
             method: 'POST',
             path: telegramRequest.path,
             endpointUrl: TELEGRAM_BASE_URL,
@@ -178,9 +223,12 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
                 chat_id: chatId,
                 photo,
                 caption,
+                caption_entities: captionEntities,
+                reply_markup: replyMarkup,
             },
             label: TELEGRAM_API_LABEL,
             errorClass: TelegramError,
+            hidePayload,
         });
 
         return;
@@ -189,6 +237,12 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
     const formData = new FormData();
     formData.set('chat_id', String(chatId));
     formData.set('caption', caption);
+    if (captionEntities?.length) {
+        formData.set('caption_entities', JSON.stringify(captionEntities));
+    }
+    if (replyMarkup !== undefined) {
+        formData.set('reply_markup', JSON.stringify(replyMarkup));
+    }
     formData.set('photo', new Blob([new Uint8Array(photo.data)]), photo.filename);
 
     await httpRequest<TelegramApiResponse, FormData>({
@@ -199,6 +253,7 @@ export async function sendPhoto(chatId: number, photo: string | TelegramPhotoInp
         body: formData,
         label: TELEGRAM_API_LABEL,
         errorClass: TelegramError,
+        hidePayload,
     });
 }
 

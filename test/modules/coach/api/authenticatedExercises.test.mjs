@@ -143,6 +143,12 @@ test('exercise search requires a linked coach and maps bilingual catalog results
             assert.equal(queries.length, 1);
         });
 
+        await t.test('the legacy ua language code is rejected before searching', async () => {
+            queries.length = 0;
+            assert.equal((await handler(event({q: 'жим', lang: 'ua'}))).statusCode, 400);
+            assert.equal(queries.length, 1);
+        });
+
         await t.test('invalid shared pagination is rejected before searching', async () => {
             for (const pagination of [{page: '-1'}, {page: '0.5'}, {size: '0'}, {size: '101'}]) {
                 queries.length = 0;

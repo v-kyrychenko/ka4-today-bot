@@ -17,7 +17,7 @@ for missing/invalid authentication and `403` when the authenticated subject has 
 Results are restricted to that coach's `coach_exercise` rows; caller-supplied coach IDs cannot override ownership.
 
 Query parameters are `q` (required, nonblank), zero-based `page` (default `0`), `size` (default `20`, max `100`),
-and optional `lang=en|uk|ua`. Search matches both English and Ukrainian names independently of display language.
+and optional `lang=en|uk`. Search matches both English and Ukrainian names independently of display language.
 Responses default to Ukrainian through `DEFAULT_LANG`, with English fallback. The body is a raw exercise array;
 `X-Total-Count` contains the full matching count, including for empty pages. Results include `systemExerciseId`
 and `videoUrl`. See [coach exercise catalogs](../features/coach-exercises/README.md) for the SQL migration.

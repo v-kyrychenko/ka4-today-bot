@@ -14,6 +14,7 @@ export interface HttpRequestParams<TBody = unknown> {
     label?: string;
     errorClass?: ErrorClassConstructor;
     hideResponse?: boolean;
+    hidePayload?: boolean;
 }
 
 interface HandleFetchParams {
@@ -23,6 +24,7 @@ interface HandleFetchParams {
     method: HttpMethod;
     label: string;
     hideResponse: boolean;
+    hidePayload: boolean;
     errorClass: ErrorClassConstructor;
     start: number;
     path: string;
@@ -34,12 +36,14 @@ export async function httpRequest<TResponse, TBody = unknown>(request: HttpReque
     const label = request.label === undefined ? 'HTTP' : request.label;
     const errorClass = request.errorClass === undefined ? Error : request.errorClass;
     const hideResponse = request.hideResponse === undefined ? true : request.hideResponse;
+    const hidePayload = request.hidePayload ?? false;
     const fullUrl = request.endpointUrl ? `${request.endpointUrl}${request.path}` : request.path;
     const safeLogUrl = request.logUrl ?? fullUrl;
     const errorTarget = request.logUrl ?? request.path;
     const {requestInit, printableBody} = buildRequest(method, request.headers, request.body);
 
-    log(`### ${label}:start: ${method} request to url = ${safeLogUrl}, body = ${printableBody}`);
+    const loggedBody = hidePayload ? '#hidden' : printableBody;
+    log(`### ${label}:start: ${method} request to url = ${safeLogUrl}, body = ${loggedBody}`);
     const start = Date.now();
 
     try {
@@ -50,6 +54,7 @@ export async function httpRequest<TResponse, TBody = unknown>(request: HttpReque
             method,
             label,
             hideResponse,
+            hidePayload,
             errorClass,
             start,
             path: request.path,
@@ -62,7 +67,7 @@ export async function httpRequest<TResponse, TBody = unknown>(request: HttpReque
 
         const duration = Date.now() - start;
         const errorMessage = error instanceof Error ? error.message : String(error);
-        const normalized = errorMessage.replace(/\s+/g, ' ')
+        const normalized = hidePayload ? '#hidden' : errorMessage.replace(/\s+/g, ' ')
             .trim();
         logError(`### ${label}:stop: low-level error: ${method} response from url = ${safeLogUrl},
          status = n/a, time = ${duration} ms, response = ${normalized}`);
@@ -78,12 +83,13 @@ async function handleFetch<TResponse>(request: HandleFetchParams): Promise<TResp
     const responseBody = (await response.json()) as TResponse;
     const rawText = JSON.stringify(responseBody)
         .replace(/\s+/g, ' ');
-    const logResponse = request.hideResponse ? '#hidden' : truncate(rawText);
+    const logResponse = request.hidePayload || request.hideResponse ? '#hidden' : truncate(rawText);
 
     if (!response.ok) {
+        const errorBody = request.hidePayload ? '#hidden' : rawText;
         logError(`### ${request.label}:stop: api-level error: ${request.method} response from url = ${request.logUrl},
-        status = ${response.status}, time = ${duration} ms, response = ${rawText}`);
-        const error = new request.errorClass(`Failed ${request.label} request to ${request.errorTarget}: ${rawText}`);
+        status = ${response.status}, time = ${duration} ms, response = ${errorBody}`);
+        const error = new request.errorClass(`Failed ${request.label} request to ${request.errorTarget}: ${errorBody}`);
         error.status = response.status;
 
         throw error;

@@ -27,7 +27,7 @@ interface PromptTemplates {
 }
 
 export async function fetchOpenAiReply(request: FetchOpenAiReplyRequest): Promise<string> {
-    const promptLang = normalizeLang(request.lang ?? DEFAULT_LANG);
+    const promptLang = normalizeLang(request.lang);
     const prompt = await dictPromptRepository.getPromptByKey(request.promptRef);
     const templates = resolvePromptTemplates(prompt, promptLang);
 

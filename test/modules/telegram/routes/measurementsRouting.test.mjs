@@ -141,6 +141,22 @@ test('routes processor passes queued workout IDs to the daily route', async () =
     assert.deepEqual(calls, [['getOrCreateUser', chatId], ['dailyGreeting', chatId, routeInput]]);
 });
 
+test('a workout button opens only its bound private chat session and leaves conversations alone', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({calls});
+    const request = callbackRequest('daily_workout:42');
+    request.callback_query.message.chat.type = 'private';
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [
+        ['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id'], ['dailyWorkout', chatId, 42],
+    ]);
+
+    calls.length = 0;
+    request.callback_query.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
+});
+
 test('terminal measurement callback removes old inline buttons', async () => {
     const calls = [];
     const processor = await loadRoutesProcessor({
@@ -259,6 +275,7 @@ test('unknown route sends localized fallback without processing notice', async (
 
 async function loadRoutesProcessor(options) {
     return loadModule('src/modules/telegram/routes/routesProcessor.ts', {
+        dailyWorkout: (id, sessionId) => options.calls.push(['dailyWorkout', id, sessionId]),
         conversationEngine: {
             async handleText(input) {
                 options.calls.push(['handleText', input.user.chatId, input.text]);
@@ -336,6 +353,11 @@ const routeMocks = {
         ]);
         mockModule(buildContext, /tgUserRepository\.js$/, [
             'export const tgUserRepository = globalThis.__telegramRouteMocks.userRepository;',
+        ]);
+        mockModule(buildContext, /DailyWorkoutRoute\.js$/, [
+            'export class DailyWorkoutRoute { async execute(context, id) {',
+            'globalThis.__telegramRouteMocks.dailyWorkout(context.chatId, id);',
+            '}}',
         ]);
         mockModule(buildContext, /\/registry\.js$/, [
             'export const MEASUREMENTS_ROUTE = "/measurements";',

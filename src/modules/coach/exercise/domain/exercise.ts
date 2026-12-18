@@ -1,27 +1,10 @@
 import {z} from 'zod';
 import {paginationQuerySchema} from '#app/shared/pagination/pageRequest.js';
-
-export const localizedExerciseNameSchema = z.object({
-    en: z.string().trim().min(1),
-    uk: z.string().trim().min(1).optional(),
-});
-
-const instructionStepsSchema = z.union([
-    z.array(z.string()),
-    z.string().transform((text) => text.split(/\r?\n/).map((step) => step.trim()).filter(Boolean)),
-]);
-
-export const localizedExerciseInstructionsSchema = z.object({
-    en: instructionStepsSchema,
-    uk: instructionStepsSchema.optional(),
-});
-
-export type LocalizedExerciseName = z.infer<typeof localizedExerciseNameSchema>;
-export type LocalizedExerciseInstructions = z.infer<typeof localizedExerciseInstructionsSchema>;
+import type {ExerciseContent} from '#app/shared/domain/exerciseContent.js';
 
 export const exerciseSearchQuerySchema = paginationQuerySchema.extend({
     q: z.string({error: "Query param 'q' is required"}).trim().min(1, {error: "Query param 'q' is required"}),
-    lang: z.enum(['en', 'uk', 'ua']).optional(),
+    lang: z.enum(['en', 'uk']).optional(),
 });
 
 export class ExerciseItem {
@@ -58,9 +41,8 @@ export interface CoachExerciseSearchRequest extends ExerciseSearchRequest {
     readonly coachId: number;
 }
 
-export interface CoachExerciseItem extends Omit<ExerciseItem, 'key'> {
+export interface CoachExerciseItem extends Omit<ExerciseItem, 'key' | keyof ExerciseContent>, ExerciseContent {
     readonly systemExerciseId: number | null;
-    readonly videoUrl: string | null;
 }
 
 export interface ExerciseSearchResult {

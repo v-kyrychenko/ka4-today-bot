@@ -5,9 +5,7 @@ import {telegramMessagingService} from '#app/modules/telegram/features/messaging
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 
 export class StartRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === START_ROUTE;
-    }
+    readonly routeId = START_ROUTE;
 
     async execute(context: ProcessorContext): Promise<void> {
         const promptRef = 'welcome_greeting';

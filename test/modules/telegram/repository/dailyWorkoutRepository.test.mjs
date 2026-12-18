@@ -43,8 +43,10 @@ test('daily workouts query current sessions with recipient ownership and local c
         assert.doesNotMatch(queries[0].sql, /join "workout_schedule"/);
         assert.match(queries[0].sql, /order by "workout_session"\."scheduled_at" asc, "workout_session"\."id" asc/);
 
-        rows = [['7', ['chest', 'strength']]];
-        assert.deepEqual(await repository.findForChat(303, [7, 8], now), [{id: 7, tags: ['chest', 'strength']}]);
+        rows = [['7', ['chest', 'strength'], '2026-03-29 09:00:00']];
+        assert.deepEqual(await repository.findForChat(303, [7, 8], now), [{
+            id: 7, tags: ['chest', 'strength'], scheduledAt: '2026-03-29 09:00:00',
+        }]);
         assert.deepEqual(queries[1].params, [
             '2026-03-29', '2026-03-30', 'NEW', 'PLANNED', 'ACTIVE', 'ONLINE', true, 303, 7, 8,
         ]);
@@ -58,6 +60,40 @@ test('daily workouts query current sessions with recipient ownership and local c
         assert.equal(queries.length, 3);
         rows = [];
         assert.deepEqual(await repository.findForChat(303, [99], now), []);
+
+        rows = [[
+            '2026-03-29 09:00:00', 'PLANNED', 'Warm up before starting',
+            '101', '7', '42', 1, 3, 8, '45.5', 'Slow down',
+            {uk: 'Жим', en: 'Press'}, {en: ['Lower slowly']}, ['press.jpg'], null,
+        ]];
+        const plan = await repository.findPlanForChat(303, 'uk', 7, now);
+        assert.deepEqual(plan, {
+            scheduledAt: '2026-03-29 09:00:00', status: 'PLANNED', coachNotes: 'Warm up before starting',
+            exercises: [{
+                id: 42, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: 'Slow down',
+                name: 'Жим', instructions: ['Lower slowly'],
+                images: ['press.jpg'], videoUrl: null,
+            }],
+        });
+        const selected = queries.at(-1);
+        assert.deepEqual(selected.params, ['2026-03-29', '2026-03-30', 'NEW', 'PLANNED', 'ACTIVE', 'ONLINE',
+            true, 303, 7, 1, 'PLANNED']);
+        assert.match(selected.sql, /"workout_session"\."coach_id" = "client"\."coach_id"/);
+        assert.match(selected.sql, /"coach_exercise"\."coach_id" = "daily_workout"\."coach_id"/);
+        assert.match(selected.sql, /order by "planned_exercise"\."position" asc/);
+        const [planRow] = rows;
+        const sessionAndExercise = planRow.slice(0, -4);
+        rows = [[...sessionAndExercise, {en: 'Press', uk: 'Жим'}, {en: ['Lower slowly']}, [42], null]];
+        const withoutImages = await repository.findPlanForChat(303, 'uk', 7, now);
+        assert.deepEqual(withoutImages.exercises[0].images, []);
+        assert.equal(withoutImages.exercises[0].name, 'Жим');
+
+        rows = [[...sessionAndExercise, {en: 42}, {en: ['Lower slowly']}, [], null]];
+        await assert.rejects(repository.findPlanForChat(303, 'uk', 7, now), {name: 'ZodError'});
+
+        rows = [];
+        assert.equal(await repository.findPlanForChat(404, 'uk', undefined, now), undefined);
+        assert.ok(queries.at(-1).params.includes('2026-03-29 00:30:00.000'));
     } finally {
         delete globalThis.__dailyWorkoutDb;
     }

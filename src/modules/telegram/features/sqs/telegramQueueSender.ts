@@ -10,7 +10,6 @@ export async function sendTelegramQueueRequest(
     metadata: SqsFifoMessageMetadata,
 ): Promise<void> {
     const message = JSON.stringify(payload);
-    log(`Sending to queue:${MAIN_MESSAGE_QUEUE_URL} payload:${message}`);
 
     const command = new SendMessageCommand({
         QueueUrl: MAIN_MESSAGE_QUEUE_URL,
@@ -19,4 +18,5 @@ export async function sendTelegramQueueRequest(
     });
 
     await sqsClient.send(command);
+    log('[telegram.queue] Message queued');
 }

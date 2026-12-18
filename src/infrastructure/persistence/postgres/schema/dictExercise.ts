@@ -1,5 +1,5 @@
 import {bigserial, customType, index, jsonb, pgTable, text, varchar} from 'drizzle-orm/pg-core';
-import type {LocalizedExerciseName} from '#app/modules/coach/exercise/domain/exercise.js';
+import type {LocalizedExerciseName} from '#app/shared/domain/exerciseContent.js';
 
 const tsvector = customType<{data: string}>({dataType: () => 'tsvector'});
 
