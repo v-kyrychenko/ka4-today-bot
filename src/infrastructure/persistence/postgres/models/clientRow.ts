@@ -4,8 +4,8 @@ export interface ClientRow {
     first_name: string;
     last_name: string;
     status: string;
-    lang: string;
-    birthday: string;
+    height: number | null;
+    birthday: string | null;
     created_at: string;
     last_activity: string | null;
     goals: string | null;

@@ -14,9 +14,13 @@ test('authenticated clients resolve the coach and isolate requests by that coach
     let total = 8;
     let emptyPage = false;
     let lastActivity = null;
+    let failMeasurement = false;
     const db = drizzle({
         async query(config, params) {
             queries.push({sql: config.text, params});
+            if (failMeasurement && config.text.startsWith('insert into "body_measurement_log"')) {
+                throw new Error('Measurement insert failed');
+            }
 
             if (config.text.includes('from "coach"')) {
                 return {rows: params[0] === 'linked-sub' ? [[42, 'linked-sub', 'Test', 'Coach', null, null]] : []};
@@ -42,7 +46,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                         'Test',
                         'Client',
                         'ACTIVE',
-                        'en',
+                        '182',
                         '2000-01-01',
                         '2026-12-04 08:15:30.123456',
                         lastActivity,
@@ -96,13 +100,16 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             try {
                 const list = await handler(event());
                 const detail = await handler({
-                    requestContext: {routeKey: 'GET /coaches/{id}/clients/{clientId}'},
-                    pathParameters: {id: '42', clientId: '7'},
+                    requestContext: {routeKey: 'GET /clients/{clientId}', authorizer: {jwt: {claims}}},
+                    pathParameters: {clientId: '7'},
                 });
                 assert.equal(list.statusCode, 200);
                 assert.equal(detail.statusCode, 200);
+                assert.deepEqual(queries.at(-1).params, [42, 7, 1]);
 
                 for (const client of [JSON.parse(list.body)[0], JSON.parse(detail.body)]) {
+                    assert.equal(client.height, 182);
+                    assert.equal('lang' in client, false);
                     assert.equal(client.createdAt, '2026-12-04T08:15:30.123Z');
                     assert.equal(client.lastActivity, '2026-12-04T10:20:45.654Z');
                 }
@@ -163,25 +170,97 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             assert.equal(queries.length, 1);
         });
 
-        await t.test('create accepts the new profile fields and defaults omitted gender to UNKNOWN', async () => {
+        await t.test('detail and write routes require a linked coach before validation', async () => {
+            for (const routeKey of ['GET /clients/{clientId}', 'POST /clients', 'PUT /clients/{clientId}']) {
+                queries.length = 0;
+                assert.equal((await handler({requestContext: {routeKey}})).statusCode, 401);
+                assert.equal(queries.length, 0);
+                const response = await handler({
+                    requestContext: {...event({...claims, sub: 'unknown-sub'}).requestContext, routeKey},
+                });
+                assert.equal(response.statusCode, 403);
+                assert.equal(queries.length, 1);
+            }
+        });
+
+        await t.test('detail and update reject invalid IDs and hide missing or other-coach clients', async () => {
+            for (const routeKey of ['GET /clients/{clientId}', 'PUT /clients/{clientId}']) {
+                const request = {
+                    requestContext: {routeKey, authorizer: {jwt: {claims}}},
+                    queryStringParameters: {coachId: '999'},
+                    body: JSON.stringify({notes: 'Test'}),
+                };
+                queries.length = 0;
+                const invalid = await handler({...request, pathParameters: {clientId: '0'}});
+                assert.equal(invalid.statusCode, 400);
+                assert.equal(queries.length, 1);
+
+                emptyPage = true;
+                try {
+                    const response = await handler({...request, pathParameters: {clientId: '88'}});
+                    assert.equal(response.statusCode, 404);
+                    const query = queries.at(-1);
+                    assert.match(query.sql, /where \("client"\."coach_id" = \$\d and "client"\."id" = \$\d\)/);
+                    assert.deepEqual(query.params, routeKey.startsWith('GET') ? [42, 88, 1] : ['Test', 42, 88]);
+                } finally {
+                    emptyPage = false;
+                }
+            }
+        });
+
+        const create = (payload) => handler({
+            requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
+            body: JSON.stringify(payload),
+        });
+        const required = {firstName: 'Test', lastName: 'Client', phone: '+380501234567'};
+
+        await t.test('minimal create defaults status and skips a missing or null initial weight', async () => {
+            for (const initialWeight of [undefined, null]) {
+                queries.length = 0;
+                assert.equal((await create({...required, initialWeight})).statusCode, 201);
+                assert.deepEqual(queries[2].params.slice(0, 6), [42, 'Test', 'Client', 'ACTIVE', null, null]);
+                assert.deepEqual(queries.slice(1).map(({sql}) => sql.split(' ')[0]), ['begin', 'insert', 'commit']);
+            }
+        });
+
+        await t.test('measurement failure rolls back client creation', async () => {
+            queries.length = 0;
+            failMeasurement = true;
+            try {
+                assert.equal((await create({...required, initialWeight: 82.5})).statusCode, 500);
+                assert.deepEqual(queries.slice(1).map(({sql}) => sql.split(' ')[0]),
+                    ['begin', 'insert', 'insert', 'rollback']);
+            } finally {
+                failMeasurement = false;
+            }
+        });
+
+        await t.test('create stores height and the initial weight in the same transaction', async () => {
             const payload = {
                 firstName: 'Test',
                 lastName: 'Client',
-                status: 'ACTIVE',
-                lang: 'en',
+                status: 'ONLINE',
+                height: 182,
+                initialWeight: 82.5,
                 birthday: '2000-01-01',
                 phone: '+380501234567',
                 fitnessLevel: 'beginner',
             };
             queries.length = 0;
             const response = await handler({
-                requestContext: {routeKey: 'POST /coaches/{id}/clients'},
-                pathParameters: {id: '42'},
+                requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
                 body: JSON.stringify(payload),
             });
             assert.equal(response.statusCode, 201);
-            assert.match(queries[0].sql, /"gender", "phone", "fitness_level"/);
-            assert.deepEqual(queries[0].params.slice(-3), ['UNKNOWN', payload.phone, payload.fitnessLevel]);
+            assert.match(queries[2].sql, /insert into "client"/);
+            assert.deepEqual(queries[2].params.slice(3, 6), ['ONLINE', '182', payload.birthday]);
+            assert.deepEqual(queries[2].params.slice(-3), ['UNKNOWN', payload.phone, payload.fitnessLevel]);
+            const day = Temporal.Instant.from(queries[2].params[6]).toZonedDateTimeISO('Europe/Kyiv')
+                .toPlainDate()
+                .toString();
+            assert.match(queries[3].sql, /insert into "body_measurement_log"/);
+            assert.deepEqual(queries[3].params, [7, day, '82.5', 'WEIGHT', 'kg']);
+            assert.equal(queries[4].sql, 'commit');
             const result = JSON.parse(response.body);
             assert.equal(result.gender, 'UNKNOWN');
             assert.equal(result.phone, payload.phone);
@@ -193,14 +272,15 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         await t.test('update clears nullable profile fields and preserves omitted gender', async () => {
             queries.length = 0;
             const response = await handler({
-                requestContext: {routeKey: 'PUT /coaches/{id}/clients/{clientId}'},
-                pathParameters: {id: '42', clientId: '7'},
-                body: JSON.stringify({phone: null, fitnessLevel: null}),
+                requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                pathParameters: {clientId: '7'},
+                body: JSON.stringify({height: null, fitnessLevel: null}),
             });
             assert.equal(response.statusCode, 200);
-            assert.match(queries[0].sql, /set "phone" = \$1, "fitness_level" = \$2/);
+            assert.match(queries[1].sql, /set "height" = \$1, "fitness_level" = \$2 where/);
+            assert.equal(queries.length, 2);
             assert.equal(JSON.parse(response.body).createdAt, '2026-12-04T08:15:30.123Z');
-            assert.deepEqual(queries[0].params, [null, null, 42, 7]);
+            assert.deepEqual(queries[1].params, [null, null, 42, 7]);
         });
 
         await t.test(
@@ -211,6 +291,9 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                     {gender: ''},
                     {gender: 'x'.repeat(21)},
                     {phone: 42},
+                    {phone: null},
+                    {phone: ' '},
+                    {initialWeight: 82.5},
                     {phone: 'x'.repeat(51)},
                     {fitnessLevel: 'x'.repeat(26)},
                     {gender: 'invalid'},
@@ -229,13 +312,13 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 ]) {
                     queries.length = 0;
                     const response = await handler({
-                        requestContext: {routeKey: 'PUT /coaches/{id}/clients/{clientId}'},
-                        pathParameters: {id: '42', clientId: '7'},
+                        requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                        pathParameters: {clientId: '7'},
                         body: JSON.stringify(payload),
                     });
                     assert.equal(response.statusCode, 400);
                     assert.equal(typeof JSON.parse(response.body).message, 'string');
-                    assert.equal(queries.length, 0);
+                    assert.equal(queries.length, 1);
                 }
             },
         );
@@ -247,24 +330,35 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                     firstName: 'Test',
                     lastName: 'Client',
                     status: 'ACTIVE',
-                    lang: 'uk',
+                    phone: '+380501234567',
                     birthday: '2000-02-29',
                 };
 
                 for (const input of [
                     {...payload, firstName: undefined},
+                    {...payload, lastName: undefined},
+                    {...payload, phone: undefined},
+                    {...payload, firstName: ' '},
+                    {...payload, lastName: ' '},
+                    {...payload, phone: ' '},
+                    {...payload, lang: 'uk'},
+                    {...payload, height: 49},
+                    {...payload, height: 251},
+                    {...payload, initialWeight: 0},
+                    {...payload, initialWeight: 501},
+                    {...payload, initialWeight: 82.55},
                     {...payload, status: null},
                     {...payload, birthday: '2001-02-29'},
                     {...payload, id: 7},
+                    {...payload, coachId: 999},
                 ]) {
                     queries.length = 0;
                     const response = await handler({
-                        requestContext: {routeKey: 'POST /coaches/{id}/clients'},
-                        pathParameters: {id: '42'},
+                        requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
                         body: JSON.stringify(input),
                     });
                     assert.equal(response.statusCode, 400);
-                    assert.equal(queries.length, 0);
+                    assert.equal(queries.length, 1);
                 }
             },
         );
@@ -279,20 +373,19 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             for (const profile of profiles) {
                 queries.length = 0;
                 const response = await handler({
-                    requestContext: {routeKey: 'POST /coaches/{id}/clients'},
-                    pathParameters: {id: '42'},
+                    requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
                     body: JSON.stringify({
                         firstName: ' Тарас ',
                         lastName: ' Коваль ',
                         status: ' ACTIVE ',
-                        lang: ' uk ',
+                        phone: ' 123 ',
                         birthday: ' 2000-02-29 ',
                         ...profile,
                     }),
                 });
                 assert.equal(response.statusCode, 201);
-                assert.deepEqual(queries[0].params.slice(0, 6), [42, 'Тарас', 'Коваль', 'ACTIVE', 'uk', '2000-02-29']);
-                assert.deepEqual(queries[0].params.slice(-3), [profile.gender, null, profile.fitnessLevel]);
+                assert.deepEqual(queries[2].params.slice(0, 6), [42, 'Тарас', 'Коваль', 'ACTIVE', null, '2000-02-29']);
+                assert.deepEqual(queries[2].params.slice(-3), [profile.gender, '123', profile.fitnessLevel]);
             }
         });
 
@@ -300,12 +393,12 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             for (const body of [undefined, '', '{', 'null', '[]', '42', '"text"']) {
                 queries.length = 0;
                 const response = await handler({
-                    requestContext: {routeKey: 'PUT /coaches/{id}/clients/{clientId}'},
-                    pathParameters: {id: '42', clientId: '7'},
+                    requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                    pathParameters: {clientId: '7'},
                     body,
                 });
                 assert.equal(response.statusCode, 400);
-                assert.equal(queries.length, 0);
+                assert.equal(queries.length, 1);
             }
         });
 
@@ -322,25 +415,16 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             assert.equal((await handler(event({}))).statusCode, 401);
         });
 
-        await t.test(
-            'old list route is removed and deprecated detail/create/update routes still dispatch',
-            async () => {
-                assert.equal(
-                    (await handler({requestContext: {routeKey: 'GET /coaches/{id}/clients'}})).statusCode,
-                    405,
-                );
-
-                for (const routeKey of [
-                    'GET /coaches/{id}/clients/{clientId}',
-                    'POST /coaches/{id}/clients',
-                    'PUT /coaches/{id}/clients/{clientId}',
-                ]) {
-                    const response = await handler({requestContext: {routeKey}, pathParameters: {id: 'invalid'}});
-                    assert.equal(response.statusCode, 400);
-                    assert.equal(JSON.parse(response.body).message, "Path param 'id' must be a positive integer");
-                }
-            },
-        );
+        await t.test('legacy coach-prefixed routes no longer dispatch', async () => {
+            for (const routeKey of [
+                'GET /coaches/{id}/clients',
+                'GET /coaches/{id}/clients/{clientId}',
+                'POST /coaches/{id}/clients',
+                'PUT /coaches/{id}/clients/{clientId}',
+            ]) {
+                assert.equal((await handler({requestContext: {routeKey}})).statusCode, 405);
+            }
+        });
     } finally {
         restoreEnv('AWS_SAM_LOCAL', previousLocal);
         restoreEnv('LOCAL_AUTH_SUB', previousSubject);

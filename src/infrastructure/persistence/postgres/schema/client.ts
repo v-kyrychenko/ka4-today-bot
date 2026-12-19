@@ -1,4 +1,4 @@
-import {bigint, bigserial, date, pgTable, text, timestamp, varchar} from 'drizzle-orm/pg-core';
+import {bigint, bigserial, date, numeric, pgTable, text, timestamp, varchar} from 'drizzle-orm/pg-core';
 import {coach} from './coach.js';
 
 export const client = pgTable('client', {
@@ -13,10 +13,8 @@ export const client = pgTable('client', {
         .notNull(),
     status: varchar('status', {length: 20})
         .notNull(),
-    lang: varchar('lang', {length: 10})
-        .notNull(),
-    birthday: date('birthday', {mode: 'string'})
-        .notNull(),
+    height: numeric('height', {mode: 'number'}),
+    birthday: date('birthday', {mode: 'string'}),
     created_at: timestamp('created_at', {mode: 'string'})
         .notNull(),
     last_activity: timestamp('last_activity', {mode: 'string'}),

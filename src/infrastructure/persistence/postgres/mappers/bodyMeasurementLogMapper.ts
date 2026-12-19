@@ -1,8 +1,4 @@
-import type {BodyMeasurementType} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
-import {
-    type BodyMeasurement,
-    type BodyMeasurementCreateInput,
-} from '#app/modules/telegram/features/measurements/bodyMeasurementsModel.js';
+import type {BodyMeasurement, BodyMeasurementCreateInput, BodyMeasurementType} from '#app/shared/domain/bodyMeasurement.js';
 import type {BodyMeasurementLogRow} from '#app/infrastructure/persistence/postgres/models/bodyMeasurementLogRow.js';
 
 export interface BodyMeasurementLogCreateRow {

@@ -14,13 +14,14 @@ const botVariables = [
 test('coach handlers initialize with only PostgreSQL config and dispatch existing routes', async (t) => {
     const cases = [
         {
-            name: 'client route reaches client validation',
+            name: 'client route requires authentication before path validation',
             entry: 'src/modules/coach/clients/api/index.ts',
             event: {
-                requestContext: {routeKey: 'GET /coaches/{id}/clients/{clientId}'},
-                pathParameters: {id: 'invalid', clientId: '1'},
+                requestContext: {routeKey: 'GET /clients/{clientId}'},
+                pathParameters: {clientId: 'invalid'},
             },
-            message: "Path param 'id' must be a positive integer",
+            status: 401,
+            message: 'An access token is required',
         },
         {
             name: 'exercise route requires authentication before query validation',

@@ -1,4 +1,9 @@
 import {and, asc, count, eq} from 'drizzle-orm';
+import {APP_TIMEZONE} from '#app/app/config/constants.js';
+import {bodyMeasurementLogMapper} from '#app/infrastructure/persistence/postgres/mappers/bodyMeasurementLogMapper.js';
+import {bodyMeasurementLog} from '#app/infrastructure/persistence/postgres/schema/bodyMeasurementLog.js';
+import {BodyMeasurementType, getExpectedBodyMeasurementUnit} from '#app/shared/domain/bodyMeasurement.js';
+import {toIsoDateInTimeZone} from '#app/shared/utils/dateUtils.js';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
@@ -56,13 +61,28 @@ export async function findById(coachId: number, clientId: number) {
 }
 
 export async function create(coachId: number, input: ClientCreateInput) {
-    const [row] = await getPostgresDb()
-        .insert(client)
-        .values(clientMapper.toCreateRow(input, coachId, new Date()
-            .toISOString()))
-        .returning();
+    return getPostgresDb().transaction(async (tx) => {
+        const now = new Date();
+        const [row] = await tx
+            .insert(client)
+            .values(clientMapper.toCreateRow(input, coachId, now.toISOString()))
+            .returning();
 
-    return clientMapper.toAppModel(row);
+        if (input.initialWeight != null) {
+            const measurement = bodyMeasurementLogMapper.toCreateRow({
+                clientId: row.id,
+                createdAt: toIsoDateInTimeZone(now, APP_TIMEZONE),
+                amount: input.initialWeight,
+                type: BodyMeasurementType.WEIGHT,
+                unitKey: getExpectedBodyMeasurementUnit(BodyMeasurementType.WEIGHT),
+            });
+            await tx
+                .insert(bodyMeasurementLog)
+                .values(measurement);
+        }
+
+        return clientMapper.toAppModel(row);
+    });
 }
 
 export async function update(coachId: number, clientId: number, input: ClientUpdateInput) {

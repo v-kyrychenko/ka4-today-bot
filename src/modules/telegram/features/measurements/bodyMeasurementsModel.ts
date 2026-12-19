@@ -2,25 +2,12 @@ import {z} from 'zod';
 import {TELEGRAM_MINI_APP_INIT_DATA_MAX_LENGTH} from '#app/app/config/constants.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {toIsoDate} from '#app/shared/utils/dateUtils.js';
+import {BodyMeasurementType, getExpectedBodyMeasurementUnit} from '#app/shared/domain/bodyMeasurement.js';
+
+export {BodyMeasurementType, getExpectedBodyMeasurementUnit};
+export type {BodyMeasurement, BodyMeasurementCreateInput} from '#app/shared/domain/bodyMeasurement.js';
 
 export const CONVERSATION_TYPE_BODY_MEASUREMENTS = 'BODY_MEASUREMENTS';
-
-export interface BodyMeasurement {
-    id: number;
-    clientId: number;
-    createdAt: string;
-    amount: number;
-    type: BodyMeasurementType;
-    unitKey: string;
-}
-
-export interface BodyMeasurementCreateInput {
-    clientId: number;
-    createdAt: string;
-    amount: number;
-    type: BodyMeasurementType;
-    unitKey: string;
-}
 
 export interface BodyMeasurementSummary {
     id: number;
@@ -40,16 +27,6 @@ export interface BodyMeasurementSummaryCreateInput {
     dataHash: string;
     summaryText: string;
     summaryPng: Buffer;
-}
-
-export enum BodyMeasurementType {
-    WEIGHT = 'WEIGHT',
-    WAIST = 'WAIST',
-    CHEST = 'CHEST',
-    HIPS = 'HIPS',
-    THIGH = 'THIGH',
-    //CALF = 'CALF',
-    BICEPS = 'BICEPS',
 }
 
 export enum TrendDirection {
@@ -145,10 +122,6 @@ export const BODY_MEASUREMENT_METRIC_I18N_KEYS = {
     //[BodyMeasurementType.CALF]: I18N_KEYS.telegram.progress.metric.calf,
     [BodyMeasurementType.BICEPS]: I18N_KEYS.telegram.progress.metric.biceps,
 } as const satisfies Record<BodyMeasurementType, string>;
-
-export function getExpectedBodyMeasurementUnit(type: BodyMeasurementType): string {
-    return type === BodyMeasurementType.WEIGHT ? 'kg' : 'cm';
-}
 
 //TODO trend should be user oriented, should be moved to DB (client.goals)
 export const BODY_MEASUREMENT_TREND_CONFIG = {

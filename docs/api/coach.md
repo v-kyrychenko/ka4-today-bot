@@ -2,9 +2,56 @@
 
 Endpoint contracts and authentication for `stack/coach-api.yaml`.
 
-## GET /clients
+## Clients
 
-`GET /clients` uses the Cognito JWT authorizer. Client responses return `createdAt` and non-null
+All four routes use the Cognito access token to identify the coach. Missing or invalid credentials
+return `401`. A subject without a linked coach receives `403`. The old `/coaches/{id}/clients`
+routes have been removed.
+
+| Request | Success |
+| --- | --- |
+| `GET /clients?page=0&size=20` | `200` with a client array and the full count in `X-Total-Count` |
+| `GET /clients/7` | `200` with client 7 |
+| `POST /clients` | `201` with the created client |
+| `PUT /clients/7` | `200` with the updated client |
+
+For detail and update, `clientId` must be a positive integer. Both return `404` if the client
+is missing or belongs to another coach. Invalid IDs, invalid bodies and unknown body fields
+(including `coachId`) return `400`.
+
+Example `POST /clients` body with all required fields
+
+```json
+{
+  "firstName": "Тарас",
+  "lastName": "Коваль",
+  "phone": "+380501234567"
+}
+```
+
+Names and phone must be nonblank. Optional fields are `status` (defaults to `ACTIVE`),
+`birthday`, `goals`, `notes`, `gender`, `fitnessLevel`, `height` and `initialWeight`.
+Height is measured in centimetres (50–250). An initial weight in kilograms (1–500, up to one
+decimal place) creates a dated `WEIGHT` entry in `body_measurement_log` in the same transaction.
+For example, adding `"height": 182, "initialWeight": 82.5` stores a height of 182 cm on the
+profile and a first measurement of 82.5 kg. Omitting the weight or sending `null` skips the measurement.
+
+A PUT accepts at least one profile field and preserves omitted fields. Sending `initialWeight` on
+update returns `400`. This example changes the status and clears the height.
+
+```json
+{"status": "ONLINE", "height": null}
+```
+
+Client responses include `height` as a number or `null` and `birthday` as a date or `null`.
+Existing clients may have a null phone. Client responses omit `initialWeight` and `lang`.
+Consumers that require a `lang` key must update their response decoder. Sending `lang` on create
+or update returns `400`. Telegram language is stored in `tg_user.lang`.
+
+Run the [preparation migration](migrations/client-profile-prepare.sql) before releasing the API.
+Run the [language cleanup](migrations/client-profile-remove-lang.sql) once the previous version is retired.
+
+Client responses return `createdAt` and non-null
 `lastActivity` as UTC ISO 8601 strings, for example `2026-12-04T08:15:30.123Z`.
 CORS configuration remains absent.
 The disabled Telegram Mini App is not included.

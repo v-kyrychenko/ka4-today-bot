@@ -1,8 +1,8 @@
 import {
     ClientItem,
-    clientCreateSchema,
+    clientStatusSchema,
+    ClientStatus,
     type ClientSummary,
-    type ClientStatus,
     type ClientCreateInput,
     type ClientUpdateInput,
 } from '#app/modules/coach/clients/domain/client.js';
@@ -13,8 +13,8 @@ export interface ClientCreateRow {
     first_name: string;
     last_name: string;
     status: ClientStatus;
-    lang: string;
-    birthday: string;
+    height: number | null;
+    birthday: string | null;
     created_at: string;
     goals: string | null;
     notes: string | null;
@@ -27,8 +27,8 @@ export interface ClientUpdateRow {
     first_name?: string;
     last_name?: string;
     status?: ClientStatus;
-    lang?: string;
-    birthday?: string;
+    height?: number | null;
+    birthday?: string | null;
     goals?: string | null;
     notes?: string | null;
     gender?: string;
@@ -49,7 +49,7 @@ function toSummary(row: ClientRow): ClientSummary {
         coachId: row.coach_id,
         firstName: row.first_name,
         lastName: row.last_name,
-        status: clientCreateSchema.shape.status.parse(row.status),
+        status: clientStatusSchema.parse(row.status),
     };
 }
 
@@ -59,8 +59,8 @@ export function toAppModel(row: ClientRow): ClientItem {
         coachId: row.coach_id,
         firstName: row.first_name,
         lastName: row.last_name,
-        status: row.status as ClientStatus,
-        lang: row.lang,
+        status: clientStatusSchema.parse(row.status),
+        height: row.height,
         birthday: row.birthday,
         createdAt: toIsoTimestamp(row.created_at),
         lastActivity: row.last_activity === null ? null : toIsoTimestamp(row.last_activity),
@@ -83,14 +83,14 @@ export function toCreateRow(input: ClientCreateInput, coachId: number, createdAt
         coach_id: coachId,
         first_name: input.firstName,
         last_name: input.lastName,
-        status: input.status,
-        lang: input.lang,
-        birthday: input.birthday,
+        status: input.status ?? ClientStatus.Active,
+        height: input.height ?? null,
+        birthday: input.birthday ?? null,
         created_at: createdAt,
         goals: input.goals ?? null,
         notes: input.notes ?? null,
         gender: input.gender ?? 'UNKNOWN',
-        phone: input.phone ?? null,
+        phone: input.phone,
         fitness_level: input.fitnessLevel ?? null,
     };
 }
@@ -110,8 +110,8 @@ export function toUpdateRow(input: ClientUpdateInput): ClientUpdateRow {
         update.status = input.status;
     }
 
-    if (input.lang !== undefined) {
-        update.lang = input.lang;
+    if (input.height !== undefined) {
+        update.height = input.height;
     }
 
     if (input.birthday !== undefined) {

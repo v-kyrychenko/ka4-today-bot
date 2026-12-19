@@ -75,6 +75,30 @@ Resources:
             Method: GET
             Auth:
               Authorizer: CognitoAuthorizer
+        GetClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /clients/{clientId}
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+        CreateClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /clients
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+        UpdateClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /clients/{clientId}
+            Method: PUT
+            Auth:
+              Authorizer: CognitoAuthorizer
       Policies:
         - AWSLambdaBasicExecutionRole
         - AWSLambdaVPCAccessExecutionRole

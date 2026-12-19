@@ -10,9 +10,9 @@ import {
 
 const routeHandler = createRouteKeyController('api', {
     'GET /clients': withAuthenticatedCoach(handleAuthenticatedClientsList),
-    'GET /coaches/{id}/clients/{clientId}': handleClientsGet,
-    'POST /coaches/{id}/clients': handleClientsCreate,
-    'PUT /coaches/{id}/clients/{clientId}': handleClientsUpdate,
+    'GET /clients/{clientId}': withAuthenticatedCoach(handleClientsGet),
+    'POST /clients': withAuthenticatedCoach(handleClientsCreate),
+    'PUT /clients/{clientId}': withAuthenticatedCoach(handleClientsUpdate),
 });
 
 export const handler = withAppInitialization(routeHandler);

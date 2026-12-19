@@ -21,7 +21,7 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
             return {
                 rows: empty ? [] : [[
                     '9', null, '42', '7', scheduledAt, 'PLANNED', null, ['chest'],
-                    '7', '42', 'Test', 'Client', 'ACTIVE', 'uk', '2000-01-01',
+                    '7', '42', 'Test', 'Client', 'ACTIVE', null, '2000-01-01',
                     '2026-12-04 08:15:30', null, 'strength', null, 'male', '+380501234567', 'beginner',
                 ]],
             };
