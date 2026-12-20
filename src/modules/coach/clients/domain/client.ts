@@ -37,6 +37,7 @@ const clientProfileSchema = z.strictObject({
 });
 
 export const clientCreateSchema = clientProfileSchema.extend({
+    key: z.uuid().optional(),
     initialWeight: z.number().min(1).max(500).multipleOf(0.1).nullable().optional(),
 });
 
@@ -47,25 +48,22 @@ export const clientUpdateSchema = clientProfileSchema.partial().refine((input) =
 export type ClientCreateInput = z.infer<typeof clientCreateSchema>;
 export type ClientUpdateInput = z.infer<typeof clientUpdateSchema>;
 
-export class ClientItem {
-    id = 0;
-    coachId = 0;
-    firstName = '';
-    lastName = '';
-    status: ClientStatus = CLIENT_STATUS_ACTIVE;
-    height: number | null = null;
-    birthday: string | null = null;
-    createdAt = '';
+export interface ClientItem {
+    id: number;
+    readonly key: string;
+    coachId: number;
+    firstName: string;
+    lastName: string;
+    status: ClientStatus;
+    height: number | null;
+    birthday: string | null;
+    createdAt: string;
+    gender: string;
+    phone: string | null;
+    fitnessLevel: string | null;
     lastActivity?: string | null;
     goals?: string | null;
     notes?: string | null;
-    gender = 'UNKNOWN';
-    phone: string | null = null;
-    fitnessLevel: string | null = null;
-
-    constructor(init?: Partial<ClientItem>) {
-        Object.assign(this, init);
-    }
 }
 
 export type ClientSummary = Pick<ClientItem, 'id' | 'coachId' | 'firstName' | 'lastName' | 'status'>;

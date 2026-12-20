@@ -1,4 +1,4 @@
-import {HttpApiError} from '#app/shared/errors/index.js';
+import {ConflictError} from '#app/shared/errors/index.js';
 import {parseIsoDate} from '#app/shared/utils/dateUtils.js';
 import {type BodyMeasurementCreateInput} from './bodyMeasurementsModel.js';
 import {bodyMeasurementRepository} from './repository/bodyMeasurementRepository.js';
@@ -23,8 +23,7 @@ export async function store(input: BodyMeasurementCreateInput[]): Promise<void> 
     );
 
     if (previous && daysBetween(previous.createdAt, firstMeasurement.createdAt) < MIN_DAYS_BETWEEN_MEASUREMENTS) {
-        throw new HttpApiError(
-            409,
+        throw new ConflictError(
             'BODY_MEASUREMENT_TOO_SOON',
             'Body measurements can be submitted once every 30 days',
         );

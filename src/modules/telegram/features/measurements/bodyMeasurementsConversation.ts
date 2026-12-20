@@ -1,4 +1,4 @@
-import {HttpApiError} from '#app/shared/errors/index.js';
+import {ConflictError} from '#app/shared/errors/index.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
 import {log} from '#app/shared/logging/index.js';
@@ -99,7 +99,7 @@ async function saveMeasurementsSafely(context: ConversationCallbackContext): Pro
     try {
         return await saveMeasurements(context);
     } catch (error) {
-        if (error instanceof HttpApiError && error.code === BODY_MEASUREMENT_TOO_SOON) {
+        if (error instanceof ConflictError && error.code === BODY_MEASUREMENT_TOO_SOON) {
             await tgConversationStateRepository.deactivateConversation({
                 id: context.state.id,
                 finalStep: CONVERSATION_STEP_CANCELLED,

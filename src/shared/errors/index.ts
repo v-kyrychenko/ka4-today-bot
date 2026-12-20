@@ -7,6 +7,15 @@ export class BadRequestError extends Error {
     }
 }
 
+export class ConflictError extends Error {
+    statusCode = 409;
+
+    constructor(readonly code: string, message = 'Conflict') {
+        super(message);
+        this.name = 'ConflictError';
+    }
+}
+
 export class HttpApiError extends Error {
     statusCode: number;
     code: string;

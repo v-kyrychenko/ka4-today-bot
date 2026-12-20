@@ -23,6 +23,7 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
                     '9', null, '42', '7', scheduledAt, 'PLANNED', null, ['chest'],
                     '7', '42', 'Test', 'Client', 'ACTIVE', null, '2000-01-01',
                     '2026-12-04 08:15:30', null, 'strength', null, 'male', '+380501234567', 'beginner',
+                    'a1457c5b-f7d7-4fe6-8826-9795ecc2851a',
                 ]],
             };
         },

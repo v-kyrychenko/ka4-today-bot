@@ -1,7 +1,7 @@
 import {
-    ClientItem,
     clientStatusSchema,
     ClientStatus,
+    type ClientItem,
     type ClientSummary,
     type ClientCreateInput,
     type ClientUpdateInput,
@@ -9,6 +9,7 @@ import {
 import type {ClientRow} from '#app/infrastructure/persistence/postgres/models/clientRow.js';
 
 export interface ClientCreateRow {
+    key?: string;
     coach_id: number;
     first_name: string;
     last_name: string;
@@ -54,8 +55,9 @@ function toSummary(row: ClientRow): ClientSummary {
 }
 
 export function toAppModel(row: ClientRow): ClientItem {
-    return new ClientItem({
+    return {
         id: row.id,
+        key: row.key,
         coachId: row.coach_id,
         firstName: row.first_name,
         lastName: row.last_name,
@@ -63,13 +65,13 @@ export function toAppModel(row: ClientRow): ClientItem {
         height: row.height,
         birthday: row.birthday,
         createdAt: toIsoTimestamp(row.created_at),
-        lastActivity: row.last_activity === null ? null : toIsoTimestamp(row.last_activity),
-        goals: row.goals,
-        notes: row.notes,
         gender: row.gender,
         phone: row.phone,
         fitnessLevel: row.fitness_level,
-    });
+        lastActivity: row.last_activity === null ? null : toIsoTimestamp(row.last_activity),
+        goals: row.goals,
+        notes: row.notes,
+    };
 }
 
 function toIsoTimestamp(value: string): string {
@@ -80,6 +82,7 @@ function toIsoTimestamp(value: string): string {
 
 export function toCreateRow(input: ClientCreateInput, coachId: number, createdAt: string): ClientCreateRow {
     return {
+        key: input.key,
         coach_id: coachId,
         first_name: input.firstName,
         last_name: input.lastName,

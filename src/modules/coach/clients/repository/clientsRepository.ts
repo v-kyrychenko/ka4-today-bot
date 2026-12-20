@@ -7,7 +7,7 @@ import {toIsoDateInTimeZone} from '#app/shared/utils/dateUtils.js';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
-import {NotFoundError} from '#app/shared/errors/index.js';
+import {ConflictError, NotFoundError} from '#app/shared/errors/index.js';
 import type {
     ClientCreateInput,
     ClientListRequest,
@@ -66,7 +66,12 @@ export async function create(coachId: number, input: ClientCreateInput) {
         const [row] = await tx
             .insert(client)
             .values(clientMapper.toCreateRow(input, coachId, now.toISOString()))
+            .onConflictDoNothing({target: client.key})
             .returning();
+
+        if (!row) {
+            throw new ConflictError('CLIENT_KEY_CONFLICT', 'Client key already exists');
+        }
 
         if (input.initialWeight != null) {
             const measurement = bodyMeasurementLogMapper.toCreateRow({

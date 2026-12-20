@@ -1,5 +1,6 @@
 export interface ClientRow {
     id: number;
+    key: string;
     coach_id: number;
     first_name: string;
     last_name: string;

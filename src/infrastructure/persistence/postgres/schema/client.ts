@@ -1,4 +1,4 @@
-import {bigint, bigserial, date, numeric, pgTable, text, timestamp, varchar} from 'drizzle-orm/pg-core';
+import {bigint, bigserial, date, numeric, pgTable, text, timestamp, uuid, varchar} from 'drizzle-orm/pg-core';
 import {coach} from './coach.js';
 
 export const client = pgTable('client', {
@@ -25,4 +25,8 @@ export const client = pgTable('client', {
         .notNull(),
     phone: varchar('phone', {length: 50}),
     fitness_level: varchar('fitness_level', {length: 25}),
+    key: uuid('key')
+        .defaultRandom()
+        .notNull()
+        .unique('client_key_unique'),
 });

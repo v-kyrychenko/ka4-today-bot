@@ -15,9 +15,17 @@ test('authenticated clients resolve the coach and isolate requests by that coach
     let emptyPage = false;
     let lastActivity = null;
     let failMeasurement = false;
+    let duplicateKey = false;
+    const generatedKey = 'a1457c5b-f7d7-4fe6-8826-9795ecc2851a';
+    const suppliedKey = '5f2b5a6d-0ee2-4f35-93d3-9d65e21b0727';
     const db = drizzle({
         async query(config, params) {
             queries.push({sql: config.text, params});
+            const insertsClient = config.text.startsWith('insert into "client"');
+            if (insertsClient && duplicateKey) {
+                return {rows: []};
+            }
+
             if (failMeasurement && config.text.startsWith('insert into "body_measurement_log"')) {
                 throw new Error('Measurement insert failed');
             }
@@ -55,6 +63,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                         'UNKNOWN',
                         '+380501234567',
                         'beginner',
+                        insertsClient && params.includes(suppliedKey) ? suppliedKey : generatedKey,
                     ],
                 ],
             };
@@ -108,6 +117,8 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 assert.deepEqual(queries.at(-1).params, [42, 7, 1]);
 
                 for (const client of [JSON.parse(list.body)[0], JSON.parse(detail.body)]) {
+                    assert.deepEqual(Object.keys(client).slice(0, 3), ['id', 'key', 'coachId']);
+                    assert.equal(client.key, generatedKey);
                     assert.equal(client.height, 182);
                     assert.equal('lang' in client, false);
                     assert.equal(client.createdAt, '2026-12-04T08:15:30.123Z');
@@ -217,10 +228,52 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         await t.test('minimal create defaults status and skips a missing or null initial weight', async () => {
             for (const initialWeight of [undefined, null]) {
                 queries.length = 0;
-                assert.equal((await create({...required, initialWeight})).statusCode, 201);
+                const response = await create({...required, initialWeight});
+                assert.equal(response.statusCode, 201);
+                assert.equal(JSON.parse(response.body).key, generatedKey);
                 assert.deepEqual(queries[2].params.slice(0, 6), [42, 'Test', 'Client', 'ACTIVE', null, null]);
                 assert.deepEqual(queries.slice(1).map(({sql}) => sql.split(' ')[0]), ['begin', 'insert', 'commit']);
             }
+        });
+
+        await t.test('create stores the supplied key and a duplicate skips the initial measurement', async () => {
+            const payload = {...required, key: suppliedKey, initialWeight: 82.5};
+            queries.length = 0;
+            const created = await create(payload);
+            assert.equal(created.statusCode, 201);
+            const client = JSON.parse(created.body);
+            assert.deepEqual(Object.keys(client).slice(0, 3), ['id', 'key', 'coachId']);
+            assert.equal(client.key, suppliedKey);
+            assert.equal(queries[2].params.at(-1), suppliedKey);
+            assert.match(queries[2].sql, /on conflict \("key"\) do nothing returning/);
+
+            queries.length = 0;
+            duplicateKey = true;
+            try {
+                const duplicate = await create(payload);
+                assert.equal(duplicate.statusCode, 409);
+                assert.equal(JSON.parse(duplicate.body).code, 'CLIENT_KEY_CONFLICT');
+                assert.deepEqual(queries.slice(1).map(({sql}) => sql.split(' ')[0]), ['begin', 'insert', 'rollback']);
+            } finally {
+                duplicateKey = false;
+            }
+        });
+
+        await t.test('create rejects invalid keys, and update rejects a supplied key', async () => {
+            for (const key of [null, 'invalid-uuid']) {
+                queries.length = 0;
+                assert.equal((await create({...required, key})).statusCode, 400);
+                assert.equal(queries.length, 1);
+            }
+
+            queries.length = 0;
+            const response = await handler({
+                requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                pathParameters: {clientId: '7'},
+                body: JSON.stringify({notes: 'Update', key: generatedKey}),
+            });
+            assert.equal(response.statusCode, 400);
+            assert.equal(queries.length, 1);
         });
 
         await t.test('measurement failure rolls back client creation', async () => {
@@ -277,6 +330,9 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 body: JSON.stringify({height: null, fitnessLevel: null}),
             });
             assert.equal(response.statusCode, 200);
+            const client = JSON.parse(response.body);
+            assert.deepEqual(Object.keys(client).slice(0, 3), ['id', 'key', 'coachId']);
+            assert.equal(client.key, generatedKey);
             assert.match(queries[1].sql, /set "height" = \$1, "fitness_level" = \$2 where/);
             assert.equal(queries.length, 2);
             assert.equal(JSON.parse(response.body).createdAt, '2026-12-04T08:15:30.123Z');

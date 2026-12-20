@@ -30,14 +30,19 @@ Example `POST /clients` body with all required fields
 ```
 
 Names and phone must be nonblank. Optional fields are `status` (defaults to `ACTIVE`),
-`birthday`, `goals`, `notes`, `gender`, `fitnessLevel`, `height` and `initialWeight`.
+`birthday`, `goals`, `notes`, `gender`, `fitnessLevel`, `height`, `initialWeight` and `key`.
 Height is measured in centimetres (50–250). An initial weight in kilograms (1–500, up to one
 decimal place) creates a dated `WEIGHT` entry in `body_measurement_log` in the same transaction.
 For example, adding `"height": 182, "initialWeight": 82.5` stores a height of 182 cm on the
 profile and a first measurement of 82.5 kg. Omitting the weight or sending `null` skips the measurement.
 
+To deduplicate a create request, include a UUID such as `"key": "5f2b5a6d-0ee2-4f35-93d3-9d65e21b0727"`
+and reuse it on retries. A key already used by any client returns `409` with
+`{"message":"Client key already exists","code":"CLIENT_KEY_CONFLICT"}`. An invalid or null key returns `400`.
+Omitting `key` generates a new UUID per create. Client responses include the stored `key`.
+
 A PUT accepts at least one profile field and preserves omitted fields. Sending `initialWeight` on
-update returns `400`. This example changes the status and clears the height.
+update returns `400`, as does sending `key`. This example changes the status and clears the height.
 
 ```json
 {"status": "ONLINE", "height": null}
@@ -50,6 +55,7 @@ or update returns `400`. Telegram language is stored in `tg_user.lang`.
 
 Run the [preparation migration](migrations/client-profile-prepare.sql) before releasing the API.
 Run the [language cleanup](migrations/client-profile-remove-lang.sql) once the previous version is retired.
+Run the [client key migration](migrations/client-key.sql) before releasing the API with UUID keys.
 
 Client responses return `createdAt` and non-null
 `lastActivity` as UTC ISO 8601 strings, for example `2026-12-04T08:15:30.123Z`.

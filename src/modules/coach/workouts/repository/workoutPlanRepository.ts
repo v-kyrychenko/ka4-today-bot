@@ -5,7 +5,7 @@ import {client} from '#app/infrastructure/persistence/postgres/schema/client.js'
 import {coachExercise} from '#app/infrastructure/persistence/postgres/schema/coachExercise.js';
 import {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
-import {BadRequestError, HttpApiError, NotFoundError} from '#app/shared/errors/index.js';
+import {BadRequestError, ConflictError, NotFoundError} from '#app/shared/errors/index.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
 import type {SaveWorkoutPlanRequest, WorkoutPlan} from '#app/modules/coach/workouts/domain/workoutPlan.js';
 import {
@@ -61,7 +61,7 @@ async function requireEditableWorkout(transaction: PlanTransaction, request: Sav
     const status = workoutSessionStatusSchema.parse(workout.status);
 
     if (status !== WorkoutSessionStatus.New && status !== WorkoutSessionStatus.Planned) {
-        throw new HttpApiError(409, 'WORKOUT_PLAN_NOT_EDITABLE', 'Only NEW or PLANNED workouts can be planned');
+        throw new ConflictError('WORKOUT_PLAN_NOT_EDITABLE', 'Only NEW or PLANNED workouts can be planned');
     }
 }
 

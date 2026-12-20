@@ -9,11 +9,9 @@ import {build} from 'esbuild';
 const chatId = 42;
 const user = {chatId, clientId: 777, lang: 'en'};
 
-class TestHttpApiError extends Error {
-    constructor(statusCode, code, message = 'HTTP API error') {
+class TestConflictError extends Error {
+    constructor(code, message) {
         super(message);
-        this.name = 'HttpApiError';
-        this.statusCode = statusCode;
         this.code = code;
     }
 }
@@ -230,7 +228,7 @@ async function loadConversation(options) {
         repository,
         promptService,
         bodyMeasurementService,
-        HttpApiError: TestHttpApiError,
+        ConflictError: TestConflictError,
     };
 
     const outfile = path.join(tmpdir(), `measurements-conversation-${process.pid}-${Date.now()}.mjs`);
@@ -267,7 +265,7 @@ const measurementConversationMocks = {
             'export const bodyMeasurementService = globalThis.__measurementConversationMocks.bodyMeasurementService;',
         ]);
         mockModule(buildContext, /shared\/errors(?:\/index)?(?:\.js)?$/, [
-            'export const HttpApiError = globalThis.__measurementConversationMocks.HttpApiError;',
+            'export const ConflictError = globalThis.__measurementConversationMocks.ConflictError;',
         ]);
     },
 };
@@ -311,8 +309,7 @@ function createTooSoonBodyMeasurementService() {
         async store() {
             this.storeAttempts += 1;
 
-            throw new TestHttpApiError(
-                409,
+            throw new TestConflictError(
                 'BODY_MEASUREMENT_TOO_SOON',
                 'Body measurements can be submitted once every 30 days',
             );
