@@ -30,13 +30,16 @@ test('food photo analysis selects a bounded image, sends an in-memory data URL a
         {file_id: 'large', width: 1000, height: 1000, file_size: 2000},
         {file_id: 'oversize', width: 2000, height: 2000, file_size: 6000000},
     ];
-    assert.deepEqual(await analyzeFood(photos, 'uk'), estimate);
+    const comment = '150 g chicken, without sauce';
+    assert.deepEqual(await analyzeFood(photos, 'uk', comment), estimate);
     assert.deepEqual(calls[0], ['download', 'large']);
     assert.deepEqual(calls[1], ['prompt', {
         promptRef: 'food_photo_parser', lang: 'uk', imageDataUrl: 'data:image/jpeg;base64,/9j/',
+        variables: {FOOD_COMMENT: JSON.stringify(comment)},
     }]);
     reply = JSON.stringify({recognized: false, description: '', calories: 0, protein: 0, fat: 0, carbohydrates: 0});
     assert.equal(await analyzeFood(photos, 'uk'), null);
+    assert.deepEqual(calls.at(-1)[1].variables, {FOOD_COMMENT: 'null'});
     reply = JSON.stringify({recognized: true, ...estimate, calories: -1});
     await assert.rejects(analyzeFood(photos, 'uk'), {message: 'Food photo analysis failed: response'});
     reply = 'invalid JSON';

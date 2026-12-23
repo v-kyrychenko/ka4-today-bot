@@ -89,6 +89,7 @@ async function saveConfirmedDraft(tx: Transaction, chatId: number, draft: FoodDr
             client_id: draft.clientId,
             logged_at: draft.loggedAt,
             description: draft.description,
+            comment: draft.comment,
             calories: draft.calories,
             protein: draft.protein,
             fat: draft.fat,

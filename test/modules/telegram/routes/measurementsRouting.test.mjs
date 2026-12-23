@@ -278,7 +278,7 @@ async function loadRoutesProcessor(options) {
         dailyWorkout: (id, sessionId) => options.calls.push(['dailyWorkout', id, sessionId]),
         conversationEngine: {
             async handlePhoto(input) {
-                options.calls.push(['handlePhoto', input.user.chatId, input.messageId, input.photo[0].file_id]);
+                options.calls.push(['handlePhoto', input.user.chatId, input.messageId, input.photo[0].file_id, input.caption]);
                 return options.photoResponse ?? null;
             },
             async handleText(input) {
@@ -431,9 +431,10 @@ test('private photo dispatch preserves image metadata and rejects an unrelated s
     request.message.chat.type = 'private';
     request.message.date = 1774737000;
     request.message.photo = [{file_id: 'file', width: 20, height: 30}];
+    request.message.caption = '150 g chicken';
     await processor.routesProcessor.execute(request);
     assert.deepEqual(calls, [
-        ['getOrCreateUser', chatId], ['handlePhoto', chatId, 1001, 'file'],
+        ['getOrCreateUser', chatId], ['handlePhoto', chatId, 1001, 'file', '150 g chicken'],
     ]);
     calls.length = 0;
     request.message.from.id = chatId + 1;

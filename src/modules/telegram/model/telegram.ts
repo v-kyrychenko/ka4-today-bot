@@ -28,6 +28,7 @@ export const telegramMessageSchema = z.looseObject({
     message_id: z.number().int().optional(),
     text: z.string().optional(),
     photo: z.array(telegramPhotoSchema).min(1).optional(),
+    caption: z.string().max(4096).optional(),
     date: z.number().int().positive().optional(),
     chat: telegramChatSchema,
     from: telegramUserProfileSchema.optional(),
@@ -71,6 +72,7 @@ export class TelegramMessage {
     message_id?: number;
     text?: string;
     photo?: TelegramPhoto[];
+    caption?: string;
     date?: number;
 
     chat = new TelegramChat();
@@ -80,6 +82,7 @@ export class TelegramMessage {
         this.message_id = init?.message_id;
         this.text = init?.text;
         this.photo = init?.photo;
+        this.caption = init?.caption;
         this.date = init?.date;
         this.chat = new TelegramChat(init?.chat);
         this.from = init?.from ? new TelegramUserProfile(init.from) : undefined;

@@ -8,6 +8,7 @@ test('confirmation checks locked draft and client linkage before inserting, then
     const draft = {
         clientId: 7, messageId: 111, loggedAt: '2026-12-23 12:00:00',
         description: 'Food', calories: 500, protein: 35, fat: 15, carbohydrates: 55,
+        comment: '  No oil, 150 g chicken  ',
     };
     let state = [4, 42, 'FOOD_LOGGING', 'WAITING_CONFIRMATION', draft, null, true,
         new Date(Date.now() + 60_000).toISOString(), new Date().toISOString(), new Date().toISOString()];
@@ -51,6 +52,8 @@ test('confirmation checks locked draft and client linkage before inserting, then
     const insert = calls.find(({sql}) => sql.startsWith('insert'));
     assert.match(insert.sql, /on conflict \("idempotency_key"\) do nothing/);
     assert.ok(insert.params.includes('telegram:42:111'));
+    assert.ok(insert.params.includes(draft.comment));
+    assert.match(insert.sql, /"comment"/);
     assert.ok(calls.find(({sql}) => sql.startsWith('update "tg_conversation_state"')));
     calls.length = 0;
     assert.equal(await repository.confirm(42, 7, 4), false);

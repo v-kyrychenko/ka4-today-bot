@@ -38,6 +38,7 @@ export const I18N_KEYS = {
                 invalid: 'telegram.conversations.foodLogging.invalid',
                 confirmation: 'telegram.conversations.foodLogging.confirmation',
                 confirm: 'telegram.conversations.foodLogging.confirm',
+                comment: 'telegram.conversations.foodLogging.comment',
                 saved: 'telegram.conversations.foodLogging.saved',
                 expired: 'telegram.conversations.foodLogging.expired',
             },

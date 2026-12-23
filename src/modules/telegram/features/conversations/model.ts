@@ -32,6 +32,7 @@ export interface ConversationTextInput {
 export interface ConversationPhotoInput {
     user: TelegramUserAccount;
     photo: readonly TelegramPhoto[];
+    caption?: string;
     messageId: number;
     date: number;
 }

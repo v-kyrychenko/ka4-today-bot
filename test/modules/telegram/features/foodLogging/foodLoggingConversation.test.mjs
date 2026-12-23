@@ -17,7 +17,7 @@ test('food logging checks ownership, previews approximate data and saves only on
         conversations: {
             async updateConversation(input) {calls.push(['draft', input]); return {...state, ...input};},
         },
-        async analyze() {calls.push(['analysis']); return estimate;},
+        async analyze(_photos, _lang, comment) {calls.push(['analysis', comment]); return estimate;},
     };
     t.after(() => {delete globalThis.__food;});
     const mocks = {
@@ -48,7 +48,10 @@ test('food logging checks ownership, previews approximate data and saves only on
     await conversation.steps.WAITING_PHOTO.onPhoto(input);
     assert.ok(!calls.some(([kind]) => kind === 'draft'));
     estimate = {description: 'Рис і курка, приблизно 250 г', calories: 500, protein: 35, fat: 15, carbohydrates: 55};
-    const preview = await conversation.steps.WAITING_PHOTO.onPhoto(input);
+    const caption = "  150 г курки, соус {calories}  ";
+    const preview = await conversation.steps.WAITING_PHOTO.onPhoto({...input, caption});
+    assert.deepEqual(calls.filter(([kind]) => kind === 'analysis').at(-1), ['analysis', caption]);
+    assert.ok(preview.text.includes(caption));
     assert.match(preview.text, /500 ккал/);
     assert.match(preview.text, /приблизні/);
     assert.equal(preview.sensitive, true);
@@ -57,6 +60,7 @@ test('food logging checks ownership, previews approximate data and saves only on
     const draft = calls.find(([kind]) => kind === 'draft')[1];
     assert.equal(draft.data.clientId, 7);
     assert.equal(draft.data.messageId, 32);
+    assert.equal(draft.data.comment, caption);
     assert.equal(Object.hasOwn(draft.data, 'photo'), false);
     await conversation.steps.WAITING_CONFIRMATION.onCallback({user, state, callbackData: 'FOOD:CONFIRM:11'});
     assert.ok(!calls.some(([kind]) => kind === 'confirm'));

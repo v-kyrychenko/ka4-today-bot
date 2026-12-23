@@ -10,7 +10,11 @@ export class FoodAnalysisError extends Error {
     }
 }
 
-export async function analyzeFood(photos: readonly TelegramPhoto[], lang: string): Promise<FoodEstimate | null> {
+export async function analyzeFood(
+    photos: readonly TelegramPhoto[],
+    lang: string,
+    comment: string | null = null,
+): Promise<FoodEstimate | null> {
     const photo = selectPhoto(photos);
 
     if (!photo) {
@@ -18,7 +22,7 @@ export async function analyzeFood(photos: readonly TelegramPhoto[], lang: string
     }
 
     const imageDataUrl = await downloadPhoto(photo.file_id);
-    const reply = await requestEstimate(imageDataUrl, lang);
+    const reply = await requestEstimate(imageDataUrl, lang, comment);
 
     return parseEstimate(reply);
 }
@@ -39,9 +43,14 @@ async function downloadPhoto(fileId: string): Promise<string> {
     }
 }
 
-async function requestEstimate(imageDataUrl: string, lang: string): Promise<string> {
+async function requestEstimate(imageDataUrl: string, lang: string, comment: string | null): Promise<string> {
     try {
-        return await promptReplyService.fetchOpenAiReply({promptRef: 'food_photo_parser', lang, imageDataUrl});
+        return await promptReplyService.fetchOpenAiReply({
+            promptRef: 'food_photo_parser',
+            lang,
+            imageDataUrl,
+            variables: {FOOD_COMMENT: JSON.stringify(comment)},
+        });
     } catch {
         throw new FoodAnalysisError('provider');
     }

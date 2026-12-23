@@ -70,10 +70,12 @@ async function handlePhoto(context: ConversationPhotoContext): Promise<Conversat
 
 async function analyzeDraft(context: ConversationPhotoContext, clientId: number): Promise<FoodDraft | null> {
     try {
-        const estimate = await analyzeFood(context.photo, context.user.lang);
+        const comment = context.caption?.trim() ? context.caption : null;
+        const estimate = await analyzeFood(context.photo, context.user.lang, comment);
 
         return estimate ? {
             ...estimate,
+            comment,
             clientId,
             messageId: context.messageId,
             loggedAt: toTimestampInTimeZone(new Date(context.date * 1000), APP_TIMEZONE),
@@ -102,11 +104,11 @@ function buildConfirmation(context: ConversationPhotoContext, draft: FoodDraft):
 
     return {
         ...localizedResponse(lang, labels.confirmation, {
-            description: draft.description,
             calories: draft.calories,
             protein: draft.protein,
             fat: draft.fat,
             carbohydrates: draft.carbohydrates,
+            description: formatDescription(lang, draft),
         }),
         sensitive: true,
         replyMarkup: {inline_keyboard: [[localizedButton(lang, labels.confirm, callback)]]},
@@ -129,4 +131,14 @@ async function handleConfirmation(context: ConversationCallbackContext): Promise
 async function discardDraft(state: TgConversationStateRow): Promise<void> {
     await foodLogRepository.discardDraft(state.id);
     log('[telegram.food] Draft discarded', {conversationId: state.id});
+}
+
+function formatDescription(lang: string, draft: FoodDraft): string {
+    if (!draft.comment) {
+        return draft.description;
+    }
+
+    const comment = localizedResponse(lang, labels.comment, {comment: draft.comment});
+
+    return `${draft.description}\n\n${comment.text}`;
 }

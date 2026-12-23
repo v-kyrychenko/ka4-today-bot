@@ -205,6 +205,7 @@ async function continuePhotoConversation(request: ParsedTelegramRequest, context
     const response = await conversationEngine.handlePhoto({
         user: context.user,
         photo: message.photo,
+        caption: message.caption,
         messageId: message.message_id,
         date: message.date,
     });

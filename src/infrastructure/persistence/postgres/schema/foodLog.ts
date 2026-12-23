@@ -11,6 +11,7 @@ export const foodLog = pgTable('food_log', {
         .notNull(),
     description: text('description')
         .notNull(),
+    comment: text('comment'),
     calories: integer('calories').notNull(),
     protein: integer('protein').notNull(),
     fat: integer('fat').notNull(),

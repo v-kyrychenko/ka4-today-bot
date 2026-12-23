@@ -26,6 +26,7 @@ export const foodDraftSchema = foodEstimateSchema.extend({
     clientId: z.number().int().positive(),
     messageId: z.number().int().positive(),
     loggedAt: z.string().min(1),
+    comment: z.string().max(4096).nullable().default(null),
 });
 
 export type FoodDraft = z.infer<typeof foodDraftSchema>;
