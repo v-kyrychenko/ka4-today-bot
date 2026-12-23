@@ -17,6 +17,7 @@ Review and apply [setup.sql](setup.sql) manually to the target database before d
 table/index and seeds the bilingual/trilingual prompt dictionary with a strict structured-output format.
 It does not overwrite existing prompt configuration. The configured model must support image input and
 structured output. The Telegram file URL is never forwarded to the analysis provider.
+The seeded model is GPT-6 Luna with low reasoning effort; the default API model is Luna with no reasoning unless configured.
 
 `/cancel` abandons the draft; a new command starts a new entry. Photos outside an active food conversation
 do not start food logging. Images inside an already-confirmed or expired draft cannot save a meal.

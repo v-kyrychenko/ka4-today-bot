@@ -29,7 +29,7 @@ WHERE NOT EXISTS (SELECT 1 FROM dict_prompt WHERE key = 'food_photo_parser_syste
 INSERT INTO dict_prompt (key, sys_prompt_id, prompt, vector_store_ids, model, config)
 SELECT 'food_photo_parser', id,
     '{"en":"Analyze this meal photo.","uk":"Проаналізуй фото цього прийому їжі.","ru":"Проанализируй фото этого приема пищи."}'::jsonb,
-    '[]', 'gpt-4o-mini',
+    '[]', 'gpt-6-luna',
     '{
         "text": {"format": {
             "type":"json_schema",
@@ -49,6 +49,7 @@ SELECT 'food_photo_parser', id,
                 "additionalProperties":false
             }
         }},
+        "reasoning":{"effort":"low"},
         "max_output_tokens":500
     }'::jsonb
 FROM dict_prompt
