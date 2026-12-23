@@ -26,13 +26,24 @@ export const openAiClient = {
     getResponse,
 };
 
+type OpenAiInputPart =
+    | {type: 'input_text'; text: string}
+    | {type: 'input_image'; image_url: string; detail: 'auto'};
+
+function buildUserContent(request: OpenAiCreateResponseInput): string | OpenAiInputPart[] {
+    return request.imageDataUrl ? [
+        {type: 'input_text', text: request.userPrompt},
+        {type: 'input_image', image_url: request.imageDataUrl, detail: 'auto'},
+    ] : request.userPrompt;
+}
+
 interface OpenAiResponseCreatePayload {
     model: string;
     store: boolean;
     background: boolean;
     max_output_tokens?: number;
     temperature?: number;
-    input: Array<{role: 'system' | 'user'; content: string}>;
+    input: Array<{role: 'system' | 'user'; content: string | OpenAiInputPart[]}>;
     text: OpenAiTextFormat | null;
     reasoning?: OpenAiReasoningConfig;
     tools?: Array<{type: 'file_search'; vector_store_ids: string[]}>;
@@ -49,7 +60,7 @@ export async function createResponse(request: OpenAiCreateResponseInput): Promis
         background,
         input: [
             {role: 'system', content: request.systemPrompt},
-            {role: 'user', content: request.userPrompt},
+            {role: 'user', content: buildUserContent(request)},
         ],
         text: request.config?.textFormat ?? null,
         temperature: request.temperature ?? undefined,

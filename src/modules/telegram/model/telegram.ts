@@ -16,9 +16,19 @@ export const telegramUserProfileSchema = z.looseObject({
     language_code: z.string().optional(),
 });
 
+export const telegramPhotoSchema = z.object({
+    file_id: z.string().min(1),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    file_size: z.number().int().positive().optional(),
+});
+export type TelegramPhoto = z.infer<typeof telegramPhotoSchema>;
+
 export const telegramMessageSchema = z.looseObject({
     message_id: z.number().int().optional(),
     text: z.string().optional(),
+    photo: z.array(telegramPhotoSchema).min(1).optional(),
+    date: z.number().int().positive().optional(),
     chat: telegramChatSchema,
     from: telegramUserProfileSchema.optional(),
 });
@@ -60,6 +70,8 @@ export class TelegramUserProfile {
 export class TelegramMessage {
     message_id?: number;
     text?: string;
+    photo?: TelegramPhoto[];
+    date?: number;
 
     chat = new TelegramChat();
     from?: TelegramUserProfile;
@@ -67,6 +79,8 @@ export class TelegramMessage {
     constructor(init?: Partial<TelegramMessage>) {
         this.message_id = init?.message_id;
         this.text = init?.text;
+        this.photo = init?.photo;
+        this.date = init?.date;
         this.chat = new TelegramChat(init?.chat);
         this.from = init?.from ? new TelegramUserProfile(init.from) : undefined;
     }

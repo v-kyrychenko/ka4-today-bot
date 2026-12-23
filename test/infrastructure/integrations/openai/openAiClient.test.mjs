@@ -45,6 +45,16 @@ test('createResponse sends configured output and reasoning settings at the reque
         assert.deepEqual(globalThis.__openAiRequest.body.reasoning, {effort: 'high'});
         assert.equal(globalThis.__openAiRequest.body.temperature, 0);
         assert.deepEqual(globalThis.__openAiRequest.body.tools, [{type: 'file_search', vector_store_ids: ['vs_1']}]);
+        await createResponse({
+            systemPrompt: 'System', userPrompt: 'User', model: null, temperature: null, config: null,
+            imageDataUrl: 'data:image/jpeg;base64,example',
+        });
+        assert.deepEqual(globalThis.__openAiRequest.body.input[1].content, [
+            {type: 'input_text', text: 'User'},
+            {type: 'input_image', image_url: 'data:image/jpeg;base64,example', detail: 'auto'},
+        ]);
+        assert.equal(globalThis.__openAiRequest.body.store, false);
+        assert.equal(globalThis.__openAiRequest.hidePayload, true);
         for (const config of [null, {}, {max_output_tokens: 0}, {max_output_tokens: '300'}]) {
             await createResponse({
                 systemPrompt: 'System', userPrompt: 'User', model: null, temperature: null,

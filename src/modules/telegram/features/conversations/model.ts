@@ -1,5 +1,5 @@
 import type {TgConversationStateRow} from '#app/modules/telegram/repository/tgConversationStateRepository.js';
-import type {TelegramUserAccount} from '#app/modules/telegram/model/telegram.js';
+import type {TelegramUserAccount, TelegramPhoto} from '#app/modules/telegram/model/telegram.js';
 import type {MediaEntry} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
 
 export type ConversationType = string;
@@ -20,12 +20,24 @@ export interface ConversationResponse {
     text: string;
     replyMarkup?: unknown;
     removeReplyMarkup?: boolean;
+    sensitive?: boolean;
     media?: MediaEntry[];
 }
 
 export interface ConversationTextInput {
     text: string;
     user: TelegramUserAccount;
+}
+
+export interface ConversationPhotoInput {
+    user: TelegramUserAccount;
+    photo: readonly TelegramPhoto[];
+    messageId: number;
+    date: number;
+}
+
+export interface ConversationPhotoContext extends ConversationPhotoInput {
+    state: TgConversationStateRow;
 }
 
 export interface ConversationCallbackInput {
@@ -61,6 +73,7 @@ export interface ConversationCallbackContext extends ConversationCallbackInput {
 }
 
 export interface ConversationStep {
+    onPhoto?: (context: ConversationPhotoContext) => Promise<ConversationResponse>;
     onText?: (context: ConversationTextContext) => Promise<ConversationResponse>;
     onCallback?: (context: ConversationCallbackContext) => Promise<ConversationResponse>;
 }

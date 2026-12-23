@@ -19,6 +19,7 @@ export interface FetchOpenAiReplyRequest {
     promptRef: string;
     variables?: Record<string, TemplateVariableValue>;
     background?: boolean;
+    imageDataUrl?: string;
 }
 
 interface PromptTemplates {
@@ -36,7 +37,7 @@ export async function fetchOpenAiReply(request: FetchOpenAiReplyRequest): Promis
     const systemPrompt = renderPromptTemplate(templates.systemPrompt, request.variables);
     const userPrompt = renderPromptTemplate(templates.userPrompt, request.variables);
 
-    return runOpenAiReply(systemPrompt, userPrompt, prompt, request.background);
+    return runOpenAiReply(systemPrompt, userPrompt, prompt, request.background, request.imageDataUrl);
 }
 
 function resolvePromptTemplates(prompt: PromptDict, lang: string): PromptTemplates {
@@ -65,9 +66,10 @@ async function runOpenAiReply(
     userPrompt: string,
     dictPrompt: PromptDict,
     background?: boolean,
+    imageDataUrl?: string,
 ): Promise<string> {
     const response = await openAiClient.createResponse(
-        buildOpenAiCreateResponseInput(systemPrompt, userPrompt, dictPrompt, background),
+        buildOpenAiCreateResponseInput(systemPrompt, userPrompt, dictPrompt, background, imageDataUrl),
     );
 
     if (response.status === 'completed') {
@@ -98,6 +100,7 @@ function buildOpenAiCreateResponseInput(
     userPrompt: string,
     dictPrompt: PromptDict,
     background?: boolean,
+    imageDataUrl?: string,
 ): OpenAiCreateResponseInput {
     return {
         systemPrompt,
@@ -107,6 +110,7 @@ function buildOpenAiCreateResponseInput(
         temperature: resolvePromptSetting(dictPrompt.temperature, dictPrompt.systemPrompt?.temperature ?? null),
         config: resolvePromptSetting(dictPrompt.config, dictPrompt.systemPrompt?.config ?? null),
         background: background ?? false,
+        ...(imageDataUrl ? {imageDataUrl} : {}),
     };
 }
 

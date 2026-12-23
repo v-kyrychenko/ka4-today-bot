@@ -38,6 +38,7 @@ export type OpenAiConfig = NonNullable<z.infer<typeof storedOpenAiConfigSchema>>
 export interface OpenAiCreateResponseInput {
     systemPrompt: string;
     userPrompt: string;
+    imageDataUrl?: string;
     vectorStoreIds?: string[];
     model: string | null;
     temperature: number | null;

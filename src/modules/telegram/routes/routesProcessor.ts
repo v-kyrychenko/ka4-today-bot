@@ -12,7 +12,7 @@ import {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import type {TelegramMessage} from '#app/modules/telegram/model/telegram.js';
 import {TelegramWebhookUpdate} from '#app/modules/telegram/model/telegram.js';
 import {ActiveConversationPolicy, type BaseRoute} from './BaseRoute.js';
-import {DAILY_WORKOUT_CALLBACK_PREFIX} from './constants.js';
+import {DAILY_WORKOUT_CALLBACK_PREFIX, FOOD_CONFIRM_CALLBACK_PREFIX} from './constants.js';
 import {DailyWorkoutRoute} from './DailyWorkoutRoute.js';
 import {CANCEL_COMMANDS, routeRegistry} from './registry.js';
 
@@ -129,6 +129,11 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
         return true;
     }
 
+    if (request.callbackData.startsWith(FOOD_CONFIRM_CALLBACK_PREFIX)
+        && (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private')) {
+        return true;
+    }
+
     const response = await conversationEngine.handleCallback({
         callbackData: request.callbackData,
         messageId: request.callbackMessageId ?? 0,
@@ -168,6 +173,10 @@ async function handleCancelCommand(request: ParsedTelegramRequest, context: Proc
 }
 
 async function continueConversation(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
+    if (request.message.photo?.length) {
+        return continuePhotoConversation(request, context);
+    }
+
     if (!context.text) {
         return false;
     }
@@ -181,6 +190,24 @@ async function continueConversation(request: ParsedTelegramRequest, context: Pro
         return false;
     }
 
+    await sendConversationResponse(context, response);
+
+    return true;
+}
+
+async function continuePhotoConversation(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
+    const {message} = request;
+    if (message.chat.type !== 'private' || message.from?.id !== request.chatId || !message.message_id
+        || !message.date || !message.photo?.length) {
+        return true;
+    }
+
+    const response = await conversationEngine.handlePhoto({
+        user: context.user,
+        photo: message.photo,
+        messageId: message.message_id,
+        date: message.date,
+    });
     await sendConversationResponse(context, response);
 
     return true;
@@ -229,7 +256,11 @@ async function sendConversationResponse(
         await telegramMessagingService.sendWithMedia(context, response.media);
     }
 
-    await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup);
+    if (response.sensitive) {
+        await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup, true);
+    } else {
+        await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup);
+    }
 }
 
 async function sendRouteError(chatId: number, error: unknown): Promise<void> {

@@ -16,6 +16,15 @@
             "weight": "{weight} kg"
         },
         "conversations": {
+            "foodLogging": {
+                "initial": "🍽️ Send one photo of your meal. AI will analyze it; we do not store the image.",
+                "notLinked": "Food logging is available to linked clients only.",
+                "invalid": "Could not recognize the meal. Please send another photo.",
+                "confirmation": "🍽️ Recognized\n{description}\n\n🔥 {calories} kcal\nProtein: {protein} g\nFat: {fat} g\nCarbohydrates: {carbohydrates} g\n\nℹ️ Values are approximate: portions and ingredients are estimated from the photo.",
+                "confirm": "✅ Confirm",
+                "saved": "✅ Meal saved.",
+                "expired": "This food entry is no longer available. Start /log_food again."
+            },
             "bodyMeasurements": {
                 "initialMessage": "📏 Send your body measurements.\n\nYou can write everything in one message in any format — I’ll figure it out.\n\nFor example:\nweight 78.4, waist 84, chest 101, hips 97, thigh 56",
                 "confirmation": "✅ Here’s what I understood from your message.\n\nPlease check if everything looks right:\n\n{measurements}",

@@ -32,6 +32,15 @@ export const I18N_KEYS = {
             weight: 'telegram.dailyWorkout.weight',
         },
         conversations: {
+            foodLogging: {
+                initial: 'telegram.conversations.foodLogging.initial',
+                notLinked: 'telegram.conversations.foodLogging.notLinked',
+                invalid: 'telegram.conversations.foodLogging.invalid',
+                confirmation: 'telegram.conversations.foodLogging.confirmation',
+                confirm: 'telegram.conversations.foodLogging.confirm',
+                saved: 'telegram.conversations.foodLogging.saved',
+                expired: 'telegram.conversations.foodLogging.expired',
+            },
             bodyMeasurements: {
                 buttonCancel: 'telegram.conversations.bodyMeasurements.buttonCancel',
                 buttonEdit: 'telegram.conversations.bodyMeasurements.buttonEdit',
