@@ -16,12 +16,14 @@ import {
     type ConversationResponse,
     type ConversationStartInput,
     type ConversationTextInput,
+    type ConversationPhotoInput,
 } from './model.js';
 import {getConversationDefinition} from './registry.js';
 
 export const conversationEngine = {
     start,
     handleText,
+    handlePhoto,
     handleCallback,
     cancel,
     preemptActiveConversation,
@@ -86,6 +88,17 @@ export async function handleText(input: ConversationTextInput): Promise<Conversa
 
         throw error;
     }
+}
+
+export async function handlePhoto(input: ConversationPhotoInput): Promise<ConversationResponse | null> {
+    const state = await resolveActiveConversation(input.user.chatId);
+    if (!state) {
+        return null;
+    }
+
+    const step = await resolveStepOrFail(state);
+
+    return step?.onPhoto ? step.onPhoto({...input, state}) : UNSUPPORTED_INPUT_RESPONSE;
 }
 
 export async function handleCallback(input: ConversationCallbackInput): Promise<ConversationResponse | null> {
