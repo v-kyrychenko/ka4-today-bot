@@ -1,4 +1,5 @@
-import {MAX_TELEGRAM_PHOTO_BYTES, telegramClient} from '#app/infrastructure/integrations/telegram/telegramClient.js';
+import {telegramClient} from '#app/infrastructure/integrations/telegram/telegramClient.js';
+import {MAX_TELEGRAM_PHOTO_BYTES} from '#app/infrastructure/integrations/telegram/telegramConfig.js';
 import type {TelegramPhoto} from '#app/modules/telegram/model/telegram.js';
 import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
 import {foodAnalysisSchema, foodEstimateSchema} from './foodLoggingModel.js';

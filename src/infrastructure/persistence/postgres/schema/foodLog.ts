@@ -16,5 +16,5 @@ export const foodLog = pgTable('food_log', {
     protein: integer('protein').notNull(),
     fat: integer('fat').notNull(),
     carbohydrates: integer('carbohydrates').notNull(),
-    idempotency_key: varchar('idempotency_key', {length: 100}).notNull().unique(),
+    key: varchar('key', {length: 100}).notNull().unique(),
 }, (table) => [index('idx_food_log_client_logged_at').on(table.client_id, table.logged_at)]);

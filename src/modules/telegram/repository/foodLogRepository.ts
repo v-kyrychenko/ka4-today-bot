@@ -94,9 +94,9 @@ async function saveConfirmedDraft(tx: Transaction, chatId: number, draft: FoodDr
             protein: draft.protein,
             fat: draft.fat,
             carbohydrates: draft.carbohydrates,
-            idempotency_key: `telegram:${chatId}:${draft.messageId}`,
+            key: `telegram:${chatId}:${draft.messageId}`,
         })
-        .onConflictDoNothing({target: foodLog.idempotency_key});
+        .onConflictDoNothing({target: foodLog.key});
 }
 
 async function discardDraft(conversationId: number): Promise<void> {

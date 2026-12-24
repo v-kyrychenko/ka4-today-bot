@@ -14,11 +14,7 @@ The confirmation transaction locks the conversation, re-checks the current linke
 using a unique source-message key before completing the conversation. Cancel and expiry never insert a food log.
 
 ## Database setup
-
-Review and apply [setup.sql](setup.sql) manually to the target database before deployment. It creates the
-table/index and seeds the bilingual/trilingual prompt dictionary with a strict structured-output format.
-It adds the nullable comment column and appends caption instructions to existing food prompt translations without overwriting model
-configuration. The configured model must support image input and
+ The configured model must support image input and
 structured output. The Telegram file URL is never forwarded to the analysis provider.
 The seeded model is GPT-6 Luna with low reasoning effort; the default API model is Luna with no reasoning
 unless configured.

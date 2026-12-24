@@ -50,7 +50,8 @@ test('confirmation checks locked draft and client linkage before inserting, then
     assert.ok(access.params.includes(42) && access.params.includes(7));
     assert.match(access.sql, /for update/);
     const insert = calls.find(({sql}) => sql.startsWith('insert'));
-    assert.match(insert.sql, /on conflict \("idempotency_key"\) do nothing/);
+    assert.match(insert.sql, /insert into "food_log" \([^)]*"key"\) values/);
+    assert.match(insert.sql, /on conflict \("key"\) do nothing/);
     assert.ok(insert.params.includes('telegram:42:111'));
     assert.ok(insert.params.includes(draft.comment));
     assert.match(insert.sql, /"comment"/);

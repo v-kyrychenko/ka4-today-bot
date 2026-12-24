@@ -18,7 +18,7 @@ test('food photo analysis selects a bounded image, sends an in-memory data URL a
             build.onResolve({filter: /promptReplyService\.js$/}, () => ({path: 'prompt', namespace: 'food-analysis'}));
             build.onLoad({filter: /.*/, namespace: 'food-analysis'}, ({path}) => ({
                 contents: path === 'telegram'
-                    ? 'export const telegramClient = globalThis.__foodAnalysis.telegram; export const MAX_TELEGRAM_PHOTO_BYTES = 5242880;'
+                    ? 'export const telegramClient = globalThis.__foodAnalysis.telegram;'
                     : 'export const promptReplyService = globalThis.__foodAnalysis.prompt;',
                 loader: 'js',
             }));
