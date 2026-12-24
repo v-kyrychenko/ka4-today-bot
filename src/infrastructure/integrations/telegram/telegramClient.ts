@@ -1,19 +1,24 @@
+import {z} from 'zod';
 import {TELEGRAM_BOT_TOKEN} from '#app/app/config/env.js';
 import {TelegramError} from '#app/shared/errors/index.js';
 import {httpRequest} from '#app/shared/http/httpClient.js';
-
-const TELEGRAM_API_LABEL = 'TELEGRAM';
-const TELEGRAM_BASE_URL = 'https://api.telegram.org';
-const TELEGRAM_HEADERS = {
-    'Content-Type': 'application/json',
-};
-const REDACTED_TELEGRAM_TOKEN = '****';
+import {
+    MAX_TELEGRAM_PHOTO_BYTES,
+    REDACTED_TELEGRAM_TOKEN,
+    TELEGRAM_API_LABEL,
+    TELEGRAM_BASE_URL,
+    TELEGRAM_HEADERS,
+    TELEGRAM_PHOTO_DOWNLOAD_TIMEOUT_MS,
+    TELEGRAM_PHOTO_JPEG_SIGNATURE,
+    TELEGRAM_PHOTO_PATH_PATTERN,
+} from './telegramConfig.js';
 
 export const telegramClient = {
     answerCallbackQuery,
     deleteMyCommands,
     editMessageReplyMarkup,
     getMyCommands,
+    downloadPhoto,
     sendMessage,
     sendPhoto,
     sendMediaGroup,
@@ -298,4 +303,54 @@ function buildTelegramRequest(methodName: string): {path: string; logUrl: string
 
 function withLanguageCode<T extends object>(body: T, languageCode?: string): T & {language_code?: string} {
     return languageCode ? {...body, language_code: languageCode} : body;
+}
+
+const telegramFileResponseSchema = z.object({
+    ok: z.literal(true),
+    result: z.object({
+        file_path: z.string().regex(TELEGRAM_PHOTO_PATH_PATTERN),
+        file_size: z.number().int().positive().max(MAX_TELEGRAM_PHOTO_BYTES).optional(),
+    }),
+});
+
+export async function downloadPhoto(fileId: string): Promise<Buffer> {
+    const request = buildTelegramRequest('getFile');
+    try {
+        const response = await httpRequest<unknown>({
+            method: 'POST',
+            path: request.path,
+            endpointUrl: TELEGRAM_BASE_URL,
+            logUrl: request.logUrl,
+            headers: TELEGRAM_HEADERS,
+            body: {file_id: fileId},
+            label: TELEGRAM_API_LABEL,
+            errorClass: TelegramError,
+            hidePayload: true,
+        });
+        const file = telegramFileResponseSchema.parse(response).result;
+
+        return await fetchPhotoBytes(file.file_path);
+    } catch {
+        throw new TelegramError('Unable to download Telegram photo');
+    }
+}
+
+async function fetchPhotoBytes(path: string): Promise<Buffer> {
+    const response = await fetch(`${TELEGRAM_BASE_URL}/file/${TELEGRAM_BOT_TOKEN}/${path}`, {
+        signal: AbortSignal.timeout(TELEGRAM_PHOTO_DOWNLOAD_TIMEOUT_MS),
+        redirect: 'error',
+    });
+
+    if (!response.ok || Number(response.headers.get('content-length')) > MAX_TELEGRAM_PHOTO_BYTES) {
+        throw new TelegramError('Invalid Telegram photo response');
+    }
+
+    const bytes = Buffer.from(await response.arrayBuffer());
+
+    if (bytes.length > MAX_TELEGRAM_PHOTO_BYTES
+        || !TELEGRAM_PHOTO_JPEG_SIGNATURE.every((byte, index) => bytes[index] === byte)) {
+        throw new TelegramError('Unsupported Telegram photo');
+    }
+
+    return bytes;
 }
