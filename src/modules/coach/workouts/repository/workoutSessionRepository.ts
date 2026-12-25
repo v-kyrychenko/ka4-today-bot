@@ -24,9 +24,10 @@ async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionL
         eq(client.coach_id, input.coachId),
         gte(workoutSession.scheduled_at, input.start),
         lt(workoutSession.scheduled_at, input.end),
-        inArray(workoutSession.status, [...input.statuses]),
+        input.statuses === undefined ? undefined : inArray(workoutSession.status, [...input.statuses]),
         input.clientId === undefined ? undefined : eq(workoutSession.client_id, input.clientId),
     );
+
     const [summary] = await getPostgresDb()
         .select({total: count()})
         .from(workoutSession)

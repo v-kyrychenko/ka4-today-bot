@@ -10,16 +10,16 @@ routes have been removed.
 
 | Request | Success |
 | --- | --- |
-| `GET /clients?page=0&size=20` | `200` with a client array and the full count in `X-Total-Count` |
-| `GET /clients/7` | `200` with client 7 |
-| `POST /clients` | `201` with the created client |
-| `PUT /clients/7` | `200` with the updated client |
+| `GET /v1/clients?page=0&size=20` | `200` with a client array and the full count in `X-Total-Count` |
+| `GET /v1/clients/7` | `200` with client 7 |
+| `POST /v1/clients` | `201` with the created client |
+| `PUT /v1/clients/7` | `200` with the updated client |
 
 For detail and update, `clientId` must be a positive integer. Both return `404` if the client
 is missing or belongs to another coach. Invalid IDs, invalid bodies and unknown body fields
 (including `coachId`) return `400`.
 
-Example `POST /clients` body with all required fields
+Example `POST /v1/clients` body with all required fields
 
 ```json
 {
@@ -92,7 +92,7 @@ production requires the Gateway JWT authorizer.
 
 - `from` and `to`: inclusive `YYYY-MM-DD` dates. Equal dates select a single day. If only one
   bound is supplied, both use that date; if neither is supplied, both use today in `APP_TIMEZONE`.
-- `status`: comma-separated session statuses; defaults to `PLANNED`. Allowed values are
+- `status`: optional comma-separated session statuses. Omit it to include all statuses. Allowed values are
   `NEW`, `PLANNED`, `IN_PROGRESS`, `PENDING`, `COMPLETED`, and `CANCELLED`.
 - `clientId`: optional positive client ID. Missing or other-coach clients produce an empty list.
 - `page` and `size`: zero-based pagination, default page `0`, size `20`, maximum size `100`.
@@ -216,7 +216,7 @@ For SAM local, use `npm run local-api -- HttpApiClients` with
 
 ## Testing authenticated clients locally
 
-`GET /clients` resolves its coach using a Cognito subject. Prepare PostgreSQL manually:
+`GET /v1/clients` resolves its coach using a Cognito subject. Prepare PostgreSQL manually:
 use [create-coach.sql](../features/coach-auth/create-coach.sql) for a new coach table, or follow
 [link-existing-coach.sql](../features/coach-auth/link-existing-coach.sql) for an existing table.
 For existing rows, backfill actual Cognito subjects before enforcing `NOT NULL`; preserve coach IDs.
@@ -228,14 +228,14 @@ Start Docker or Finch, then run:
 
 ```bash
 npm run local-api -- HttpApiClients
-curl -i 'http://127.0.0.1:3000/clients?page=0&size=10'
+curl -i 'http://127.0.0.1:3000/v1/clients?page=0&size=10'
 ```
 
 Run curl in a second terminal. Expect `200` with only the linked coach's clients, or an empty
 array if that coach has none. Restart the runner after changing `.env`: an unknown subject
 returns `403`; removing `LOCAL_AUTH_SUB` returns `401`.
 
-`GET /clients` returns a raw JSON array with the full coach-filtered count in `X-Total-Count`,
+`GET /v1/clients` returns a raw JSON array with the full coach-filtered count in `X-Total-Count`,
 including on empty pages. Pagination uses zero-based `page` (default `0`) and `size` (default `20`, max `100`),
 matching the iOS pagination contract. There is no `items` or `pagination` response wrapper.
 Client payloads keep the backend's numeric IDs, `firstName`/`lastName`, and existing status values.

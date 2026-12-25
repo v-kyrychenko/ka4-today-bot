@@ -8,10 +8,11 @@ export {WorkoutSessionStatus, workoutSessionStatusSchema};
 export const workoutSessionListQuerySchema = z.object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
-    status: z.string().default(WorkoutSessionStatus.Planned)
+    status: z.string()
         .transform((status) => status.split(',').map((entry) => entry.trim()))
         .pipe(z.array(workoutSessionStatusSchema).min(1))
-        .transform((statuses) => [...new Set(statuses)]),
+        .transform((statuses) => [...new Set(statuses)])
+        .optional(),
     clientId: z.string().regex(/^\d+$/)
         .transform(Number)
         .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
@@ -30,7 +31,7 @@ export interface WorkoutSessionListRequest extends PaginationQuery {
 export interface WorkoutSessionListFilter extends PaginationQuery {
     readonly coachId: number;
     readonly clientId?: number;
-    readonly statuses: readonly WorkoutSessionStatus[];
+    readonly statuses?: readonly WorkoutSessionStatus[];
     readonly start: string;
     readonly end: string;
 }

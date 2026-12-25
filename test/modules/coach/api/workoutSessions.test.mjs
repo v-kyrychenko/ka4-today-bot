@@ -80,14 +80,17 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
             assert.match(queries[2].sql, /order by "workout_session"\."scheduled_at" asc, "workout_session"\."id" asc/);
         });
 
-        await t.test('defaults to today in Kyiv, PLANNED, and shared pagination defaults', async () => {
+        await t.test('defaults to today in Kyiv and includes all statuses with shared pagination defaults', async () => {
             queries.length = 0;
             const today = Temporal.Now.plainDateISO('Europe/Kyiv');
             const response = await handler(event());
             assert.equal(response.statusCode, 200);
-            assert.deepEqual(queries[2].params, [
-                42, 42, today.toString(), today.add({days: 1}).toString(), 'PLANNED', 20,
-            ]);
+            const filterParams = [42, 42, today.toString(), today.add({days: 1}).toString()];
+            assert.deepEqual(queries[1].params, filterParams);
+            assert.deepEqual(queries[2].params, [...filterParams, 20]);
+            for (const query of queries.slice(1)) {
+                assert.doesNotMatch(query.sql, /"workout_session"\."status" in/);
+            }
             assert.doesNotMatch(queries[2].sql, /offset/);
         });
 
@@ -99,7 +102,7 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
             ]) {
                 queries.length = 0;
                 assert.equal((await handler(event(query))).statusCode, 200);
-                assert.deepEqual(queries[1].params, [42, 42, '2026-03-29', '2026-03-30', 'PLANNED']);
+                assert.deepEqual(queries[1].params, [42, 42, '2026-03-29', '2026-03-30']);
             }
         });
 

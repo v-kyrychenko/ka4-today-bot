@@ -17,7 +17,7 @@ test('coach handlers initialize with only PostgreSQL config and dispatch existin
             name: 'client route requires authentication before path validation',
             entry: 'src/modules/coach/clients/api/index.ts',
             event: {
-                requestContext: {routeKey: 'GET /clients/{clientId}'},
+                requestContext: {routeKey: 'GET /v1/clients/{clientId}'},
                 pathParameters: {clientId: 'invalid'},
             },
             status: 401,

@@ -10,6 +10,7 @@ export const DEFAULT_LANG = 'uk';
 export const EMPTY_VIEW_VALUE = '--';
 
 export const APP_TIMEZONE = 'Europe/Kyiv';
+export const API_VERSION = 'v1';
 
 export const POSTGRES_TIMEOUT_MS = 5000;
 export const TELEGRAM_MINI_APP_INIT_DATA_MAX_LENGTH = 4096;

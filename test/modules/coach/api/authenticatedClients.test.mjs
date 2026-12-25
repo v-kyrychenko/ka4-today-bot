@@ -75,7 +75,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         const {handler} = await loadHandler();
         const claims = {sub: 'linked-sub', token_use: 'access'};
         const event = (jwtClaims = claims) => ({
-            requestContext: {routeKey: 'GET /clients', authorizer: {jwt: {claims: jwtClaims}}},
+            requestContext: {routeKey: 'GET /v1/clients', authorizer: {jwt: {claims: jwtClaims}}},
             pathParameters: {id: '999'},
             queryStringParameters: {page: '2', size: '3', coachId: '999'},
         });
@@ -109,7 +109,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             try {
                 const list = await handler(event());
                 const detail = await handler({
-                    requestContext: {routeKey: 'GET /clients/{clientId}', authorizer: {jwt: {claims}}},
+                    requestContext: {routeKey: 'GET /v1/clients/{clientId}', authorizer: {jwt: {claims}}},
                     pathParameters: {clientId: '7'},
                 });
                 assert.equal(list.statusCode, 200);
@@ -172,7 +172,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 assert.equal(queries.length, 0);
             }
 
-            assert.equal((await handler({requestContext: {routeKey: 'GET /clients'}})).statusCode, 401);
+            assert.equal((await handler({requestContext: {routeKey: 'GET /v1/clients'}})).statusCode, 401);
         });
 
         await t.test('valid identity without a coach returns 403 and never queries clients', async () => {
@@ -182,7 +182,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         });
 
         await t.test('detail and write routes require a linked coach before validation', async () => {
-            for (const routeKey of ['GET /clients/{clientId}', 'POST /clients', 'PUT /clients/{clientId}']) {
+            for (const routeKey of ['GET /v1/clients/{clientId}', 'POST /v1/clients', 'PUT /v1/clients/{clientId}']) {
                 queries.length = 0;
                 assert.equal((await handler({requestContext: {routeKey}})).statusCode, 401);
                 assert.equal(queries.length, 0);
@@ -195,7 +195,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         });
 
         await t.test('detail and update reject invalid IDs and hide missing or other-coach clients', async () => {
-            for (const routeKey of ['GET /clients/{clientId}', 'PUT /clients/{clientId}']) {
+            for (const routeKey of ['GET /v1/clients/{clientId}', 'PUT /v1/clients/{clientId}']) {
                 const request = {
                     requestContext: {routeKey, authorizer: {jwt: {claims}}},
                     queryStringParameters: {coachId: '999'},
@@ -220,7 +220,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         });
 
         const create = (payload) => handler({
-            requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
+            requestContext: {routeKey: 'POST /v1/clients', authorizer: {jwt: {claims}}},
             body: JSON.stringify(payload),
         });
         const required = {firstName: 'Test', lastName: 'Client', phone: '+380501234567'};
@@ -268,7 +268,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
 
             queries.length = 0;
             const response = await handler({
-                requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                requestContext: {routeKey: 'PUT /v1/clients/{clientId}', authorizer: {jwt: {claims}}},
                 pathParameters: {clientId: '7'},
                 body: JSON.stringify({notes: 'Update', key: generatedKey}),
             });
@@ -301,7 +301,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             };
             queries.length = 0;
             const response = await handler({
-                requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
+                requestContext: {routeKey: 'POST /v1/clients', authorizer: {jwt: {claims}}},
                 body: JSON.stringify(payload),
             });
             assert.equal(response.statusCode, 201);
@@ -325,7 +325,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         await t.test('update clears nullable profile fields and preserves omitted gender', async () => {
             queries.length = 0;
             const response = await handler({
-                requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                requestContext: {routeKey: 'PUT /v1/clients/{clientId}', authorizer: {jwt: {claims}}},
                 pathParameters: {clientId: '7'},
                 body: JSON.stringify({height: null, fitnessLevel: null}),
             });
@@ -368,7 +368,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 ]) {
                     queries.length = 0;
                     const response = await handler({
-                        requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                        requestContext: {routeKey: 'PUT /v1/clients/{clientId}', authorizer: {jwt: {claims}}},
                         pathParameters: {clientId: '7'},
                         body: JSON.stringify(payload),
                     });
@@ -410,7 +410,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
                 ]) {
                     queries.length = 0;
                     const response = await handler({
-                        requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
+                        requestContext: {routeKey: 'POST /v1/clients', authorizer: {jwt: {claims}}},
                         body: JSON.stringify(input),
                     });
                     assert.equal(response.statusCode, 400);
@@ -429,7 +429,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             for (const profile of profiles) {
                 queries.length = 0;
                 const response = await handler({
-                    requestContext: {routeKey: 'POST /clients', authorizer: {jwt: {claims}}},
+                    requestContext: {routeKey: 'POST /v1/clients', authorizer: {jwt: {claims}}},
                     body: JSON.stringify({
                         firstName: ' Тарас ',
                         lastName: ' Коваль ',
@@ -449,7 +449,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             for (const body of [undefined, '', '{', 'null', '[]', '42', '"text"']) {
                 queries.length = 0;
                 const response = await handler({
-                    requestContext: {routeKey: 'PUT /clients/{clientId}', authorizer: {jwt: {claims}}},
+                    requestContext: {routeKey: 'PUT /v1/clients/{clientId}', authorizer: {jwt: {claims}}},
                     pathParameters: {clientId: '7'},
                     body,
                 });
@@ -461,7 +461,7 @@ test('authenticated clients resolve the coach and isolate requests by that coach
         await t.test('local fixture works without a token only under SAM local', async () => {
             process.env.AWS_SAM_LOCAL = 'true';
             process.env.LOCAL_AUTH_SUB = 'linked-sub';
-            assert.equal((await handler({requestContext: {routeKey: 'GET /clients'}})).statusCode, 200);
+            assert.equal((await handler({requestContext: {routeKey: 'GET /v1/clients'}})).statusCode, 200);
             process.env.LOCAL_AUTH_SUB = 'unknown-sub';
             assert.equal((await handler(event())).statusCode, 403);
             delete process.env.LOCAL_AUTH_SUB;
@@ -471,8 +471,12 @@ test('authenticated clients resolve the coach and isolate requests by that coach
             assert.equal((await handler(event({}))).statusCode, 401);
         });
 
-        await t.test('legacy coach-prefixed routes no longer dispatch', async () => {
+        await t.test('legacy client routes no longer dispatch', async () => {
             for (const routeKey of [
+                'GET /clients',
+                'GET /clients/{clientId}',
+                'POST /clients',
+                'PUT /clients/{clientId}',
                 'GET /coaches/{id}/clients',
                 'GET /coaches/{id}/clients/{clientId}',
                 'POST /coaches/{id}/clients',
