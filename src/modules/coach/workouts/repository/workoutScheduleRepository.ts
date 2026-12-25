@@ -1,4 +1,4 @@
-import {and, eq, inArray} from 'drizzle-orm';
+import {and, asc, eq, inArray} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
 import {WORKOUT_GENERATION_HORIZON_DAYS} from '#app/app/config/workoutGenerationEnv.js';
 import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
@@ -15,7 +15,25 @@ import {workoutSessionRepository} from './workoutSessionRepository.js';
 
 type ScheduleTransaction = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
-export const workoutScheduleRepository = {save};
+export const workoutScheduleRepository = {findByClient, save};
+
+async function findByClient(coachId: number, clientId: number): Promise<WorkoutSchedule[]> {
+    const rows = await getPostgresDb()
+        .select({schedule: workoutSchedule})
+        .from(client)
+        .leftJoin(workoutSchedule, eq(workoutSchedule.client_id, client.id))
+        .where(and(
+            eq(client.id, clientId),
+            eq(client.coach_id, coachId),
+        ))
+        .orderBy(asc(workoutSchedule.id));
+
+    if (rows.length === 0) {
+        throw new NotFoundError('Client not found');
+    }
+
+    return rows.flatMap(({schedule}) => schedule ? [workoutScheduleMapper.toAppModel(schedule)] : []);
+}
 
 async function save(request: SaveWorkoutScheduleRequest, now = new Date()): Promise<WorkoutSchedule[]> {
     const window = createGenerationWindow(now, WORKOUT_GENERATION_HORIZON_DAYS);

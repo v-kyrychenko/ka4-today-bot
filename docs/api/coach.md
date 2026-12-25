@@ -149,6 +149,14 @@ return `404`. Invalid input or missing/other-coach exercises return `400`. Other
 return `409` with code `WORKOUT_PLAN_NOT_EDITABLE`. Failed saves roll back the complete replacement.
 Concurrent saves serialize on the workout row; the last successful save replaces the preceding plan.
 
+## GET /v1/clients/{clientId}/schedule
+
+Returns `200` with the client's recurring weekly schedule as a raw array, ordered by schedule ID.
+Each entry has `id`, `clientId`, `dayOfWeek`, `startTime` (`HH:mm`), and `tags`, as in the PUT response below.
+An owned client with no scheduled weekdays returns `[]`. Missing or other-coach clients return `404`.
+An invalid client ID returns `400`, missing or invalid authentication returns `401`, and an authenticated
+subject without a linked coach returns `403`.
+
 ## PUT /v1/clients/{clientId}/schedule
 
 The schedule PUT accepts the complete week. Omitted weekdays are removed; `[]` clears the week.

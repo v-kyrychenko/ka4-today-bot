@@ -2,7 +2,10 @@ import {API_VERSION} from '#app/app/config/constants.js';
 import {withAppInitialization} from '#app/app/withAppInitialization.js';
 import {createRouteKeyController} from '#app/shared/http/controllers/createRouteKeyController.js';
 import {withAuthenticatedCoach} from '#app/modules/coach/auth/application/withAuthenticatedCoach.js';
-import {handleWorkoutSchedulePut} from '#app/modules/coach/workouts/handlers/workoutSchedule.js';
+import {
+    handleWorkoutScheduleGet,
+    handleWorkoutSchedulePut,
+} from '#app/modules/coach/workouts/handlers/workoutSchedule.js';
 import {handleWorkoutSessionGenerationPost} from '#app/modules/coach/workouts/handlers/workoutSessionGeneration.js';
 import {handleWorkoutSessionsGet} from '#app/modules/coach/workouts/handlers/workoutSessions.js';
 import {handleWorkoutPlanPut} from '#app/modules/coach/workouts/handlers/workoutPlan.js';
@@ -12,6 +15,7 @@ const routeHandler = createRouteKeyController('workouts', {
 
     [`PUT /${API_VERSION}/workouts/{workoutId}/plan`]: withAuthenticatedCoach(handleWorkoutPlanPut),
 
+    [`GET /${API_VERSION}/clients/{clientId}/schedule`]: withAuthenticatedCoach(handleWorkoutScheduleGet),
     [`PUT /${API_VERSION}/clients/{clientId}/schedule`]: withAuthenticatedCoach(handleWorkoutSchedulePut),
 
     [`POST /${API_VERSION}/workouts/generate`]: withAuthenticatedCoach(handleWorkoutSessionGenerationPost),

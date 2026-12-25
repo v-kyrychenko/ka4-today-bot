@@ -138,6 +138,14 @@ Resources:
             Method: PUT
             Auth:
               Authorizer: CognitoAuthorizer
+        GetClientSchedule:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /v1/clients/{clientId}/schedule
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
         PutClientSchedule:
           Type: HttpApi
           Properties:

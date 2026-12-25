@@ -31,6 +31,19 @@ function createDatabase() {
 
             if (sql.includes('from "client"')) {
                 assert.match(sql, /"client"\."id" = \$1 and "client"\."coach_id" = \$2/);
+
+                if (sql.includes('left join "workout_schedule"')) {
+                    assert.match(sql, /"workout_schedule"\."client_id" = "client"\."id"/);
+                    assert.match(sql, /order by "workout_schedule"\."id" asc/);
+
+                    if (params[0] !== 7 || params[1] !== 42) {
+                        return {rows: []};
+                    }
+
+                    const rows = schedules.filter((row) => row[1] === params[0]).sort((a, b) => a[0] - b[0]);
+                    return {rows: rows.length > 0 ? rows : [[null, null, null, null, null]]};
+                }
+
                 assert.match(sql, /for update/);
 
                 return {rows: params[0] === 7 && params[1] === 42 ? [[7]] : []};
@@ -195,6 +208,20 @@ test('weekly schedule API and transactional replanning', async (t) => {
             pathParameters: {clientId},
             body: JSON.stringify(body),
         });
+        const getEvent = (clientId = '7', claims = {sub: 'linked', token_use: 'access'}) => ({
+            requestContext: {routeKey: 'GET /v1/clients/{clientId}/schedule', authorizer: {jwt: {claims}}},
+            pathParameters: {clientId},
+        });
+
+        await t.test('reads an empty schedule for an owned client and enforces access', async () => {
+            const response = await handler(getEvent());
+            assert.equal(response.statusCode, 200);
+            assert.deepEqual(JSON.parse(response.body), []);
+            assert.equal((await handler(getEvent('8'))).statusCode, 404);
+            assert.equal((await handler(getEvent('invalid'))).statusCode, 400);
+            assert.equal((await handler(getEvent('7', {}))).statusCode, 401);
+            assert.equal((await handler(getEvent('7', {sub: 'unknown', token_use: 'access'}))).statusCode, 403);
+        });
 
         await t.test('creates multiple weekdays and immediately generates the full horizon', async () => {
             const saved = await save([tuesday, monday]);
@@ -210,6 +237,18 @@ test('weekly schedule API and transactional replanning', async (t) => {
             );
             assert.deepEqual(database.sessions[0].tags, ['preset', 'custom']);
             assert.ok(database.queries.some(({sql}) => sql === 'commit'));
+        });
+
+        await t.test('reads the saved weekly schedule without changing sessions', async () => {
+            const firstQuery = database.queries.length;
+            const response = await handler(getEvent());
+            assert.equal(response.statusCode, 200);
+            assert.deepEqual(JSON.parse(response.body), [
+                {id: 1, clientId: 7, ...tuesday},
+                {id: 2, clientId: 7, ...monday},
+            ]);
+            assert.equal(database.queries.slice(firstQuery).length, 2);
+            assert.ok(database.queries.slice(firstQuery).every(({sql}) => sql.startsWith('select')));
         });
 
         await t.test('identical replacement keeps IDs and sessions without duplicates', async () => {

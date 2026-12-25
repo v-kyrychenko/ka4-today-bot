@@ -13,7 +13,10 @@ const plugin = {
             path: 'generate',
             namespace: 'manual-generation',
         }));
-        context.onResolve({filter: /saveWorkoutSchedule\.js$/}, () => ({path: 'save', namespace: 'manual-generation'}));
+        context.onResolve({filter: /(?:get|save)WorkoutSchedule\.js$/}, () => ({
+            path: 'schedule',
+            namespace: 'manual-generation',
+        }));
         context.onResolve({filter: /saveWorkoutPlan\.js$/}, () => ({path: 'plan', namespace: 'manual-generation'}));
         context.onResolve({filter: /listWorkoutSessions\.js$/}, () => ({path: 'list', namespace: 'manual-generation'}));
         context.onLoad({filter: /.*/, namespace: 'manual-generation'}, ({path}) => {
@@ -21,10 +24,12 @@ const plugin = {
                 return {contents: 'export const initializeApp = async () => {};', loader: 'js'};
             }
 
-            if (path === 'save') {
+            if (path === 'schedule') {
                 return {
-                    contents:
-                        'export async function saveWorkoutSchedule() { throw new Error("Unexpected schedule save"); }',
+                    contents: `
+                        export async function getWorkoutSchedule() { throw new Error("Unexpected schedule read"); }
+                        export async function saveWorkoutSchedule() { throw new Error("Unexpected schedule save"); }
+                    `,
                     loader: 'js',
                 };
             }
