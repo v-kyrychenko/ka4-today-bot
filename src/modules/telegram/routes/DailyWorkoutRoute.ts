@@ -4,6 +4,7 @@ import {WorkoutSessionStatus} from '#app/shared/domain/workoutSessionStatus.js';
 import {promptReplyService} from '#app/modules/telegram/features/prompts/promptReplyService.js';
 import {dailyWorkoutDelivery} from '#app/modules/telegram/features/workouts/dailyWorkoutDelivery.js';
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
+import {isPrivateChatFromSender} from '#app/modules/telegram/model/telegram.js';
 import {dailyWorkoutRepository} from '#app/modules/telegram/repository/dailyWorkoutRepository.js';
 
 export class DailyWorkoutRoute extends BaseRoute {
@@ -13,8 +14,12 @@ export class DailyWorkoutRoute extends BaseRoute {
         return false;
     }
 
-    async execute(context: ProcessorContext, sessionId?: number): Promise<void> {
-        if (context.chatId == null) {
+    async execute(
+        context: ProcessorContext,
+        sessionId?: number,
+        senderId = context.message.from?.id,
+    ): Promise<void> {
+        if (context.chatId !== context.message.chat.id || !isPrivateChatFromSender(context.message.chat, senderId)) {
             return;
         }
 

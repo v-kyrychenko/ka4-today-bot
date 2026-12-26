@@ -53,6 +53,46 @@ Sessions are ordered by scheduled time, then ID, ascending. Each item contains `
 Authentication follows the existing workout routes (`401` for missing/invalid authentication,
 `403` for a subject without a linked coach).
 
+## GET /v1/workouts/{workoutId}
+
+Returns one workout owned by the authenticated coach, for any status or scheduled date. The body is a
+workout list item with two additional arrays, without pagination or `X-Total-Count`:
+
+- `exercises`: planned exercises in ascending `position`, in the same format returned by `PUT /plan`.
+- `performedExercises`: actual results ordered by the result row ID, including unplanned or repeated
+  exercises. Each entry contains the coach exercise ID (`id`), actual `sets`, `reps`, nullable `weight`
+  and nullable `coachNotes`. Results are returned whenever present, independently of workout status.
+
+Each array is empty when its respective records are absent. A workout can still be read after its schedule
+is removed, with `workoutScheduleId` set to `null`. The API reads existing result rows; it does not create
+or modify them or match legacy Telegram logs by date.
+
+For example, `GET /v1/workouts/9` returns `200` with:
+
+```json
+{
+  "id": 9,
+  "workoutScheduleId": null,
+  "coachId": 42,
+  "clientId": 7,
+  "scheduledAt": "2026-11-28T08:30:00+02:00",
+  "status": "COMPLETED",
+  "coachNotes": null,
+  "tags": ["chest"],
+  "client": {"id": 7, "coachId": 42, "firstName": "Test", "lastName": "Client", "status": "ACTIVE"},
+  "exercises": [{"id": 10, "position": 1, "sets": 3, "reps": 8, "weight": 45.5, "coachNotes": null}],
+  "performedExercises": [{"id": 10, "sets": 3, "reps": 7, "weight": 42.5, "coachNotes": "Reduced weight"}]
+}
+```
+
+`workoutId` must be a positive safe integer (`400` otherwise). Missing or invalid authentication returns
+`401`; an authenticated subject without a linked coach returns `403`. A missing workout, a workout owned by
+another coach, or a workout whose client belongs to another coach all return the same `404`.
+
+Database prerequisite: the `performed_exercise` table must exist before deploying this route.
+See [performed exercise setup](../features/workout-results/setup.sql). If an existing database uses the
+diagram's old misspelling `performed_exersise`, rename that table instead of creating an empty second table.
+
 ## PUT /v1/workouts/{workoutId}/plan
 
 Replaces the complete plan for a workout owned by the authenticated coach. Only `NEW` and `PLANNED`
