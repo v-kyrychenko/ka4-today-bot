@@ -55,6 +55,10 @@ export class TelegramChat {
     }
 }
 
+export function isPrivateChatFromSender(chat: TelegramChat, senderId?: number): boolean {
+    return chat.type === 'private' && chat.id > 0 && senderId === chat.id;
+}
+
 export class TelegramUserProfile {
     id = 0;
     is_bot = false;
