@@ -4,7 +4,7 @@ import {i18nService} from '#app/shared/i18n/i18nService.js';
 import {coachExerciseRowSchema} from '#app/infrastructure/persistence/postgres/models/coachExerciseRow.js';
 import type {CoachExerciseRow} from '#app/infrastructure/persistence/postgres/models/coachExerciseRow.js';
 
-type ExerciseContentRow = Pick<CoachExerciseRow, 'name' | 'instructions' | 'images' | 'video_url'>;
+export type ExerciseContentRow = Pick<CoachExerciseRow, 'name' | 'instructions' | 'images' | 'video_url'>;
 
 export const exerciseContentMapper = {toContent, toLocalizedName};
 

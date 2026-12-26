@@ -6,6 +6,7 @@ import {performedExerciseMapper} from '#app/infrastructure/persistence/postgres/
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
 import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
+import {coachExercise} from '#app/infrastructure/persistence/postgres/schema/coachExercise.js';
 import {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
 import {performedExercise} from '#app/infrastructure/persistence/postgres/schema/performedExercise.js';
 import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
@@ -61,7 +62,7 @@ async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionL
     };
 }
 
-async function findById(coachId: number, workoutId: number): Promise<WorkoutSessionDetails> {
+async function findById(coachId: number, workoutId: number, lang?: string): Promise<WorkoutSessionDetails> {
     const rows = await findWorkoutWithPlan(coachId, workoutId);
     const [workout] = rows;
 
@@ -72,8 +73,10 @@ async function findById(coachId: number, workoutId: number): Promise<WorkoutSess
     return {
         ...workoutSessionMapper.toAppModel(workout.session),
         client: clientMapper.toSummary(workout.client),
-        exercises: rows.flatMap(({exercise}) => exercise ? [plannedExerciseMapper.toAppModel(exercise)] : []),
-        performedExercises: await findPerformedExercises(coachId, workoutId),
+        planed: rows.flatMap(({exercise, catalog}) => exercise && catalog
+            ? [plannedExerciseMapper.toDetailedModel(exercise, catalog, lang)]
+            : []),
+        performed: await findPerformedExercises(coachId, workoutId),
     };
 }
 
@@ -83,10 +86,20 @@ async function findWorkoutWithPlan(coachId: number, workoutId: number) {
             session: workoutSession,
             client,
             exercise: plannedExercise,
+            catalog: {
+                name: coachExercise.name,
+                instructions: coachExercise.instructions,
+                images: coachExercise.images,
+                video_url: coachExercise.video_url,
+            },
         })
         .from(workoutSession)
         .innerJoin(client, eq(client.id, workoutSession.client_id))
         .leftJoin(plannedExercise, eq(plannedExercise.workout_session_id, workoutSession.id))
+        .leftJoin(coachExercise, and(
+            eq(coachExercise.id, plannedExercise.coach_exercise_id),
+            eq(coachExercise.coach_id, workoutSession.coach_id),
+        ))
         .where(ownedWorkoutFilter(coachId, workoutId))
         .orderBy(asc(plannedExercise.position));
 }

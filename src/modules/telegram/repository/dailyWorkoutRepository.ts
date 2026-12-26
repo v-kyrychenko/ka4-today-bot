@@ -5,7 +5,6 @@ import {APP_TIMEZONE} from '#app/app/config/constants.js';
 import {ClientStatus} from '#app/shared/domain/clientStatus.js';
 import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
-import {exerciseContentMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseContentMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
 import {coachExercise} from '#app/infrastructure/persistence/postgres/schema/coachExercise.js';
@@ -81,10 +80,7 @@ async function findPlanForChat(chatId: number, lang: string, sessionId?: number,
         status: workoutSessionStatusSchema.parse(workout.status),
         coachNotes: workout.coachNotes,
         exercises: rows.flatMap(({exercise, catalog}) => exercise && catalog
-            ? [{
-                ...plannedExerciseMapper.toAppModel(exercise),
-                ...exerciseContentMapper.toContent(catalog, lang),
-            }]
+            ? [plannedExerciseMapper.toDetailedModel(exercise, catalog, lang)]
             : []),
     };
 }

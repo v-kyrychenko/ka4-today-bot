@@ -1,8 +1,9 @@
 import type {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
 import {plannedExerciseSchema} from '#app/shared/domain/plannedExercise.js';
 import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
+import {exerciseContentMapper, type ExerciseContentRow} from './exerciseContentMapper.js';
 
-export const plannedExerciseMapper = {toRow, toAppModel};
+export const plannedExerciseMapper = {toRow, toAppModel, toDetailedModel};
 
 function toRow(workoutId: number, exercise: PlannedExercise): typeof plannedExercise.$inferInsert {
     return {
@@ -25,4 +26,11 @@ function toAppModel(row: typeof plannedExercise.$inferSelect): PlannedExercise {
         weight: row.target_weight === null ? null : Number(row.target_weight),
         coachNotes: row.coach_notes,
     });
+}
+
+function toDetailedModel(row: typeof plannedExercise.$inferSelect, catalog: ExerciseContentRow, lang?: string) {
+    return {
+        ...toAppModel(row),
+        ...exerciseContentMapper.toContent(catalog, lang),
+    };
 }

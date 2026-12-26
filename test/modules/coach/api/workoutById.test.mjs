@@ -4,11 +4,22 @@ import {drizzle} from 'drizzle-orm/node-postgres';
 import {loadSourceModule} from '../../../helpers/loadSourceModule.mjs';
 
 const accessClaims = {sub: 'linked', token_use: 'access'};
+const pressCatalog = [
+    {en: 'Press', uk: 'Жим'},
+    {en: ['Lower slowly'], uk: ['Опускай повільно']},
+    ['press.jpg'],
+    'https://example.com/press',
+];
+const rowCatalog = [{en: 'Row'}, {en: ['Pull back']}, null, null];
 const rows = [
-    joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42', ['101', '9', '71', 1, 3, 8, '45.50', null]),
-    joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42', ['102', '9', '72', 3, 2, 5, null, 'Slowly']),
+    joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42',
+        ['101', '9', '71', 1, 3, 8, '45.50', null], pressCatalog),
+    joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42',
+        ['102', '9', '72', 3, 2, 5, null, 'Slowly'], rowCatalog),
+    joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42', ['103', '9', '74', 4, 1, 5, null, null]),
     joinedRow(['10', '12', '42', '7', 'NEW', null], '42'),
-    joinedRow(['11', null, '42', '7', 'COMPLETED', null], '42'),
+    joinedRow(['11', null, '42', '7', 'COMPLETED', null], '42',
+        ['104', '11', '72', 1, 2, 6, null, null], rowCatalog),
     joinedRow(['20', null, '84', '8', 'PLANNED', null], '84'),
     joinedRow(['21', null, '42', '8', 'PLANNED', null], '84'),
 ];
@@ -21,7 +32,7 @@ const performedRows = [
     ['205', '20', '74', 3, 10, '30.00', 'Foreign result'],
 ];
 
-function joinedRow(session, clientCoachId, exercise = Array(8).fill(null)) {
+function joinedRow(session, clientCoachId, exercise = Array(8).fill(null), catalog = Array(4).fill(null)) {
     const [id, scheduleId, coachId, clientId, status, coachNotes] = session;
     return [
         id, scheduleId, coachId, clientId, '2026-11-28 08:30:00', status, coachNotes, ['chest'],
@@ -29,6 +40,7 @@ function joinedRow(session, clientCoachId, exercise = Array(8).fill(null)) {
         '2026-12-04 08:15:30', null, 'strength', null, 'male', null, 'beginner',
         'a1457c5b-f7d7-4fe6-8826-9795ecc2851a',
         ...exercise,
+        ...catalog,
     ];
 }
 
@@ -92,11 +104,17 @@ test('workout detail reads the owned session, plan and results through the API h
                 id: 9, workoutScheduleId: 12, coachId: 42, clientId: 7,
                 scheduledAt: '2026-11-28T08:30:00+02:00', status: 'PLANNED', coachNotes: 'Keep pace', tags: ['chest'],
                 client: {id: 7, coachId: 42, firstName: 'Test', lastName: 'Client', status: 'ACTIVE'},
-                exercises: [
-                    {id: 71, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null},
-                    {id: 72, position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly'},
+                planed: [
+                    {
+                        id: 71, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null,
+                        name: 'Жим', instructions: ['Опускай повільно'], images: ['press.jpg'], videoUrl: 'https://example.com/press',
+                    },
+                    {
+                        id: 72, position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly',
+                        name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null,
+                    },
                 ],
-                performedExercises: [
+                performed: [
                     {id: 71, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight'},
                     {id: 71, sets: 1, reps: 4, weight: 40, coachNotes: null},
                     {id: 73, sets: 2, reps: 10, weight: null, coachNotes: 'Unplanned exercise'},
@@ -107,6 +125,8 @@ test('workout detail reads the owned session, plan and results through the API h
             assert.deepEqual(lookup.params, [9, 42, 42]);
             assert.match(lookup.sql, /inner join "client" on "client"\."id" = "workout_session"\."client_id"/);
             assert.match(lookup.sql, /left join "planned_exercise" on "planned_exercise"\."workout_session_id"/);
+            assert.match(lookup.sql, /"coach_exercise"\."id" = "planned_exercise"\."coach_exercise_id"/);
+            assert.match(lookup.sql, /"coach_exercise"\."coach_id" = "workout_session"\."coach_id"/);
             assert.match(lookup.sql, /"workout_session"\."id" = \$1/);
             assert.match(lookup.sql, /"workout_session"\."coach_id" = \$2/);
             assert.match(lookup.sql, /"client"\."coach_id" = \$3/);
@@ -128,11 +148,26 @@ test('workout detail reads the owned session, plan and results through the API h
                 const workout = JSON.parse(response.body);
                 assert.equal(workout.status, expectedStatus);
                 assert.equal(workout.workoutScheduleId, scheduleId);
-                assert.deepEqual(workout.exercises, []);
-                assert.deepEqual(workout.performedExercises, id === '10' ? [] : [
+                assert.deepEqual(workout.planed, id === '10' ? [] : [{
+                    id: 72, position: 1, sets: 2, reps: 6, weight: null, coachNotes: null,
+                    name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null,
+                }]);
+                assert.deepEqual(workout.performed, id === '10' ? [] : [
                     {id: 72, sets: 2, reps: 6, weight: 20, coachNotes: null},
                 ]);
             }
+        });
+
+        await t.test('accepts English and rejects unsupported languages', async () => {
+            const english = await handler({...event('9'), queryStringParameters: {lang: 'en'}});
+            assert.equal(english.statusCode, 200);
+            const [press] = JSON.parse(english.body).planed;
+            assert.equal(press.name, 'Press');
+            assert.deepEqual(press.instructions, ['Lower slowly']);
+
+            queries.length = 0;
+            assert.equal((await handler({...event('9'), queryStringParameters: {lang: 'ru'}})).statusCode, 400);
+            assert.equal(workoutQueries().length, 0);
         });
 
         await t.test('uses the same 404 for missing workouts and either ownership mismatch', async () => {

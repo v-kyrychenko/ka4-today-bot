@@ -4,6 +4,7 @@ import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
 import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
 import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
 import type {PerformedExercise} from '#app/shared/domain/performedExercise.js';
+import type {ExerciseContent} from '#app/shared/domain/exerciseContent.js';
 
 export {WorkoutSessionStatus, workoutSessionStatusSchema};
 
@@ -24,6 +25,10 @@ export const workoutSessionListQuerySchema = z.object({
 });
 
 export type WorkoutSessionListQuery = z.infer<typeof workoutSessionListQuerySchema>;
+
+export const workoutSessionDetailsQuerySchema = z.object({
+    lang: z.enum(['en', 'uk']).optional(),
+});
 
 export interface WorkoutSessionListRequest extends PaginationQuery {
     readonly coachId: number;
@@ -54,8 +59,8 @@ export interface WorkoutSessionListItem extends WorkoutSession {
 }
 
 export interface WorkoutSessionDetails extends WorkoutSessionListItem {
-    readonly exercises: readonly PlannedExercise[];
-    readonly performedExercises: readonly PerformedExercise[];
+    readonly planed: readonly (PlannedExercise & ExerciseContent)[];
+    readonly performed: readonly PerformedExercise[];
 }
 
 export interface WorkoutSessionListResult {
