@@ -2,10 +2,12 @@ import {and, asc, count, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
+import {performedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/performedExerciseMapper.js';
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
 import {workoutScheduleMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutScheduleMapper.js';
 import {client} from '#app/infrastructure/persistence/postgres/schema/client.js';
 import {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
+import {performedExercise} from '#app/infrastructure/persistence/postgres/schema/performedExercise.js';
 import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/workoutSchedule.js';
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
@@ -59,22 +61,7 @@ async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionL
 }
 
 async function findById(coachId: number, workoutId: number): Promise<WorkoutSessionDetails> {
-    const rows = await getPostgresDb()
-        .select({
-            session: workoutSession,
-            client,
-            exercise: plannedExercise,
-        })
-        .from(workoutSession)
-        .innerJoin(client, eq(client.id, workoutSession.client_id))
-        .leftJoin(plannedExercise, eq(plannedExercise.workout_session_id, workoutSession.id))
-        .where(and(
-            eq(workoutSession.id, workoutId),
-            eq(workoutSession.coach_id, coachId),
-            eq(client.coach_id, coachId),
-        ))
-        .orderBy(asc(plannedExercise.position));
-
+    const rows = await findWorkoutWithPlan(coachId, workoutId);
     const [workout] = rows;
 
     if (!workout) {
@@ -85,7 +72,42 @@ async function findById(coachId: number, workoutId: number): Promise<WorkoutSess
         ...workoutSessionMapper.toAppModel(workout.session),
         client: clientMapper.toSummary(workout.client),
         exercises: rows.flatMap(({exercise}) => exercise ? [plannedExerciseMapper.toAppModel(exercise)] : []),
+        performedExercises: await findPerformedExercises(coachId, workoutId),
     };
+}
+
+async function findWorkoutWithPlan(coachId: number, workoutId: number) {
+    return getPostgresDb()
+        .select({
+            session: workoutSession,
+            client,
+            exercise: plannedExercise,
+        })
+        .from(workoutSession)
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .leftJoin(plannedExercise, eq(plannedExercise.workout_session_id, workoutSession.id))
+        .where(ownedWorkoutFilter(coachId, workoutId))
+        .orderBy(asc(plannedExercise.position));
+}
+
+async function findPerformedExercises(coachId: number, workoutId: number) {
+    const rows = await getPostgresDb()
+        .select({exercise: performedExercise})
+        .from(workoutSession)
+        .innerJoin(client, eq(client.id, workoutSession.client_id))
+        .innerJoin(performedExercise, eq(performedExercise.workout_session_id, workoutSession.id))
+        .where(ownedWorkoutFilter(coachId, workoutId))
+        .orderBy(asc(performedExercise.id));
+
+    return rows.map(({exercise}) => performedExerciseMapper.toAppModel(exercise));
+}
+
+function ownedWorkoutFilter(coachId: number, workoutId: number) {
+    return and(
+        eq(workoutSession.id, workoutId),
+        eq(workoutSession.coach_id, coachId),
+        eq(client.coach_id, coachId),
+    );
 }
 
 async function findGenerationCandidates(coachId?: number) {

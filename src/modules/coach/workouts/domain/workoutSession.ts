@@ -3,6 +3,7 @@ import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
 import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
 import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
 import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
+import type {PerformedExercise} from '#app/shared/domain/performedExercise.js';
 
 export {WorkoutSessionStatus, workoutSessionStatusSchema};
 
@@ -53,6 +54,7 @@ export interface WorkoutSessionListItem extends WorkoutSession {
 
 export interface WorkoutSessionDetails extends WorkoutSessionListItem {
     readonly exercises: readonly PlannedExercise[];
+    readonly performedExercises: readonly PerformedExercise[];
 }
 
 export interface WorkoutSessionListResult {

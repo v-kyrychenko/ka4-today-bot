@@ -13,6 +13,14 @@ const rows = [
     joinedRow(['21', null, '42', '8', 'PLANNED', null], '84'),
 ];
 
+const performedRows = [
+    ['201', '9', '71', 3, 7, '42.50', 'Reduced weight'],
+    ['202', '9', '71', 1, 4, '40.00', null],
+    ['203', '9', '73', 2, 10, null, 'Unplanned exercise'],
+    ['204', '11', '72', 2, 6, '20.00', null],
+    ['205', '20', '74', 3, 10, '30.00', 'Foreign result'],
+];
+
 function joinedRow(session, clientCoachId, exercise = Array(8).fill(null)) {
     const [id, scheduleId, coachId, clientId, status, coachNotes] = session;
     return [
@@ -28,8 +36,14 @@ function selectRows(config, params) {
         return {rows: params[0] === 'linked' ? [[42, 'linked', 'Test', 'Coach', null, null]] : []};
     }
 
-    return {rows: rows.filter((row) => Number(row[0]) === params[0]
-        && Number(row[2]) === params[1] && Number(row[9]) === params[2])};
+    const matchingSessions = rows.filter((row) => Number(row[0]) === params[0]
+        && Number(row[2]) === params[1] && Number(row[9]) === params[2]);
+
+    if (config.text.includes('inner join "performed_exercise"')) {
+        return {rows: performedRows.filter((row) => matchingSessions.some((session) => session[0] === row[1]))};
+    }
+
+    return {rows: matchingSessions};
 }
 
 function event(id, claims = accessClaims) {
@@ -53,7 +67,7 @@ const plugin = {
     },
 };
 
-test('workout detail reads the owned session and its plan through the API handler', async (t) => {
+test('workout detail reads the owned session, plan and results through the API handler', async (t) => {
     const previousLocal = process.env.AWS_SAM_LOCAL;
     delete process.env.AWS_SAM_LOCAL;
     const queries = [];
@@ -68,7 +82,7 @@ test('workout detail reads the owned session and its plan through the API handle
     try {
         const {handler} = await loadSourceModule('src/modules/coach/workouts/api/index.ts', [plugin]);
 
-        await t.test('returns the list-item shape plus ordered exercises from a single workout SELECT', async () => {
+        await t.test('returns ordered plans and results without cross-product duplicates', async () => {
             queries.length = 0;
             const response = await handler(event('9'));
             assert.equal(response.statusCode, 200);
@@ -81,9 +95,14 @@ test('workout detail reads the owned session and its plan through the API handle
                     {id: 71, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null},
                     {id: 72, position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly'},
                 ],
+                performedExercises: [
+                    {id: 71, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight'},
+                    {id: 71, sets: 1, reps: 4, weight: 40, coachNotes: null},
+                    {id: 73, sets: 2, reps: 10, weight: null, coachNotes: 'Unplanned exercise'},
+                ],
             });
-            assert.equal(workoutQueries().length, 1);
-            const [lookup] = workoutQueries();
+            assert.equal(workoutQueries().length, 2);
+            const [lookup, results] = workoutQueries();
             assert.deepEqual(lookup.params, [9, 42, 42]);
             assert.match(lookup.sql, /inner join "client" on "client"\."id" = "workout_session"\."client_id"/);
             assert.match(lookup.sql, /left join "planned_exercise" on "planned_exercise"\."workout_session_id"/);
@@ -91,6 +110,12 @@ test('workout detail reads the owned session and its plan through the API handle
             assert.match(lookup.sql, /"workout_session"\."coach_id" = \$2/);
             assert.match(lookup.sql, /"client"\."coach_id" = \$3/);
             assert.match(lookup.sql, /order by "planned_exercise"\."position" asc/);
+            assert.deepEqual(results.params, [9, 42, 42]);
+            assert.match(results.sql, /inner join "performed_exercise" on "performed_exercise"\."workout_session_id"/);
+            assert.match(results.sql, /"workout_session"\."id" = \$1/);
+            assert.match(results.sql, /"workout_session"\."coach_id" = \$2/);
+            assert.match(results.sql, /"client"\."coach_id" = \$3/);
+            assert.match(results.sql, /order by "performed_exercise"\."id" asc/);
             assert.equal(queries.every((query) => query.sql.startsWith('select ')), true);
         });
 
@@ -103,10 +128,14 @@ test('workout detail reads the owned session and its plan through the API handle
                 assert.equal(workout.status, expectedStatus);
                 assert.equal(workout.workoutScheduleId, scheduleId);
                 assert.deepEqual(workout.exercises, []);
+                assert.deepEqual(workout.performedExercises, id === '10' ? [] : [
+                    {id: 72, sets: 2, reps: 6, weight: 20, coachNotes: null},
+                ]);
             }
         });
 
         await t.test('uses the same 404 for missing workouts and either ownership mismatch', async () => {
+            queries.length = 0;
             const missing = await handler(event('99'));
             assert.equal(missing.statusCode, 404);
             for (const id of ['20', '21']) {
@@ -114,6 +143,7 @@ test('workout detail reads the owned session and its plan through the API handle
                 assert.equal(response.statusCode, 404);
                 assert.equal(response.body, missing.body);
             }
+            assert.equal(queries.some((query) => query.sql.includes('performed_exercise')), false);
         });
 
         await t.test('rejects invalid path IDs before querying workouts', async () => {
