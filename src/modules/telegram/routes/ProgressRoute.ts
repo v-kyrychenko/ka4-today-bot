@@ -24,9 +24,7 @@ const BODY_MEASUREMENT_SUMMARY_VARIABLE = 'BODY_MEASUREMENT_SUMMARY';
 const PROGRESS_IMAGE_FILENAME = 'progress-poc.png';
 
 export class ProgressRoute extends BaseRoute {
-    canHandle(text: string | null): boolean {
-        return text === PROGRESS_ROUTE;
-    }
+    readonly routeId = PROGRESS_ROUTE;
 
     async execute(context: ProcessorContext): Promise<void> {
         const progress = await buildProgressResult(context);
@@ -42,7 +40,10 @@ export class ProgressRoute extends BaseRoute {
 }
 
 async function handleNoDataProgress(context: ProcessorContext, viewModel: ViewModel): Promise<void> {
-    viewModel.insightText = await fetchNoMeasurementsInsight(context);
+    viewModel.insightText = await promptReplyService.fetchOpenAiReply({
+        lang: context.user.lang,
+        promptRef: NO_MEASUREMENTS_PROMPT_REF,
+    });
 
     await telegramMessagingService.sendMessage(context, viewModel.insightText);
 }
@@ -126,19 +127,8 @@ async function sendProgressMedia(context: ProcessorContext, viewModel: ViewModel
     await telegramMessagingService.sendWithMedia(context, {buffer: png, filename: PROGRESS_IMAGE_FILENAME}, caption);
 }
 
-function fetchNoMeasurementsInsight(context: ProcessorContext): Promise<string> {
-    context.message.promptRef = NO_MEASUREMENTS_PROMPT_REF;
-
-    return promptReplyService.fetchOpenAiReply({
-        lang: context.user.lang,
-        promptRef: NO_MEASUREMENTS_PROMPT_REF,
-    });
-}
-
 async function fetchProgressInsight(context: ProcessorContext, metrics: MetricViewModel[]): Promise<string> {
     try {
-        context.message.promptRef = PROGRESS_PROMPT_REF;
-
         return await promptReplyService.fetchOpenAiReply({
             lang: context.user.lang,
             promptRef: PROGRESS_PROMPT_REF,

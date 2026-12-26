@@ -8,7 +8,7 @@ import {build} from 'esbuild';
 
 test('daily cron queues daily greeting with scheduled job FIFO metadata', async () => {
     const mocks = {
-        scheduledUsers: [{client: {chatId: 303}, dictPrompt: {key: 'daily.prompt'}}],
+        scheduledUsers: [{chatId: 303, workoutSessionIds: [7, 8]}],
         queued: [],
         repositoryCalls: 0,
         logs: [],
@@ -22,10 +22,13 @@ test('daily cron queues daily greeting with scheduled job FIFO metadata', async 
 
     const [message] = mocks.queued;
     assert.equal(message.metadata.MessageGroupId, '303');
-    assert.match(message.metadata.MessageDeduplicationId, /^daily-message-daily\.prompt-303-\d{4}-\d{2}-\d{2}$/);
+    assert.match(message.metadata.MessageDeduplicationId, /^daily-message-303-\d{4}-\d{2}-\d{2}$/);
 
     assert.equal(message.payload.request.message.text, '/daily_greeting');
-    assert.equal(message.payload.request.message.promptRef, 'daily.prompt');
+    assert.deepEqual(message.payload.context, {workoutSessionIds: [7, 8]});
+    assert.equal(message.payload.request.message.workoutSessionIds, undefined);
+    assert.equal(message.payload.request.message.tags, undefined);
+    assert.equal(message.payload.request.message.promptRef, undefined);
     assert.equal(message.payload.request.message.chat.id, 303);
 });
 
@@ -67,9 +70,9 @@ const cronDailyMessageMocks = {
             'export function log(...args) { globalThis.__cronDailyMessageMocks.logs.push(args); }',
             'export function logError(...args) { globalThis.__cronDailyMessageMocks.logs.push(args); }',
         ]);
-        mockModule(buildContext, /tgUserRepository\.js$/, [
-            'export const tgUserRepository = {',
-            '    async getUsersScheduledForDay() {',
+        mockModule(buildContext, /dailyWorkoutRepository\.js$/, [
+            'export const dailyWorkoutRepository = {',
+            '    async findRecipients() {',
             '        globalThis.__cronDailyMessageMocks.repositoryCalls += 1;',
             '        return globalThis.__cronDailyMessageMocks.scheduledUsers;',
             '    },',

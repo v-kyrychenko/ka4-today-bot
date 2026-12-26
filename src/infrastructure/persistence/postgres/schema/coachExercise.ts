@@ -2,7 +2,7 @@ import {bigint, bigserial, customType, index, jsonb, pgTable, text, varchar} fro
 import type {
     LocalizedExerciseInstructions,
     LocalizedExerciseName,
-} from '#app/modules/coach/exercise/domain/exercise.js';
+} from '#app/shared/domain/exerciseContent.js';
 import {coach} from './coach.js';
 import {dictExercise} from './dictExercise.js';
 

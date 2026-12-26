@@ -1,8 +1,8 @@
 import {withAppInitialization} from '#app/app/withAppInitialization.js';
 import {log, logError} from '#app/shared/logging/index.js';
 import type {LambdaResponse, SqsEvent} from '#app/shared/types/aws.js';
-import {TelegramWebhookUpdate, telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
 import {queueRequestEnvelopeSchema} from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
+import {telegramWebhookUpdateSchema} from '#app/modules/telegram/model/telegram.js';
 import {routesProcessor} from '#app/modules/telegram/routes/routesProcessor.js';
 import {buildResponse} from '#app/shared/types/aws.js';
 
@@ -19,27 +19,32 @@ export const handler = withAppInitialization(async (event: SqsEvent): Promise<La
 
     const recordIndex = 0;
     const record = event.Records[recordIndex];
+    const recordDetails = {recordIndex, messageId: record.messageId};
+    let phase = 'parse-envelope';
 
     try {
         const payload = queueRequestEnvelopeSchema.parse(JSON.parse(record.body));
-        const body = extractBody(payload.request);
+        phase = 'parse-request';
+        const request = extractBody(payload.request);
 
-        log('[telegram.async] Executing routes processor', {recordIndex, body});
-        await routesProcessor.execute(body);
-        log('[telegram.async] Record processed successfully', {recordIndex});
+        phase = 'dispatch';
+        log('[telegram.async] Executing routes processor', recordDetails);
+        await routesProcessor.execute(request, payload.context);
+        log('[telegram.async] Record processed successfully', recordDetails);
 
         return buildResponse(200, 'OK');
     } catch (error) {
-        logError('[telegram.async] Record processing failed', {recordIndex, error});
-        const err = error as Error & {statusCode?: number};
-        const status = err.statusCode ?? 500;
-        const message = err.message || 'Internal Server Error';
+        const status = error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 500;
+        const message = error instanceof Error && error.message ? error.message : 'Internal Server Error';
+        logError('[telegram.async] Record processing failed', {...recordDetails, phase, status}, error);
 
         return buildResponse(status, message);
     }
 });
 
-export function extractBody(input: unknown): TelegramWebhookUpdate {
+export function extractBody(input: unknown) {
     if (!input) {
         throw new Error('Missing request body');
     }
@@ -58,5 +63,5 @@ export function extractBody(input: unknown): TelegramWebhookUpdate {
         throw new Error('Unsupported body format');
     }
 
-    return new TelegramWebhookUpdate(result.data);
+    return result.data;
 }

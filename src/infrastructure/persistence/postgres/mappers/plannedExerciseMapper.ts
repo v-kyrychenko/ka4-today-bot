@@ -1,12 +1,10 @@
 import type {plannedExercise} from '#app/infrastructure/persistence/postgres/schema/plannedExercise.js';
-import {
-    plannedExerciseInputSchema,
-    type PlannedExerciseInput,
-} from '#app/modules/coach/workouts/domain/workoutPlan.js';
+import {plannedExerciseSchema} from '#app/shared/domain/plannedExercise.js';
+import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
 
 export const plannedExerciseMapper = {toRow, toAppModel};
 
-function toRow(workoutId: number, exercise: PlannedExerciseInput): typeof plannedExercise.$inferInsert {
+function toRow(workoutId: number, exercise: PlannedExercise): typeof plannedExercise.$inferInsert {
     return {
         workout_session_id: workoutId,
         coach_exercise_id: exercise.id,
@@ -18,8 +16,8 @@ function toRow(workoutId: number, exercise: PlannedExerciseInput): typeof planne
     };
 }
 
-function toAppModel(row: typeof plannedExercise.$inferSelect): PlannedExerciseInput {
-    return plannedExerciseInputSchema.parse({
+function toAppModel(row: typeof plannedExercise.$inferSelect): PlannedExercise {
+    return plannedExerciseSchema.parse({
         id: row.coach_exercise_id,
         position: row.position,
         sets: row.target_sets,

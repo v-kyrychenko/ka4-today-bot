@@ -5,6 +5,7 @@ import {httpRequest} from '#app/shared/http/httpClient.js';
 import {log} from '#app/shared/logging/index.js';
 import {
     OpenAiResponseDetails,
+    OpenAiReasoningEffort,
     type OpenAiCreateResponseInput,
     type OpenAiReasoningConfig,
     type OpenAiTextFormat,
@@ -26,12 +27,24 @@ export const openAiClient = {
     getResponse,
 };
 
+type OpenAiInputPart =
+    | {type: 'input_text'; text: string}
+    | {type: 'input_image'; image_url: string; detail: 'auto'};
+
+function buildUserContent(request: OpenAiCreateResponseInput): string | OpenAiInputPart[] {
+    return request.imageDataUrl ? [
+        {type: 'input_text', text: request.userPrompt},
+        {type: 'input_image', image_url: request.imageDataUrl, detail: 'auto'},
+    ] : request.userPrompt;
+}
+
 interface OpenAiResponseCreatePayload {
     model: string;
     store: boolean;
     background: boolean;
+    max_output_tokens?: number;
     temperature?: number;
-    input: Array<{role: 'system' | 'user'; content: string}>;
+    input: Array<{role: 'system' | 'user'; content: string | OpenAiInputPart[]}>;
     text: OpenAiTextFormat | null;
     reasoning?: OpenAiReasoningConfig;
     tools?: Array<{type: 'file_search'; vector_store_ids: string[]}>;
@@ -40,31 +53,28 @@ interface OpenAiResponseCreatePayload {
 export async function createResponse(request: OpenAiCreateResponseInput): Promise<OpenAiResponseDetails> {
     const background = request.background ?? false;
     const store = background; // Background responses must be stored so they can be polled.
+    const vectorStoreIds = request.vectorStoreIds ?? [];
+    const model = request.model ?? DEFAULT_MODEL;
+    const reasoning = request.config?.reasoning
+        ?? (model === DEFAULT_MODEL ? {effort: OpenAiReasoningEffort.None} : undefined);
+    const allowsTemperature = model !== DEFAULT_MODEL || reasoning?.effort === OpenAiReasoningEffort.None;
 
     const body: OpenAiResponseCreatePayload = {
-        model: request.model ?? DEFAULT_MODEL,
+        model,
         store,
         background,
         input: [
             {role: 'system', content: request.systemPrompt},
-            {role: 'user', content: request.userPrompt},
+            {role: 'user', content: buildUserContent(request)},
         ],
         text: request.config?.textFormat ?? null,
+        temperature: allowsTemperature ? request.temperature ?? undefined : undefined,
+        max_output_tokens: request.config?.maxOutputTokens,
+        reasoning,
+        tools: vectorStoreIds.length > 0
+            ? [{type: 'file_search', vector_store_ids: vectorStoreIds}]
+            : undefined,
     };
-
-    const vectorStoreIds = request.vectorStoreIds ?? [];
-
-    if (vectorStoreIds.length > 0) {
-        body.tools = [{type: 'file_search', vector_store_ids: vectorStoreIds}];
-    }
-
-    if (request.temperature) {
-        body.temperature = request.temperature;
-    }
-
-    if (request.config?.reasoning) {
-        body.reasoning = request.config.reasoning;
-    }
 
     const response = await httpRequest<OpenAiResponseDetails, OpenAiResponseCreatePayload>({
         method: 'POST',
@@ -74,6 +84,7 @@ export async function createResponse(request: OpenAiCreateResponseInput): Promis
         body,
         label: `${OPEN_AI_API_LABEL}:responses`,
         errorClass: OpenAIError,
+        hidePayload: true,
     });
 
     return new OpenAiResponseDetails(response);
@@ -108,6 +119,7 @@ export async function getResponse(responseId: string): Promise<OpenAiResponseDet
         headers: OPEN_AI_API_HEADERS,
         label: OPEN_AI_API_LABEL,
         errorClass: OpenAIError,
+        hidePayload: true,
     });
 
     return new OpenAiResponseDetails(response);

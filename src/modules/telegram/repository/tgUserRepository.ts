@@ -1,4 +1,4 @@
-import {CLIENT_STATUS_INACTIVE} from '#app/modules/coach/clients/domain/client.js';
+import {ClientStatus} from '#app/shared/domain/clientStatus.js';
 import {and, eq} from 'drizzle-orm';
 import {tgUserMapper} from '#app/infrastructure/persistence/postgres/mappers/tgUserMapper.js';
 import {getPostgresDb} from '#app/infrastructure/persistence/postgres/postgresDb.js';
@@ -89,7 +89,7 @@ export async function markInactive(chatId: number): Promise<boolean> {
             if (user.clientId != null) {
                 await transaction
                     .update(client)
-                    .set({status: CLIENT_STATUS_INACTIVE})
+                    .set({status: ClientStatus.Inactive})
                     .where(eq(client.id, user.clientId));
             }
 

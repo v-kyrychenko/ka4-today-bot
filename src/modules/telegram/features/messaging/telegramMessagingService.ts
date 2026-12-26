@@ -8,7 +8,7 @@ import type {
     TelegramSentMessageLogInput,
 } from '#app/infrastructure/persistence/postgres/mappers/telegramSentMessageLogMapper.js';
 
-type TelegramContext = Pick<ProcessorContext, 'chatId' | 'message'>;
+type TelegramContext = Pick<ProcessorContext, 'chatId'>;
 
 export const telegramMessagingService = {
     answerCallbackQuery,
@@ -48,7 +48,9 @@ export async function sendErrorMessage(chatId: number, message: string): Promise
     }
 }
 
-export async function sendMessage(context: TelegramContext, message: string, replyMarkup?: unknown): Promise<void> {
+export async function sendMessage(
+    context: TelegramContext, message: string, replyMarkup?: unknown, sensitive = false,
+): Promise<void> {
     const chatId = context.chatId;
 
     if (chatId == null) {
@@ -56,7 +58,11 @@ export async function sendMessage(context: TelegramContext, message: string, rep
     }
 
     try {
-        await telegramClient.sendMessage(chatId, message, replyMarkup);
+        if (sensitive) {
+            await telegramClient.sendMessage(chatId, message, replyMarkup, {hidePayload: true});
+        } else {
+            await telegramClient.sendMessage(chatId, message, replyMarkup);
+        }
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));
 
@@ -66,11 +72,9 @@ export async function sendMessage(context: TelegramContext, message: string, rep
             logError(`Failed to send message to ${chatId}`, err);
         }
     } finally {
-        await logSentMessage({
-            chatId,
-            promptRef: context.message?.promptRef ?? null,
-            messageText: message,
-        });
+        if (!sensitive) {
+            await logSentMessage({chatId, messageText: message});
+        }
     }
 }
 

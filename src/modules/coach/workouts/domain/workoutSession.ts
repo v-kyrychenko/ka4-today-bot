@@ -1,18 +1,10 @@
 import {z} from 'zod';
 import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
 import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
-import type {PlannedExerciseInput} from './workoutPlan.js';
+import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
+import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
 
-export enum WorkoutSessionStatus {
-    New = 'NEW',
-    Planned = 'PLANNED',
-    InProgress = 'IN_PROGRESS',
-    Pending = 'PENDING',
-    Completed = 'COMPLETED',
-    Cancelled = 'CANCELLED',
-}
-
-export const workoutSessionStatusSchema = z.enum(WorkoutSessionStatus);
+export {WorkoutSessionStatus, workoutSessionStatusSchema};
 
 export const workoutSessionListQuerySchema = z.object({
     from: z.iso.date().optional(),
@@ -60,7 +52,7 @@ export interface WorkoutSessionListItem extends WorkoutSession {
 }
 
 export interface WorkoutSessionDetails extends WorkoutSessionListItem {
-    readonly exercises: readonly PlannedExerciseInput[];
+    readonly exercises: readonly PlannedExercise[];
 }
 
 export interface WorkoutSessionListResult {

@@ -3,7 +3,7 @@ import {isPostgresUnavailableError} from '#app/infrastructure/persistence/postgr
 import {BadRequestError} from '#app/shared/errors/index.js';
 import {I18N_KEYS} from '#app/shared/i18n/i18nKeys.js';
 import {i18nService} from '#app/shared/i18n/i18nService.js';
-import {log} from '#app/shared/logging/index.js';
+import {log, logError} from '#app/shared/logging/index.js';
 import {conversationEngine} from '#app/modules/telegram/features/conversations/engine.js';
 import type {ConversationResponse} from '#app/modules/telegram/features/conversations/model.js';
 import {telegramMessagingService} from '#app/modules/telegram/features/messaging/telegramMessagingService.js';
@@ -12,14 +12,20 @@ import {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import type {TelegramMessage} from '#app/modules/telegram/model/telegram.js';
 import {TelegramWebhookUpdate} from '#app/modules/telegram/model/telegram.js';
 import {ActiveConversationPolicy, type BaseRoute} from './BaseRoute.js';
+import {DAILY_WORKOUT_CALLBACK_PREFIX, FOOD_CONFIRM_CALLBACK_PREFIX} from './constants.js';
+import {DailyWorkoutRoute} from './DailyWorkoutRoute.js';
 import {CANCEL_COMMANDS, routeRegistry} from './registry.js';
 
 export const routesProcessor = {
-    execute: async (inputRequest: TelegramWebhookUpdate): Promise<void> => {
+    execute: async (
+        inputRequest: TelegramWebhookUpdate,
+        routeInput: ProcessorContext['routeInput'] = {},
+    ): Promise<void> => {
         const request = parseRequest(inputRequest);
+        let matchedRoute: BaseRoute | null = null;
 
         try {
-            const context = await buildContext(request);
+            const context = await buildContext(request, routeInput);
 
             if (await handleCallback(request, context)) {
                 return;
@@ -29,7 +35,7 @@ export const routesProcessor = {
                 return;
             }
 
-            const matchedRoute = findRoute(context);
+            matchedRoute = findRoute(context);
 
             if (matchedRoute) {
                 await executeMatchedRoute(context, matchedRoute, request.chatId);
@@ -43,6 +49,10 @@ export const routesProcessor = {
 
             await executeRoute(context, null);
         } catch (error) {
+            logError('[telegram.routes] Request failed', {
+                chatId: request.chatId,
+                routeId: matchedRoute?.routeId,
+            }, error);
             await sendRouteError(request.chatId, error);
 
             throw error;
@@ -57,6 +67,7 @@ interface ParsedTelegramRequest {
     callbackData?: string;
     callbackQueryId?: string;
     callbackMessageId?: number;
+    callbackSenderId?: number;
 }
 
 function parseRequest(inputRequest: TelegramWebhookUpdate): ParsedTelegramRequest {
@@ -76,10 +87,14 @@ function parseRequest(inputRequest: TelegramWebhookUpdate): ParsedTelegramReques
         callbackData: callback?.data,
         callbackQueryId: callback?.id,
         callbackMessageId: callback?.message?.message_id,
+        callbackSenderId: callback?.from?.id,
     };
 }
 
-async function buildContext(request: ParsedTelegramRequest): Promise<ProcessorContext> {
+async function buildContext(
+    request: ParsedTelegramRequest,
+    routeInput: ProcessorContext['routeInput'],
+): Promise<ProcessorContext> {
     const user = await tgUserRepository.getOrCreateUser(request.chatId, request.message);
 
     return new ProcessorContext({
@@ -87,6 +102,7 @@ async function buildContext(request: ParsedTelegramRequest): Promise<ProcessorCo
         text: request.text,
         user,
         message: request.message,
+        routeInput,
     });
 }
 
@@ -95,7 +111,7 @@ function findRoute(context: ProcessorContext): BaseRoute | null {
         return null;
     }
 
-    return routeRegistry.find((route) => route.canHandle(context.text, context)) ?? null;
+    return routeRegistry.find((route) => route.canHandle(context.text)) ?? null;
 }
 
 async function handleCallback(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
@@ -105,6 +121,17 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
 
     if (request.callbackQueryId) {
         await telegramMessagingService.answerCallbackQuery(request.callbackQueryId);
+    }
+
+    if (request.callbackData.startsWith(DAILY_WORKOUT_CALLBACK_PREFIX)) {
+        await handleDailyWorkoutCallback(request, context);
+
+        return true;
+    }
+
+    if (request.callbackData.startsWith(FOOD_CONFIRM_CALLBACK_PREFIX)
+        && (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private')) {
+        return true;
     }
 
     const response = await conversationEngine.handleCallback({
@@ -121,6 +148,19 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
     return true;
 }
 
+async function handleDailyWorkoutCallback(request: ParsedTelegramRequest, context: ProcessorContext): Promise<void> {
+    if (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private') {
+        return;
+    }
+
+    const value = request.callbackData?.slice(DAILY_WORKOUT_CALLBACK_PREFIX.length);
+    const sessionId = value && /^\d+$/.test(value) ? Number(value) : 0;
+
+    if (Number.isSafeInteger(sessionId) && sessionId > 0) {
+        await new DailyWorkoutRoute().execute(context, sessionId);
+    }
+}
+
 async function handleCancelCommand(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
     if (!context.text || !CANCEL_COMMANDS.has(context.text)) {
         return false;
@@ -133,6 +173,10 @@ async function handleCancelCommand(request: ParsedTelegramRequest, context: Proc
 }
 
 async function continueConversation(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
+    if (request.message.photo?.length) {
+        return continuePhotoConversation(request, context);
+    }
+
     if (!context.text) {
         return false;
     }
@@ -151,6 +195,25 @@ async function continueConversation(request: ParsedTelegramRequest, context: Pro
     return true;
 }
 
+async function continuePhotoConversation(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
+    const {message} = request;
+    if (message.chat.type !== 'private' || message.from?.id !== request.chatId || !message.message_id
+        || !message.date || !message.photo?.length) {
+        return true;
+    }
+
+    const response = await conversationEngine.handlePhoto({
+        user: context.user,
+        photo: message.photo,
+        caption: message.caption,
+        messageId: message.message_id,
+        date: message.date,
+    });
+    await sendConversationResponse(context, response);
+
+    return true;
+}
+
 async function executeRoute(context: ProcessorContext, route: BaseRoute | null): Promise<void> {
     if (!route) {
         log('[telegram.routes] No route found', {chatId: context.chatId, text: context.text});
@@ -162,8 +225,7 @@ async function executeRoute(context: ProcessorContext, route: BaseRoute | null):
         return;
     }
 
-    const routeName = route.constructor?.name ?? 'AnonymousRoute';
-    log('[telegram.routes] Executing route', {chatId: context.chatId, routeName});
+    log('[telegram.routes] Executing route', {chatId: context.chatId, routeId: route.routeId});
 
     if (route.shouldSendProcessingNotice()) {
         await telegramMessagingService.sendMessage(
@@ -195,7 +257,11 @@ async function sendConversationResponse(
         await telegramMessagingService.sendWithMedia(context, response.media);
     }
 
-    await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup);
+    if (response.sensitive) {
+        await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup, true);
+    } else {
+        await telegramMessagingService.sendMessage(context, response.text, response.replyMarkup);
+    }
 }
 
 async function sendRouteError(chatId: number, error: unknown): Promise<void> {

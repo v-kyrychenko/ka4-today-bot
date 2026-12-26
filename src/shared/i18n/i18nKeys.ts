@@ -16,16 +16,32 @@ export const I18N_KEYS = {
         ],
     },
     telegram: {
-        commands: {
-            workoutLogging: {
-                end: 'telegram.commands.workoutLogging.end',
-            },
-        },
         routes: {
             processing: 'telegram.routes.processing',
             unknownCommand: 'telegram.routes.unknownCommand',
         },
+        dailyWorkout: {
+            open: 'telegram.dailyWorkout.open',
+            watchVideo: 'telegram.dailyWorkout.watchVideo',
+            title: 'telegram.dailyWorkout.title',
+            details: 'telegram.dailyWorkout.details',
+            workoutNotes: 'telegram.dailyWorkout.workoutNotes',
+            instructions: 'telegram.dailyWorkout.instructions',
+            exerciseNotes: 'telegram.dailyWorkout.exerciseNotes',
+            targets: 'telegram.dailyWorkout.targets',
+            weight: 'telegram.dailyWorkout.weight',
+        },
         conversations: {
+            foodLogging: {
+                initial: 'telegram.conversations.foodLogging.initial',
+                notLinked: 'telegram.conversations.foodLogging.notLinked',
+                invalid: 'telegram.conversations.foodLogging.invalid',
+                confirmation: 'telegram.conversations.foodLogging.confirmation',
+                confirm: 'telegram.conversations.foodLogging.confirm',
+                comment: 'telegram.conversations.foodLogging.comment',
+                saved: 'telegram.conversations.foodLogging.saved',
+                expired: 'telegram.conversations.foodLogging.expired',
+            },
             bodyMeasurements: {
                 buttonCancel: 'telegram.conversations.bodyMeasurements.buttonCancel',
                 buttonEdit: 'telegram.conversations.bodyMeasurements.buttonEdit',
@@ -38,20 +54,6 @@ export const I18N_KEYS = {
                 saveSuccess: 'telegram.conversations.bodyMeasurements.saveSuccess',
                 tooSoon: 'telegram.conversations.bodyMeasurements.tooSoon',
                 unavailable: 'telegram.conversations.bodyMeasurements.unavailable',
-            },
-            workoutLogging: {
-                initialMessage: 'telegram.conversations.workoutLogging.initialMessage',
-                notAClient: 'telegram.conversations.workoutLogging.notAClient',
-                alreadyOpen: 'telegram.conversations.workoutLogging.alreadyOpen',
-                unclear: 'telegram.conversations.workoutLogging.unclear',
-                savedAsWritten: 'telegram.conversations.workoutLogging.savedAsWritten',
-                confirmation: 'telegram.conversations.workoutLogging.confirmation',
-                savedLinked: 'telegram.conversations.workoutLogging.savedLinked',
-                savedUnlinked: 'telegram.conversations.workoutLogging.savedUnlinked',
-                sessionEmpty: 'telegram.conversations.workoutLogging.sessionEmpty',
-                sessionComplete: 'telegram.conversations.workoutLogging.sessionComplete',
-                buttonKeepOwn: 'telegram.conversations.workoutLogging.buttonKeepOwn',
-                buttonReject: 'telegram.conversations.workoutLogging.buttonReject',
             },
             cancelled: 'telegram.conversations.cancelled',
             safeError: 'telegram.conversations.safeError',

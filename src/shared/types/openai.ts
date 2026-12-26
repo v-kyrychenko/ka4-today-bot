@@ -1,6 +1,6 @@
 import {z} from 'zod';
 
-export const DEFAULT_MODEL = 'gpt-4o-mini';
+export const DEFAULT_MODEL = 'gpt-6-luna';
 
 export type OpenAiResponseStatus = 'queued' | 'in_progress' | 'completed' | 'requires_action' | 'failed' | 'cancelled';
 
@@ -9,6 +9,7 @@ export interface OpenAiRequiredAction {
 }
 
 export enum OpenAiReasoningEffort {
+    None = 'none',
     Minimal = 'minimal',
     Low = 'low',
     Medium = 'medium',
@@ -20,10 +21,12 @@ export const openAiReasoningSchema = z.object({effort: z.enum(OpenAiReasoningEff
 export const storedOpenAiConfigSchema = z.object({
     text: openAiTextFormatSchema.nullable().catch(null),
     reasoning: openAiReasoningSchema.nullable().catch(null),
+    max_output_tokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional().catch(undefined),
 })
     .transform((value) => ({
         textFormat: value.text,
         reasoning: value.reasoning,
+        ...(value.max_output_tokens === undefined ? {} : {maxOutputTokens: value.max_output_tokens}),
     }))
     .nullable()
     .catch(null);
@@ -35,6 +38,7 @@ export type OpenAiConfig = NonNullable<z.infer<typeof storedOpenAiConfigSchema>>
 export interface OpenAiCreateResponseInput {
     systemPrompt: string;
     userPrompt: string;
+    imageDataUrl?: string;
     vectorStoreIds?: string[];
     model: string | null;
     temperature: number | null;

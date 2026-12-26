@@ -5,8 +5,8 @@ import {
     QueueRequestEnvelope,
 } from '#app/modules/telegram/features/sqs/sqsFifoMessageMetadata.js';
 import {DAILY_GREETING_ROUTE} from '#app/modules/telegram/routes/constants.js';
-import type {WorkoutSchedule} from '#app/modules/telegram/features/workouts/workout.js';
-import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
+import {dailyWorkoutRepository} from '#app/modules/telegram/repository/dailyWorkoutRepository.js';
+import type {DailyWorkoutRecipient} from '#app/modules/telegram/repository/dailyWorkoutRepository.js';
 import {sendTelegramQueueRequest} from '#app/modules/telegram/features/sqs/telegramQueueSender.js';
 
 const DAILY_MESSAGE_JOB_NAME = 'daily-message';
@@ -15,10 +15,10 @@ export const handler = withAppInitialization(async (): Promise<void> => {
     log('Daily cron started');
 
     try {
-        const scheduledUsers = await tgUserRepository.getUsersScheduledForDay();
+        const scheduledUsers = await dailyWorkoutRepository.findRecipients();
         log(
             'Daily cron found scheduled users',
-            scheduledUsers.map((item) => item.client.chatId),
+            scheduledUsers.map((item) => item.chatId),
         );
 
         await Promise.all(
@@ -26,7 +26,7 @@ export const handler = withAppInitialization(async (): Promise<void> => {
                 const payload = createRequest(item);
                 await sendTelegramQueueRequest(
                     payload,
-                    buildScheduledJobFifoMessageMetadata(payload, getDailyMessageJobName(payload)),
+                    buildScheduledJobFifoMessageMetadata(payload, DAILY_MESSAGE_JOB_NAME),
                 );
             }),
         );
@@ -39,26 +39,16 @@ export const handler = withAppInitialization(async (): Promise<void> => {
     log('Daily cron finished');
 });
 
-function createRequest(item: WorkoutSchedule): QueueRequestEnvelope {
+function createRequest(item: DailyWorkoutRecipient): QueueRequestEnvelope {
     return new QueueRequestEnvelope({
         request: {
             message: {
-                promptRef: item.dictPrompt.key,
                 text: DAILY_GREETING_ROUTE,
                 chat: {
-                    id: item.client.chatId,
+                    id: item.chatId,
                 },
             },
         },
+        context: {workoutSessionIds: item.workoutSessionIds},
     });
-}
-
-function getDailyMessageJobName(payload: QueueRequestEnvelope): string {
-    const promptRef = payload.request.message?.promptRef?.trim();
-
-    if (!promptRef) {
-        return '';
-    }
-
-    return `${DAILY_MESSAGE_JOB_NAME}-${promptRef}`;
 }

@@ -28,7 +28,7 @@ test('telegram queue sender serializes payload and sends FIFO metadata to the ma
             MessageDeduplicationId: 'measurements-reminder-101-2026-05-06',
         },
     ]);
-    assert.deepEqual(mocks.logs, [[`Sending to queue:queue-url payload:${JSON.stringify(payload)}`]]);
+    assert.deepEqual(mocks.logs, [['[telegram.queue] Message queued']]);
 });
 
 async function loadModule(mocks) {

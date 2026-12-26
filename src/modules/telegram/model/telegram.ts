@@ -16,10 +16,20 @@ export const telegramUserProfileSchema = z.looseObject({
     language_code: z.string().optional(),
 });
 
+export const telegramPhotoSchema = z.object({
+    file_id: z.string().min(1),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    file_size: z.number().int().positive().optional(),
+});
+export type TelegramPhoto = z.infer<typeof telegramPhotoSchema>;
+
 export const telegramMessageSchema = z.looseObject({
     message_id: z.number().int().optional(),
     text: z.string().optional(),
-    promptRef: z.string().optional(),
+    photo: z.array(telegramPhotoSchema).min(1).optional(),
+    caption: z.string().max(4096).optional(),
+    date: z.number().int().positive().optional(),
     chat: telegramChatSchema,
     from: telegramUserProfileSchema.optional(),
 });
@@ -61,14 +71,19 @@ export class TelegramUserProfile {
 export class TelegramMessage {
     message_id?: number;
     text?: string;
+    photo?: TelegramPhoto[];
+    caption?: string;
+    date?: number;
 
-    //FIXME should be reviewd and removed
-    promptRef?: string;
     chat = new TelegramChat();
     from?: TelegramUserProfile;
 
     constructor(init?: Partial<TelegramMessage>) {
-        Object.assign(this, init);
+        this.message_id = init?.message_id;
+        this.text = init?.text;
+        this.photo = init?.photo;
+        this.caption = init?.caption;
+        this.date = init?.date;
         this.chat = new TelegramChat(init?.chat);
         this.from = init?.from ? new TelegramUserProfile(init.from) : undefined;
     }

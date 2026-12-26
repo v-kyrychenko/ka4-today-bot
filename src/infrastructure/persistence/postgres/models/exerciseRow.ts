@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {
     localizedExerciseInstructionsSchema,
     localizedExerciseNameSchema,
-} from '#app/modules/coach/exercise/domain/exercise.js';
+} from '#app/shared/domain/exerciseContent.js';
 
 const databaseNumberSchema = z.union([z.string().trim().min(1), z.number()]).transform(Number).pipe(z.number().finite());
 const databaseIdSchema = databaseNumberSchema.pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER));

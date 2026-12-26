@@ -118,6 +118,45 @@ test('measurement callback reaches the conversation handler', async () => {
     ]);
 });
 
+test('routes processor passes queued workout IDs to the daily route', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({
+        calls,
+        route: {
+            canHandle: (text) => text === '/daily_greeting',
+            shouldSendProcessingNotice: () => false,
+            async execute(context) {
+                calls.push(['dailyGreeting', context.chatId, context.routeInput]);
+                assert.equal(Object.hasOwn(context.message, 'workoutSessionIds'), false);
+                assert.equal(Object.hasOwn(context.message, 'promptRef'), false);
+            },
+        },
+    });
+
+    const request = messageRequest('/daily_greeting');
+    request.message.promptRef = 'inbound';
+    const routeInput = {workoutSessionIds: [7, 8]};
+    await processor.routesProcessor.execute(request, routeInput);
+
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['dailyGreeting', chatId, routeInput]]);
+});
+
+test('a workout button opens only its bound private chat session and leaves conversations alone', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({calls});
+    const request = callbackRequest('daily_workout:42');
+    request.callback_query.message.chat.type = 'private';
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [
+        ['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id'], ['dailyWorkout', chatId, 42],
+    ]);
+
+    calls.length = 0;
+    request.callback_query.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
+});
+
 test('terminal measurement callback removes old inline buttons', async () => {
     const calls = [];
     const processor = await loadRoutesProcessor({
@@ -236,7 +275,12 @@ test('unknown route sends localized fallback without processing notice', async (
 
 async function loadRoutesProcessor(options) {
     return loadModule('src/modules/telegram/routes/routesProcessor.ts', {
+        dailyWorkout: (id, sessionId) => options.calls.push(['dailyWorkout', id, sessionId]),
         conversationEngine: {
+            async handlePhoto(input) {
+                options.calls.push(['handlePhoto', input.user.chatId, input.messageId, input.photo[0].file_id, input.caption]);
+                return options.photoResponse ?? null;
+            },
             async handleText(input) {
                 options.calls.push(['handleText', input.user.chatId, input.text]);
 
@@ -314,6 +358,11 @@ const routeMocks = {
         mockModule(buildContext, /tgUserRepository\.js$/, [
             'export const tgUserRepository = globalThis.__telegramRouteMocks.userRepository;',
         ]);
+        mockModule(buildContext, /DailyWorkoutRoute\.js$/, [
+            'export class DailyWorkoutRoute { async execute(context, id) {',
+            'globalThis.__telegramRouteMocks.dailyWorkout(context.chatId, id);',
+            '}}',
+        ]);
         mockModule(buildContext, /\/registry\.js$/, [
             'export const MEASUREMENTS_ROUTE = "/measurements";',
             'export const CANCEL_COMMANDS = new Set(["/cancel", "/stop"]);',
@@ -374,3 +423,21 @@ function callbackRequest(data) {
         },
     };
 }
+
+test('private photo dispatch preserves image metadata and rejects an unrelated sender', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({calls, routeRegistry: []});
+    const request = messageRequest(undefined);
+    request.message.chat.type = 'private';
+    request.message.date = 1774737000;
+    request.message.photo = [{file_id: 'file', width: 20, height: 30}];
+    request.message.caption = '150 g chicken';
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [
+        ['getOrCreateUser', chatId], ['handlePhoto', chatId, 1001, 'file', '150 g chicken'],
+    ]);
+    calls.length = 0;
+    request.message.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId]]);
+});

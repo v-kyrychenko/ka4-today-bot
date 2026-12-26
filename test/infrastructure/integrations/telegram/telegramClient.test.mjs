@@ -29,8 +29,11 @@ test('telegram client routes all methods through httpRequest with masked logUrl'
         chat_id: 7,
     });
     await module.deleteMyCommands({type: 'chat', chat_id: 7});
-    await module.sendMessage(7, 'hello');
-    await module.sendPhoto(7, 'https://example.com/photo.jpg', 'caption');
+    const previewUrl = 'https://www.youtube.com/watch?v=example';
+    const entities = [{type: 'expandable_blockquote', offset: 0, length: 7}];
+    await module.sendMessage(7, `caption\n${previewUrl}`, undefined, {previewUrl, entities});
+    const keyboard = {inline_keyboard: [[{text: 'Watch', url: previewUrl}]]};
+    await module.sendPhoto(7, 'https://example.com/photo.jpg', 'caption', true, keyboard, entities);
     await module.sendPhoto(7, {data: Buffer.from('image-bytes'), filename: 'photo.png'}, 'caption');
     await module.sendMediaGroup(7, ['https://example.com/1.jpg', 'https://example.com/2.jpg'], 'group');
 
@@ -71,6 +74,15 @@ test('telegram client routes all methods through httpRequest with masked logUrl'
         scope: {type: 'chat', chat_id: 7},
     });
     assert.deepEqual(calls[4].body, {scope: {type: 'chat', chat_id: 7}});
+    assert.deepEqual(calls[5].body.link_preview_options, {
+        url: previewUrl,
+        prefer_large_media: true,
+        show_above_text: true,
+    });
+    assert.deepEqual(calls[5].body.entities, entities);
+    assert.deepEqual(calls[6].body.caption_entities, entities);
+    assert.deepEqual(calls[6].body.reply_markup, keyboard);
+    assert.equal(calls[6].hidePayload, true);
     assert.equal(calls[7].body instanceof FormData, true);
     assert.equal(calls[7].headers, undefined);
     assert.deepEqual(calls[8].body, {

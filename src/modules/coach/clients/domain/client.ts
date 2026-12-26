@@ -1,10 +1,7 @@
 import {z} from 'zod';
+import {ClientStatus} from '#app/shared/domain/clientStatus.js';
 
-export enum ClientStatus {
-    Active = 'ACTIVE',
-    Online = 'ONLINE',
-    Inactive = 'INACTIVE',
-}
+export {ClientStatus};
 
 export enum ClientGender {
     Male = 'male',

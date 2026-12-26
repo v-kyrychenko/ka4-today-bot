@@ -8,11 +8,9 @@ import {MEASUREMENTS_ROUTE} from './constants.js';
 import type {ProcessorContext} from '#app/modules/telegram/model/context.js';
 
 export class MeasurementsRoute extends BaseRoute {
-    activeConversationPolicy = ActiveConversationPolicy.Preempt;
+    readonly routeId = MEASUREMENTS_ROUTE;
 
-    canHandle(text: string | null): boolean {
-        return text === MEASUREMENTS_ROUTE;
-    }
+    activeConversationPolicy = ActiveConversationPolicy.Preempt;
 
     shouldSendProcessingNotice(): boolean {
         return false;
