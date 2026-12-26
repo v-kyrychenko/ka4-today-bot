@@ -32,7 +32,11 @@ test('daily workout reads the selected session again and chooses the matching pr
     t.after(() => {delete globalThis.__workoutUseCase;});
     const {DailyWorkoutRoute} = await loadSourceModule('src/modules/telegram/routes/DailyWorkoutRoute.ts', [plugin]);
     const route = new DailyWorkoutRoute();
-    const context = {chatId: 303, user: {lang: 'uk'}, message: {chat: {type: 'private'}}};
+    const context = {
+        chatId: 303,
+        user: {lang: 'uk'},
+        message: {chat: {id: 303, type: 'private'}, from: {id: 303}},
+    };
 
     assert.equal(route.canHandle('/daily_workout'), true);
     assert.equal(route.shouldSendProcessingNotice(), false);
@@ -53,6 +57,16 @@ test('daily workout reads the selected session again and chooses the matching pr
         ['text', 303, 'prompt reply'],
     ]);
 
-    await route.execute({...context, message: {chat: {type: 'group'}}}, 9);
+    await route.execute({...context, message: {...context.message, chat: {id: 303, type: 'group'}}}, 9);
+    await route.execute({...context, message: {...context.message, from: {id: 304}}});
+    await route.execute({...context, message: {...context.message, from: undefined}});
+    await route.execute({...context, chatId: 304}, 9);
     assert.deepEqual(calls, []);
+
+    // A callback's message is authored by the bot; its sender is the user who pressed the button.
+    await route.execute({...context, message: {...context.message, from: {id: 999, is_bot: true}}}, 9, 303);
+    assert.deepEqual(calls.splice(0), [
+        ['read', 303, 'uk', 9], ['prompt', {lang: 'uk', promptRef: 'no_training_for_today'}],
+        ['text', 303, 'prompt reply'],
+    ]);
 });

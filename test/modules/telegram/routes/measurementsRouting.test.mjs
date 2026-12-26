@@ -35,6 +35,36 @@ test('/measurements route starts the body measurements conversation', async () =
     ]);
 });
 
+test('/log_food starts only for the owner of a private chat', async () => {
+    const calls = [];
+    const {FoodLoggingRoute} = await loadModule('src/modules/telegram/routes/FoodLoggingRoute.ts', {
+        conversationEngine: {
+            async start(input) {
+                calls.push(['start', input.user.chatId, input.type]);
+                return {text: 'initial'};
+            },
+            async preemptActiveConversation(id) {
+                calls.push(['preemptActiveConversation', id]);
+            },
+        },
+        messagingService: createMessagingService(calls),
+    });
+    const route = new FoodLoggingRoute();
+    const message = messageRequest('/log_food').message;
+    message.chat.type = 'private';
+    await route.execute({chatId, user, message});
+    assert.deepEqual(calls.splice(0), [
+        ['preemptActiveConversation', chatId], ['start', chatId, 'FOOD_LOGGING'], ['send', chatId, 'initial', undefined],
+    ]);
+
+    message.from.id = chatId + 1;
+    await route.execute({chatId, user, message});
+    message.from.id = chatId;
+    message.chat.type = 'group';
+    await route.execute({chatId, user, message});
+    assert.deepEqual(calls, []);
+});
+
 test('active conversation receives next text before normal routes', async () => {
     const calls = [];
     const processor = await loadRoutesProcessor({
@@ -146,13 +176,20 @@ test('a workout button opens only its bound private chat session and leaves conv
     const processor = await loadRoutesProcessor({calls});
     const request = callbackRequest('daily_workout:42');
     request.callback_query.message.chat.type = 'private';
+    request.callback_query.message.from = {id: 999, is_bot: true};
     await processor.routesProcessor.execute(request);
     assert.deepEqual(calls, [
-        ['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id'], ['dailyWorkout', chatId, 42],
+        ['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id'], ['dailyWorkout', chatId, 42, chatId],
     ]);
 
     calls.length = 0;
     request.callback_query.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
+
+    calls.length = 0;
+    request.callback_query.from.id = chatId;
+    request.callback_query.message.chat.type = 'group';
     await processor.routesProcessor.execute(request);
     assert.deepEqual(calls, [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
 });
@@ -173,6 +210,27 @@ test('terminal measurement callback removes old inline buttons', async () => {
         ['send', chatId, 'saved', undefined],
         ['removeReplyMarkup', chatId, 1001],
     ]);
+});
+
+test('food confirmation requires the owner of the private chat', async () => {
+    const calls = [];
+    const processor = await loadRoutesProcessor({calls, callbackResponse: {text: 'saved'}});
+    const request = callbackRequest('FOOD:CONFIRM:42');
+    request.callback_query.message.chat.type = 'private';
+    request.callback_query.message.from = {id: 999, is_bot: true};
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls.splice(0), [
+        ['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id'],
+        ['handleCallback', chatId, 'FOOD:CONFIRM:42', 1001], ['send', chatId, 'saved', undefined],
+    ]);
+
+    request.callback_query.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls.splice(0), [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
+    request.callback_query.from.id = chatId;
+    request.callback_query.message.chat.type = 'group';
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls, [['getOrCreateUser', chatId], ['answerCallbackQuery', 'callback-id']]);
 });
 
 test('non-interrupting command executes without reaching or pre-empting the active conversation', async () => {
@@ -275,7 +333,7 @@ test('unknown route sends localized fallback without processing notice', async (
 
 async function loadRoutesProcessor(options) {
     return loadModule('src/modules/telegram/routes/routesProcessor.ts', {
-        dailyWorkout: (id, sessionId) => options.calls.push(['dailyWorkout', id, sessionId]),
+        dailyWorkout: (id, sessionId, senderId) => options.calls.push(['dailyWorkout', id, sessionId, senderId]),
         conversationEngine: {
             async handlePhoto(input) {
                 options.calls.push(['handlePhoto', input.user.chatId, input.messageId, input.photo[0].file_id, input.caption]);
@@ -359,8 +417,8 @@ const routeMocks = {
             'export const tgUserRepository = globalThis.__telegramRouteMocks.userRepository;',
         ]);
         mockModule(buildContext, /DailyWorkoutRoute\.js$/, [
-            'export class DailyWorkoutRoute { async execute(context, id) {',
-            'globalThis.__telegramRouteMocks.dailyWorkout(context.chatId, id);',
+            'export class DailyWorkoutRoute { async execute(context, id, senderId) {',
+            'globalThis.__telegramRouteMocks.dailyWorkout(context.chatId, id, senderId);',
             '}}',
         ]);
         mockModule(buildContext, /\/registry\.js$/, [
@@ -438,6 +496,10 @@ test('private photo dispatch preserves image metadata and rejects an unrelated s
     ]);
     calls.length = 0;
     request.message.from.id = chatId + 1;
+    await processor.routesProcessor.execute(request);
+    assert.deepEqual(calls.splice(0), [['getOrCreateUser', chatId]]);
+    request.message.from.id = chatId;
+    request.message.chat.type = 'group';
     await processor.routesProcessor.execute(request);
     assert.deepEqual(calls, [['getOrCreateUser', chatId]]);
 });

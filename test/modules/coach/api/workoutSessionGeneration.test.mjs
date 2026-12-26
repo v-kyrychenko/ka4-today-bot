@@ -19,6 +19,7 @@ const plugin = {
         }));
         context.onResolve({filter: /saveWorkoutPlan\.js$/}, () => ({path: 'plan', namespace: 'manual-generation'}));
         context.onResolve({filter: /listWorkoutSessions\.js$/}, () => ({path: 'list', namespace: 'manual-generation'}));
+        context.onResolve({filter: /getWorkout\.js$/}, () => ({path: 'detail', namespace: 'manual-generation'}));
         context.onLoad({filter: /.*/, namespace: 'manual-generation'}, ({path}) => {
             if (path === 'init') {
                 return {contents: 'export const initializeApp = async () => {};', loader: 'js'};
@@ -45,6 +46,13 @@ const plugin = {
                 return {
                     contents:
                         'export async function listWorkoutSessions() { throw new Error("Unexpected session list"); }',
+                    loader: 'js',
+                };
+            }
+
+            if (path === 'detail') {
+                return {
+                    contents: 'export async function getWorkoutById() { throw new Error("Unexpected workout read"); }',
                     loader: 'js',
                 };
             }

@@ -42,3 +42,14 @@ test('AI exercise replies trim text and validate images', () => {
     });
     assert.equal(exerciseReplySchema.safeParse({name: 'Bench', instructions: 'Lift', images: [42]}).success, false);
 });
+
+test('private chat sender must match the positive chat ID', () => {
+    const chat = {id: 42, type: 'private'};
+    assert.equal(telegram.isPrivateChatFromSender(chat, 42), true);
+    assert.equal(telegram.isPrivateChatFromSender(chat, 43), false);
+    assert.equal(telegram.isPrivateChatFromSender(chat), false);
+    for (const type of ['group', 'supergroup', 'channel', undefined]) {
+        assert.equal(telegram.isPrivateChatFromSender({...chat, type}, 42), false);
+    }
+    assert.equal(telegram.isPrivateChatFromSender({id: 0, type: 'private'}, 0), false);
+});

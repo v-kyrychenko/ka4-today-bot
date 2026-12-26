@@ -10,7 +10,7 @@ import {telegramMessagingService} from '#app/modules/telegram/features/messaging
 import {tgUserRepository} from '#app/modules/telegram/repository/tgUserRepository.js';
 import {ProcessorContext} from '#app/modules/telegram/model/context.js';
 import type {TelegramMessage} from '#app/modules/telegram/model/telegram.js';
-import {TelegramWebhookUpdate} from '#app/modules/telegram/model/telegram.js';
+import {isPrivateChatFromSender, TelegramWebhookUpdate} from '#app/modules/telegram/model/telegram.js';
 import {ActiveConversationPolicy, type BaseRoute} from './BaseRoute.js';
 import {DAILY_WORKOUT_CALLBACK_PREFIX, FOOD_CONFIRM_CALLBACK_PREFIX} from './constants.js';
 import {DailyWorkoutRoute} from './DailyWorkoutRoute.js';
@@ -130,7 +130,7 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
     }
 
     if (request.callbackData.startsWith(FOOD_CONFIRM_CALLBACK_PREFIX)
-        && (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private')) {
+        && !isPrivateChatFromSender(request.message.chat, request.callbackSenderId)) {
         return true;
     }
 
@@ -149,7 +149,7 @@ async function handleCallback(request: ParsedTelegramRequest, context: Processor
 }
 
 async function handleDailyWorkoutCallback(request: ParsedTelegramRequest, context: ProcessorContext): Promise<void> {
-    if (request.callbackSenderId !== request.chatId || request.message.chat.type !== 'private') {
+    if (!isPrivateChatFromSender(request.message.chat, request.callbackSenderId)) {
         return;
     }
 
@@ -157,7 +157,7 @@ async function handleDailyWorkoutCallback(request: ParsedTelegramRequest, contex
     const sessionId = value && /^\d+$/.test(value) ? Number(value) : 0;
 
     if (Number.isSafeInteger(sessionId) && sessionId > 0) {
-        await new DailyWorkoutRoute().execute(context, sessionId);
+        await new DailyWorkoutRoute().execute(context, sessionId, request.callbackSenderId);
     }
 }
 
@@ -197,7 +197,7 @@ async function continueConversation(request: ParsedTelegramRequest, context: Pro
 
 async function continuePhotoConversation(request: ParsedTelegramRequest, context: ProcessorContext): Promise<boolean> {
     const {message} = request;
-    if (message.chat.type !== 'private' || message.from?.id !== request.chatId || !message.message_id
+    if (!isPrivateChatFromSender(message.chat, message.from?.id) || !message.message_id
         || !message.date || !message.photo?.length) {
         return true;
     }
