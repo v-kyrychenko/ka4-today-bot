@@ -16,4 +16,5 @@ export const performedExercise = pgTable('performed_exercise', {
     coach_notes: text('coach_notes'),
 }, (table) => [
     index('idx_performed_exercise_workout_session_id').on(table.workout_session_id),
+    index('idx_performed_exercise_coach_exercise_id').on(table.coach_exercise_id),
 ]);

@@ -25,8 +25,9 @@ function joinedRow(session, clientCoachId, exercise = Array(8).fill(null)) {
     const [id, scheduleId, coachId, clientId, status, coachNotes] = session;
     return [
         id, scheduleId, coachId, clientId, '2026-11-28 08:30:00', status, coachNotes, ['chest'],
-        clientId, clientCoachId, 'Test', 'Client', 'ACTIVE', 'uk', '2000-01-01',
+        clientId, clientCoachId, 'Test', 'Client', 'ACTIVE', null, '2000-01-01',
         '2026-12-04 08:15:30', null, 'strength', null, 'male', null, 'beginner',
+        'a1457c5b-f7d7-4fe6-8826-9795ecc2851a',
         ...exercise,
     ];
 }

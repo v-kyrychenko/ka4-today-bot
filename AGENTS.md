@@ -158,3 +158,5 @@ Agents must never create Git commits. Leave all changes uncommitted for the user
 
 ## Security & Configuration Tips
 Never run deploy. Do not commit `.env` files, AWS credentials, or Telegram/OpenAI secrets. Use `.env` for local development and SAM parameter overrides for deployment. When changing event shapes or resource names, update both code and `template.yaml` together.
+
+Do not call AWS services without explicit user authorization for the specific action. This applies to read-only requests and to calls through the AWS CLI, SDKs, connectors, or other tools. Authorization to work on a database through Tabularis does not grant authorization to call AWS services.
