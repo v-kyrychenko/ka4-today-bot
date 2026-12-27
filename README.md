@@ -172,6 +172,26 @@ update that alias mapping as well so `sam local start-api` receives env vars for
 See [Coach API documentation](docs/api/coach.md#testing-authenticated-clients-locally) for local
 authentication setup and request examples.
 
+### List workouts
+
+`GET /v1/workouts` lists the authenticated coach's workouts. Use `order=asc` (the default) for
+earliest first or `order=desc` for latest first. Workouts with the same `scheduledAt` are sorted by ID
+in the same direction. Sorting runs before zero-based `page` and `size` pagination. The response is a
+JSON array, and `X-Total-Count` reports the number of matching workouts before pagination.
+Values other than `asc` and `desc` return `400`.
+
+```http
+GET /v1/workouts?clientId=12233728&from=2026-11-28&to=2026-12-27&order=desc&page=0&size=20
+```
+
+### Get a workout
+
+`GET /v1/workouts/221?lang=uk` returns `planed` and `performed` arrays with the same item fields.
+Each item has `id` (the coach exercise ID), `position`, `sets`, `reps`, `weight`, `coachNotes`, `name`,
+`instructions`, `images`, and `videoUrl`. Planned exercises keep their saved positions. Performed
+exercises are numbered from 1 in result row ID order, including repeated and unplanned exercises.
+Both arrays use `lang=uk` by default, with English fallback. Use `lang=en` for English.
+
 ---
 
 ## 🔎 Troubleshooting

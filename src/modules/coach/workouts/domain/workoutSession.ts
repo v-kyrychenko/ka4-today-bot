@@ -3,7 +3,6 @@ import type {ClientSummary} from '#app/modules/coach/clients/domain/client.js';
 import type {PaginationQuery} from '#app/shared/pagination/pageRequest.js';
 import {WorkoutSessionStatus, workoutSessionStatusSchema} from '#app/shared/domain/workoutSessionStatus.js';
 import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
-import type {PerformedExercise} from '#app/shared/domain/performedExercise.js';
 import type {ExerciseContent} from '#app/shared/domain/exerciseContent.js';
 
 export {WorkoutSessionStatus, workoutSessionStatusSchema};
@@ -20,6 +19,7 @@ export const workoutSessionListQuerySchema = z.object({
         .transform(Number)
         .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
         .optional(),
+    order: z.enum(['asc', 'desc']).default('asc'),
 }).refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'from must be on or before to',
 });
@@ -39,6 +39,7 @@ export interface WorkoutSessionListFilter extends PaginationQuery {
     readonly coachId: number;
     readonly clientId?: number;
     readonly statuses?: readonly WorkoutSessionStatus[];
+    readonly order: WorkoutSessionListQuery['order'];
     readonly start: string;
     readonly end: string;
 }
@@ -58,9 +59,11 @@ export interface WorkoutSessionListItem extends WorkoutSession {
     readonly client: ClientSummary;
 }
 
+export type WorkoutExerciseDetails = PlannedExercise & ExerciseContent;
+
 export interface WorkoutSessionDetails extends WorkoutSessionListItem {
-    readonly planed: readonly (PlannedExercise & ExerciseContent)[];
-    readonly performed: readonly PerformedExercise[];
+    readonly planed: readonly WorkoutExerciseDetails[];
+    readonly performed: readonly WorkoutExerciseDetails[];
 }
 
 export interface WorkoutSessionListResult {

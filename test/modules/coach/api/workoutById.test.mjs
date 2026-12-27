@@ -11,6 +11,10 @@ const pressCatalog = [
     'https://example.com/press',
 ];
 const rowCatalog = [{en: 'Row'}, {en: ['Pull back']}, null, null];
+const pressContent = {
+    name: 'Жим', instructions: ['Опускай повільно'], images: ['press.jpg'], videoUrl: 'https://example.com/press',
+};
+const rowContent = {name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null};
 const rows = [
     joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42',
         ['101', '9', '71', 1, 3, 8, '45.50', null], pressCatalog),
@@ -25,10 +29,10 @@ const rows = [
 ];
 
 const performedRows = [
-    ['201', '9', '71', 3, 7, '42.50', 'Reduced weight'],
-    ['202', '9', '71', 1, 4, '40.00', null],
-    ['203', '9', '73', 2, 10, null, 'Unplanned exercise'],
-    ['204', '11', '72', 2, 6, '20.00', null],
+    ['201', '9', '71', 3, 7, '42.50', 'Reduced weight', ...pressCatalog],
+    ['202', '9', '71', 1, 4, '40.00', null, ...pressCatalog],
+    ['203', '9', '73', 1, 0, null, 'Unplanned exercise', {en: 'Pull-up'}, {en: ['Pull up']}, null, null],
+    ['204', '11', '72', 2, 6, '20.00', null, ...rowCatalog],
     ['205', '20', '74', 3, 10, '30.00', 'Foreign result'],
 ];
 
@@ -95,7 +99,7 @@ test('workout detail reads the owned session, plan and results through the API h
     try {
         const {handler} = await loadSourceModule('src/modules/coach/workouts/api/index.ts', [plugin]);
 
-        await t.test('returns ordered plans and results without cross-product duplicates', async () => {
+        await t.test('returns ordered plans and results with the same localized shape', async () => {
             queries.length = 0;
             const response = await handler(event('9'));
             assert.equal(response.statusCode, 200);
@@ -107,17 +111,23 @@ test('workout detail reads the owned session, plan and results through the API h
                 planed: [
                     {
                         id: 71, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null,
-                        name: 'Жим', instructions: ['Опускай повільно'], images: ['press.jpg'], videoUrl: 'https://example.com/press',
+                        ...pressContent,
                     },
                     {
                         id: 72, position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly',
-                        name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null,
+                        ...rowContent,
                     },
                 ],
                 performed: [
-                    {id: 71, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight'},
-                    {id: 71, sets: 1, reps: 4, weight: 40, coachNotes: null},
-                    {id: 73, sets: 2, reps: 10, weight: null, coachNotes: 'Unplanned exercise'},
+                    {
+                        id: 71, position: 1, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight',
+                        ...pressContent,
+                    },
+                    {id: 71, position: 2, sets: 1, reps: 4, weight: 40, coachNotes: null, ...pressContent},
+                    {
+                        id: 73, position: 3, sets: 1, reps: 0, weight: null, coachNotes: 'Unplanned exercise',
+                        name: 'Pull-up', instructions: ['Pull up'], images: [], videoUrl: null,
+                    },
                 ],
             });
             assert.equal(workoutQueries().length, 2);
@@ -133,6 +143,8 @@ test('workout detail reads the owned session, plan and results through the API h
             assert.match(lookup.sql, /order by "planned_exercise"\."position" asc/);
             assert.deepEqual(results.params, [9, 42, 42]);
             assert.match(results.sql, /inner join "performed_exercise" on "performed_exercise"\."workout_session_id"/);
+            assert.match(results.sql, /"coach_exercise"\."id" = "performed_exercise"\."coach_exercise_id"/);
+            assert.match(results.sql, /"coach_exercise"\."coach_id" = "workout_session"\."coach_id"/);
             assert.match(results.sql, /"workout_session"\."id" = \$1/);
             assert.match(results.sql, /"workout_session"\."coach_id" = \$2/);
             assert.match(results.sql, /"client"\."coach_id" = \$3/);
@@ -150,10 +162,10 @@ test('workout detail reads the owned session, plan and results through the API h
                 assert.equal(workout.workoutScheduleId, scheduleId);
                 assert.deepEqual(workout.planed, id === '10' ? [] : [{
                     id: 72, position: 1, sets: 2, reps: 6, weight: null, coachNotes: null,
-                    name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null,
+                    ...rowContent,
                 }]);
                 assert.deepEqual(workout.performed, id === '10' ? [] : [
-                    {id: 72, sets: 2, reps: 6, weight: 20, coachNotes: null},
+                    {id: 72, position: 1, sets: 2, reps: 6, weight: 20, coachNotes: null, ...rowContent},
                 ]);
             }
         });
@@ -161,9 +173,11 @@ test('workout detail reads the owned session, plan and results through the API h
         await t.test('accepts English and rejects unsupported languages', async () => {
             const english = await handler({...event('9'), queryStringParameters: {lang: 'en'}});
             assert.equal(english.statusCode, 200);
-            const [press] = JSON.parse(english.body).planed;
-            assert.equal(press.name, 'Press');
-            assert.deepEqual(press.instructions, ['Lower slowly']);
+            const workout = JSON.parse(english.body);
+            for (const [press] of [workout.planed, workout.performed]) {
+                assert.equal(press.name, 'Press');
+                assert.deepEqual(press.instructions, ['Lower slowly']);
+            }
 
             queries.length = 0;
             assert.equal((await handler({...event('9'), queryStringParameters: {lang: 'ru'}})).statusCode, 400);

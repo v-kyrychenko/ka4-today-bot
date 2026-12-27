@@ -1,6 +1,7 @@
-import {and, asc, count, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
+import {and, asc, count, desc, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
+import {exerciseContentMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseContentMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {performedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/performedExerciseMapper.js';
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
@@ -16,6 +17,7 @@ import {NotFoundError} from '#app/shared/errors/index.js';
 import {
     WorkoutSessionStatus,
     type GeneratedWorkoutSession,
+    type WorkoutExerciseDetails,
     type WorkoutSessionDetails,
     type WorkoutSessionListFilter,
     type WorkoutSessionListResult,
@@ -25,7 +27,15 @@ type SessionDatabase = Pick<NodePgDatabase, 'select' | 'insert' | 'delete'>;
 
 export const workoutSessionRepository = {findAll, findById, findGenerationCandidates, insert, removeFutureNew};
 
+const exerciseCatalogColumns = {
+    name: coachExercise.name,
+    instructions: coachExercise.instructions,
+    images: coachExercise.images,
+    video_url: coachExercise.video_url,
+};
+
 async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionListResult> {
+    const direction = input.order === 'desc' ? desc : asc;
     const filter = and(
         eq(workoutSession.coach_id, input.coachId),
         eq(client.coach_id, input.coachId),
@@ -49,7 +59,10 @@ async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionL
         .from(workoutSession)
         .innerJoin(client, eq(client.id, workoutSession.client_id))
         .where(filter)
-        .orderBy(asc(workoutSession.scheduled_at), asc(workoutSession.id))
+        .orderBy(
+            direction(workoutSession.scheduled_at),
+            direction(workoutSession.id),
+        )
         .limit(input.size)
         .offset(input.page * input.size);
 
@@ -76,7 +89,7 @@ async function findById(coachId: number, workoutId: number, lang?: string): Prom
         planed: rows.flatMap(({exercise, catalog}) => exercise && catalog
             ? [plannedExerciseMapper.toDetailedModel(exercise, catalog, lang)]
             : []),
-        performed: await findPerformedExercises(coachId, workoutId),
+        performed: await findPerformedExercises(coachId, workoutId, lang),
     };
 }
 
@@ -86,12 +99,7 @@ async function findWorkoutWithPlan(coachId: number, workoutId: number) {
             session: workoutSession,
             client,
             exercise: plannedExercise,
-            catalog: {
-                name: coachExercise.name,
-                instructions: coachExercise.instructions,
-                images: coachExercise.images,
-                video_url: coachExercise.video_url,
-            },
+            catalog: exerciseCatalogColumns,
         })
         .from(workoutSession)
         .innerJoin(client, eq(client.id, workoutSession.client_id))
@@ -104,16 +112,31 @@ async function findWorkoutWithPlan(coachId: number, workoutId: number) {
         .orderBy(asc(plannedExercise.position));
 }
 
-async function findPerformedExercises(coachId: number, workoutId: number) {
+async function findPerformedExercises(
+    coachId: number,
+    workoutId: number,
+    lang?: string,
+): Promise<WorkoutExerciseDetails[]> {
     const rows = await getPostgresDb()
-        .select({exercise: performedExercise})
+        .select({
+            exercise: performedExercise,
+            catalog: exerciseCatalogColumns,
+        })
         .from(workoutSession)
         .innerJoin(client, eq(client.id, workoutSession.client_id))
         .innerJoin(performedExercise, eq(performedExercise.workout_session_id, workoutSession.id))
+        .innerJoin(coachExercise, and(
+            eq(coachExercise.id, performedExercise.coach_exercise_id),
+            eq(coachExercise.coach_id, workoutSession.coach_id),
+        ))
         .where(ownedWorkoutFilter(coachId, workoutId))
         .orderBy(asc(performedExercise.id));
 
-    return rows.map(({exercise}) => performedExerciseMapper.toAppModel(exercise));
+    return rows.map(({exercise, catalog}, index) => ({
+        ...performedExerciseMapper.toAppModel(exercise),
+        position: index + 1,
+        ...exerciseContentMapper.toContent(catalog, lang),
+    }));
 }
 
 function ownedWorkoutFilter(coachId: number, workoutId: number) {

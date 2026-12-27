@@ -12,6 +12,7 @@ export async function listWorkoutSessions(request: WorkoutSessionListRequest) {
         coachId: request.coachId,
         clientId: request.query.clientId,
         statuses: request.query.status,
+        order: request.query.order,
         start: from,
         end: nextDate,
         page: request.page,
