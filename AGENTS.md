@@ -19,6 +19,10 @@ Generic REST controller helpers live in `src/shared/http/controllers/`. PostgreS
 
 Deployment is defined in `template.yaml` and `stack/`. Local helper scripts live in `scripts/`. Static assets such as diagrams belong in `assets/`.
 
+## Exercise Video References
+
+Use [UNBROKEN FITNESS SOLUTIONS](https://www.youtube.com/@UNBROKENFITNESSSOLUTIONS) as the default YouTube catalog for exercise videos. Search this channel first and match the movement, equipment, and exercise variation. If no suitable video is available, identify alternatives from other channels separately.
+
 ## Build, Test, and Development Commands
 Install dependencies with `npm install`.
 

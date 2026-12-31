@@ -1,4 +1,4 @@
-import {bigserial, customType, index, jsonb, pgTable, text, varchar} from 'drizzle-orm/pg-core';
+import {bigserial, boolean, customType, index, jsonb, pgTable, text, varchar} from 'drizzle-orm/pg-core';
 import type {LocalizedExerciseName} from '#app/shared/domain/exerciseContent.js';
 
 const tsvector = customType<{data: string}>({dataType: () => 'tsvector'});
@@ -6,6 +6,9 @@ const tsvector = customType<{data: string}>({dataType: () => 'tsvector'});
 export const dictExercise = pgTable('dict_exercise', {
     id: bigserial('id', {mode: 'number'})
         .primaryKey(),
+    isDefault: boolean('is_default')
+        .notNull()
+        .default(false),
     name: jsonb('name')
         .$type<LocalizedExerciseName>()
         .notNull(),
