@@ -87,6 +87,7 @@ export const styles = {
         flexDirection: 'column',
         justifyContent: 'flex-start',
         minHeight: 0,
+        minWidth: 0,
         padding: '42px',
         borderRadius: '38px',
         background: theme.colors.cardBackground,
