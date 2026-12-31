@@ -12,12 +12,14 @@ import {
     handleWorkoutSessionsGet,
 } from '#app/modules/coach/workouts/handlers/workoutSessions.js';
 import {handleWorkoutPlanPut} from '#app/modules/coach/workouts/handlers/workoutPlan.js';
+import {handleWorkoutResultsPut} from '#app/modules/coach/workouts/handlers/workoutResults.js';
 
 const routeHandler = createRouteKeyController('workouts', {
     [`GET /${API_VERSION}/workouts`]: withAuthenticatedCoach(handleWorkoutSessionsGet),
     [`GET /${API_VERSION}/workouts/{workoutId}`]: withAuthenticatedCoach(handleWorkoutGetById),
 
     [`PUT /${API_VERSION}/workouts/{workoutId}/plan`]: withAuthenticatedCoach(handleWorkoutPlanPut),
+    [`PUT /${API_VERSION}/workouts/{workoutId}/results`]: withAuthenticatedCoach(handleWorkoutResultsPut),
 
     [`GET /${API_VERSION}/clients/{clientId}/schedule`]: withAuthenticatedCoach(handleWorkoutScheduleGet),
     [`PUT /${API_VERSION}/clients/{clientId}/schedule`]: withAuthenticatedCoach(handleWorkoutSchedulePut),

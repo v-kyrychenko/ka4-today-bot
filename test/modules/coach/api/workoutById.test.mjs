@@ -12,9 +12,9 @@ const pressCatalog = [
 ];
 const rowCatalog = [{en: 'Row'}, {en: ['Pull back']}, null, null];
 const pressContent = {
-    name: 'Жим', instructions: ['Опускай повільно'], images: ['press.jpg'], videoUrl: 'https://example.com/press',
+    id: 71, name: 'Жим', instructions: ['Опускай повільно'], images: ['press.jpg'], videoUrl: 'https://example.com/press',
 };
-const rowContent = {name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null};
+const rowContent = {id: 72, name: 'Row', instructions: ['Pull back'], images: [], videoUrl: null};
 const rows = [
     joinedRow(['9', '12', '42', '7', 'PLANNED', 'Keep pace'], '42',
         ['101', '9', '71', 1, 3, 8, '45.50', null], pressCatalog),
@@ -99,7 +99,7 @@ test('workout detail reads the owned session, plan and results through the API h
     try {
         const {handler} = await loadSourceModule('src/modules/coach/workouts/api/index.ts', [plugin]);
 
-        await t.test('returns ordered plans and results with the same localized shape', async () => {
+        await t.test('returns ordered plans and results with nested localized exercises', async () => {
             queries.length = 0;
             const response = await handler(event('9'));
             assert.equal(response.statusCode, 200);
@@ -110,23 +110,23 @@ test('workout detail reads the owned session, plan and results through the API h
                 client: {id: 7, coachId: 42, firstName: 'Test', lastName: 'Client', status: 'ACTIVE'},
                 planed: [
                     {
-                        id: 71, position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null,
-                        ...pressContent,
+                        position: 1, sets: 3, reps: 8, weight: 45.5, coachNotes: null,
+                        exercise: pressContent,
                     },
                     {
-                        id: 72, position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly',
-                        ...rowContent,
+                        position: 3, sets: 2, reps: 5, weight: null, coachNotes: 'Slowly',
+                        exercise: rowContent,
                     },
                 ],
                 performed: [
                     {
-                        id: 71, position: 1, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight',
-                        ...pressContent,
+                        position: 1, sets: 3, reps: 7, weight: 42.5, coachNotes: 'Reduced weight',
+                        exercise: pressContent,
                     },
-                    {id: 71, position: 2, sets: 1, reps: 4, weight: 40, coachNotes: null, ...pressContent},
+                    {position: 2, sets: 1, reps: 4, weight: 40, coachNotes: null, exercise: pressContent},
                     {
-                        id: 73, position: 3, sets: 1, reps: 0, weight: null, coachNotes: 'Unplanned exercise',
-                        name: 'Pull-up', instructions: ['Pull up'], images: [], videoUrl: null,
+                        position: 3, sets: 1, reps: 0, weight: null, coachNotes: 'Unplanned exercise',
+                        exercise: {id: 73, name: 'Pull-up', instructions: ['Pull up'], images: [], videoUrl: null},
                     },
                 ],
             });
@@ -161,11 +161,11 @@ test('workout detail reads the owned session, plan and results through the API h
                 assert.equal(workout.status, expectedStatus);
                 assert.equal(workout.workoutScheduleId, scheduleId);
                 assert.deepEqual(workout.planed, id === '10' ? [] : [{
-                    id: 72, position: 1, sets: 2, reps: 6, weight: null, coachNotes: null,
-                    ...rowContent,
+                    position: 1, sets: 2, reps: 6, weight: null, coachNotes: null,
+                    exercise: rowContent,
                 }]);
                 assert.deepEqual(workout.performed, id === '10' ? [] : [
-                    {id: 72, position: 1, sets: 2, reps: 6, weight: 20, coachNotes: null, ...rowContent},
+                    {position: 1, sets: 2, reps: 6, weight: 20, coachNotes: null, exercise: rowContent},
                 ]);
             }
         });
@@ -175,8 +175,8 @@ test('workout detail reads the owned session, plan and results through the API h
             assert.equal(english.statusCode, 200);
             const workout = JSON.parse(english.body);
             for (const [press] of [workout.planed, workout.performed]) {
-                assert.equal(press.name, 'Press');
-                assert.deepEqual(press.instructions, ['Lower slowly']);
+                assert.equal(press.exercise.name, 'Press');
+                assert.deepEqual(press.exercise.instructions, ['Lower slowly']);
             }
 
             queries.length = 0;

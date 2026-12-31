@@ -1,7 +1,7 @@
-import {and, asc, count, desc, eq, gt, gte, inArray, lt, max} from 'drizzle-orm';
+import {and, asc, count, desc, eq, gt, gte, inArray, lt, lte, max} from 'drizzle-orm';
 import type {NodePgDatabase} from 'drizzle-orm/node-postgres';
 import {clientMapper} from '#app/infrastructure/persistence/postgres/mappers/clientMapper.js';
-import {exerciseContentMapper} from '#app/infrastructure/persistence/postgres/mappers/exerciseContentMapper.js';
+import {exerciseContentMapper, type ExerciseContentRow} from '#app/infrastructure/persistence/postgres/mappers/exerciseContentMapper.js';
 import {plannedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/plannedExerciseMapper.js';
 import {performedExerciseMapper} from '#app/infrastructure/persistence/postgres/mappers/performedExerciseMapper.js';
 import {workoutSessionMapper} from '#app/infrastructure/persistence/postgres/mappers/workoutSessionMapper.js';
@@ -14,6 +14,7 @@ import {workoutSchedule} from '#app/infrastructure/persistence/postgres/schema/w
 import {workoutSession} from '#app/infrastructure/persistence/postgres/schema/workoutSession.js';
 import {getPostgresDb} from '#app/shared/persistence/postgres/postgresDb.js';
 import {NotFoundError} from '#app/shared/errors/index.js';
+import type {PlannedExercise} from '#app/shared/domain/plannedExercise.js';
 import {
     WorkoutSessionStatus,
     type GeneratedWorkoutSession,
@@ -36,11 +37,12 @@ const exerciseCatalogColumns = {
 
 async function findAll(input: WorkoutSessionListFilter): Promise<WorkoutSessionListResult> {
     const direction = input.order === 'desc' ? desc : asc;
+    const compareEnd = input.start === undefined ? lte : lt;
     const filter = and(
         eq(workoutSession.coach_id, input.coachId),
         eq(client.coach_id, input.coachId),
-        gte(workoutSession.scheduled_at, input.start),
-        lt(workoutSession.scheduled_at, input.end),
+        input.start === undefined ? undefined : gte(workoutSession.scheduled_at, input.start),
+        input.end === undefined ? undefined : compareEnd(workoutSession.scheduled_at, input.end),
         input.statuses === undefined ? undefined : inArray(workoutSession.status, [...input.statuses]),
         input.clientId === undefined ? undefined : eq(workoutSession.client_id, input.clientId),
     );
@@ -87,7 +89,7 @@ async function findById(coachId: number, workoutId: number, lang?: string): Prom
         ...workoutSessionMapper.toAppModel(workout.session),
         client: clientMapper.toSummary(workout.client),
         planed: rows.flatMap(({exercise, catalog}) => exercise && catalog
-            ? [plannedExerciseMapper.toDetailedModel(exercise, catalog, lang)]
+            ? [toWorkoutExerciseDetails(plannedExerciseMapper.toAppModel(exercise), catalog, lang)]
             : []),
         performed: await findPerformedExercises(coachId, workoutId, lang),
     };
@@ -132,11 +134,22 @@ async function findPerformedExercises(
         .where(ownedWorkoutFilter(coachId, workoutId))
         .orderBy(asc(performedExercise.id));
 
-    return rows.map(({exercise, catalog}, index) => ({
+    return rows.map(({exercise, catalog}, index) => toWorkoutExerciseDetails({
         ...performedExerciseMapper.toAppModel(exercise),
         position: index + 1,
-        ...exerciseContentMapper.toContent(catalog, lang),
-    }));
+    }, catalog, lang));
+}
+
+function toWorkoutExerciseDetails(entry: PlannedExercise, catalog: ExerciseContentRow, lang?: string) {
+    const {id, ...workoutValues} = entry;
+
+    return {
+        ...workoutValues,
+        exercise: {
+            id,
+            ...exerciseContentMapper.toContent(catalog, lang),
+        },
+    };
 }
 
 function ownedWorkoutFilter(coachId: number, workoutId: number) {

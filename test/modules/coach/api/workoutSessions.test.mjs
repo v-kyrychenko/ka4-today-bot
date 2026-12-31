@@ -132,8 +132,8 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
                         assert.equal(response.headers['X-Total-Count'], '4');
                         assert.deepEqual(JSON.parse(response.body).map((workout) => workout.id), expectedIds);
                         assert.doesNotMatch(queries[1].sql, /order by|limit|offset/);
-                        assert.ok(queries[2].sql.endsWith(`${sort} limit $5${page === 0 ? '' : ' offset $6'}`));
-                        assert.deepEqual(queries[2].params.slice(4), page === 0 ? [2] : [2, 2]);
+                        assert.ok(queries[2].sql.endsWith(`${sort} limit $4${page === 0 ? '' : ' offset $5'}`));
+                        assert.deepEqual(queries[2].params.slice(3), page === 0 ? [2] : [2, 2]);
                     }
                 }
             } finally {
@@ -141,15 +141,37 @@ test('workout listing validates filters, maps joined rows, and scopes SQL to the
             }
         });
 
-        await t.test('equal dates and either single bound select the entire calendar day', async () => {
-            for (const query of [
-                {from: '2026-03-29', to: '2026-03-29'},
-                {from: '2026-03-29'},
-                {to: '2026-03-29'},
-            ]) {
-                queries.length = 0;
-                assert.equal((await handler(event(query))).statusCode, 200);
-                assert.deepEqual(queries[1].params, [42, 42, '2026-03-29', '2026-03-30']);
+        await t.test('equal dates select the entire calendar day', async () => {
+            queries.length = 0;
+            const response = await handler(event({from: '2026-03-29', to: '2026-03-29'}));
+            assert.equal(response.statusCode, 200);
+            assert.deepEqual(queries[1].params, [42, 42, '2026-03-29', '2026-03-30']);
+        });
+
+        await t.test('from alone applies only the inclusive start bound', async () => {
+            queries.length = 0;
+            const response = await handler(event({from: '2026-03-29'}));
+            assert.equal(response.statusCode, 200);
+            const filterParams = [42, 42, '2026-03-29'];
+            assert.deepEqual(queries[1].params, filterParams);
+            assert.deepEqual(queries[2].params, [...filterParams, 20]);
+            for (const query of queries.slice(1)) {
+                assert.match(query.sql, /"workout_session"\."scheduled_at" >= \$3/);
+                assert.doesNotMatch(query.sql, /"workout_session"\."scheduled_at" </);
+            }
+        });
+
+        await t.test('to with a status applies only the inclusive next-midnight bound', async () => {
+            queries.length = 0;
+            const response = await handler(event({to: '2026-12-30', status: 'PLANNED'}));
+            assert.equal(response.statusCode, 200);
+            const filterParams = [42, 42, '2026-12-31', 'PLANNED'];
+            assert.deepEqual(queries[1].params, filterParams);
+            assert.deepEqual(queries[2].params, [...filterParams, 20]);
+            for (const query of queries.slice(1)) {
+                assert.match(query.sql, /"workout_session"\."scheduled_at" <= \$3/);
+                assert.doesNotMatch(query.sql, /"workout_session"\."scheduled_at" >=/);
+                assert.match(query.sql, /"workout_session"\."status" in \(\$4\)/);
             }
         });
 

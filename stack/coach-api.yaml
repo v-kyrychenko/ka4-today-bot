@@ -146,6 +146,14 @@ Resources:
             Method: PUT
             Auth:
               Authorizer: CognitoAuthorizer
+        PutWorkoutResults:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CoachHttpApi
+            Path: /v1/workouts/{workoutId}/results
+            Method: PUT
+            Auth:
+              Authorizer: CognitoAuthorizer
         GetClientSchedule:
           Type: HttpApi
           Properties:

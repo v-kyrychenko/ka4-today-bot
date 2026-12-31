@@ -1,0 +1,14 @@
+{
+  "version": "2.0",
+  "routeKey": "PUT /v1/workouts/{workoutId}/results",
+  "rawPath": "/v1/workouts/221/results",
+  "rawQueryString": "",
+  "headers": {"content-type": "application/json"},
+  "pathParameters": {"workoutId": "221"},
+  "requestContext": {
+    "routeKey": "PUT /v1/workouts/{workoutId}/results",
+    "http": {"method": "PUT", "path": "/v1/workouts/221/results"}
+  },
+  "body": "{\"coachNotes\":\"Workout completed\",\"exercises\":[{\"id\":1,\"position\":1,\"sets\":3,\"reps\":9,\"weight\":87.5,\"coachNotes\":\"Last set was difficult\"}]}",
+  "isBase64Encoded": false
+}

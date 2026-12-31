@@ -40,8 +40,8 @@ export interface WorkoutSessionListFilter extends PaginationQuery {
     readonly clientId?: number;
     readonly statuses?: readonly WorkoutSessionStatus[];
     readonly order: WorkoutSessionListQuery['order'];
-    readonly start: string;
-    readonly end: string;
+    readonly start?: string;
+    readonly end?: string;
 }
 
 export interface WorkoutSession {
@@ -59,7 +59,9 @@ export interface WorkoutSessionListItem extends WorkoutSession {
     readonly client: ClientSummary;
 }
 
-export type WorkoutExerciseDetails = PlannedExercise & ExerciseContent;
+export interface WorkoutExerciseDetails extends Omit<PlannedExercise, 'id'> {
+    readonly exercise: ExerciseContent & {readonly id: number};
+}
 
 export interface WorkoutSessionDetails extends WorkoutSessionListItem {
     readonly planed: readonly WorkoutExerciseDetails[];
